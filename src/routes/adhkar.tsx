@@ -5,6 +5,8 @@ import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
 export const Route = createFileRoute("/adhkar")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "الأذكار | سكينة" },
       { name: "description", content: "أذكار الصباح والمساء وغيرها مع عدّاد." },
       { property: "og:title", content: "الأذكار | سكينة" },

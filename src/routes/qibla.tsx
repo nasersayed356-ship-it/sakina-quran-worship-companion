@@ -5,6 +5,8 @@ import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
 export const Route = createFileRoute("/qibla")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "القبلة | سكينة" },
       { name: "description", content: "تحديد اتجاه القبلة من موقعك." },
       { property: "og:title", content: "القبلة | سكينة" },

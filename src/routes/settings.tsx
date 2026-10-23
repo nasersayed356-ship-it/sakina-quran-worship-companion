@@ -13,6 +13,8 @@ import type { Settings } from "@/lib/settings";
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "الإعدادات | سكينة" },
       { name: "description", content: "إعدادات المظهر وحجم الخط والموقع وطريقة حساب المواقيت." },
       { property: "og:title", content: "الإعدادات | سكينة" },

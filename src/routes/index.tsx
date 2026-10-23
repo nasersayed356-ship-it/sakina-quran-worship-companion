@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "سكينة — رفيقك في القرآن والذكر" },
       { name: "description", content: "الصفحة الرئيسية لتطبيق سكينة: القرآن، الحفظ، الأذكار، مواقيت الصلاة والمزيد." },
       { property: "og:title", content: "سكينة — رفيقك في القرآن والذكر" },

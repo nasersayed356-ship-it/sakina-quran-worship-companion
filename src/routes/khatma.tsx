@@ -5,6 +5,8 @@ import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
 export const Route = createFileRoute("/khatma")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "مخطط الختمة | سكينة" },
       { name: "description", content: "خطة لختم القرآن في مدة تحددها." },
       { property: "og:title", content: "مخطط الختمة | سكينة" },

@@ -8,6 +8,8 @@ import { useSettings } from "@/hooks/use-settings";
 export const Route = createFileRoute("/calendar")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "التقويم الهجري | سكينة" },
       { name: "description", content: "التاريخ الهجري (أم القرى) والميلادي لليوم والأيام القادمة." },
       { property: "og:title", content: "التقويم الهجري | سكينة" },

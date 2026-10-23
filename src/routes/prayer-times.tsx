@@ -5,6 +5,8 @@ import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
 export const Route = createFileRoute("/prayer-times")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "مواقيت الصلاة | سكينة" },
       { name: "description", content: "مواقيت الصلاة حسب موقعك وطريقة الحساب." },
       { property: "og:title", content: "مواقيت الصلاة | سكينة" },

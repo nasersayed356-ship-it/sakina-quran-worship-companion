@@ -5,6 +5,8 @@ import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
 export const Route = createFileRoute("/favorites")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "المفضلة | سكينة" },
       { name: "description", content: "ما حفظته من آيات وأذكار وتلاوات." },
       { property: "og:title", content: "المفضلة | سكينة" },

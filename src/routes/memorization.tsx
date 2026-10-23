@@ -5,6 +5,8 @@ import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
 export const Route = createFileRoute("/memorization")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "الحفظ والتسجيل | سكينة" },
       { name: "description", content: "تسجيل تلاوتك ومراجعتها على جهازك." },
       { property: "og:title", content: "الحفظ والتسجيل | سكينة" },
