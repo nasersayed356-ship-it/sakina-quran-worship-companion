@@ -14,6 +14,9 @@
 - Navigation sections and their feature status live in `src/lib/nav.ts`; the shell, home grid and routing test read from it. Why: one source of truth.
 - Device-local preferences go through `src/lib/settings.ts` (zod-validated, versioned localStorage key). Why: corrupt or old data must never crash the app.
 - Quranic text must only come from a verified, licensed dataset; never generated or retyped. Why: religious accuracy.
+- Quran source XML and notices are retained intact; derived JSON is mechanically generated and tested code-point-for-code-point against XML. Why: preserve licensed text and diacritics.
+- Reader state uses a separate versioned, Zod-validated device-local store, with coordinates checked against the dataset before restoration. Why: keep settings compatible and prevent invalid verse references.
+- Quran loading uses a lazy bundled data import through the route's Query loader; no runtime external Quran API. Why: remove external-service dependency without claiming full offline boot support.
 - Unbuilt sections render `FeaturePlaceholder` with no interactive controls. Why: no fake functionality.
 - Personal recordings stay on-device unless the user explicitly consents to upload. Why: privacy.
 - See docs/ARCHITECTURE.md for storage split and the Android packaging path.

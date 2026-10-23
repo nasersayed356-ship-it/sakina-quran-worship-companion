@@ -5,6 +5,8 @@ import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
 export const Route = createFileRoute("/audio")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "المكتبة الصوتية | سكينة" },
       { name: "description", content: "الاستماع لتلاوات القراء." },
       { property: "og:title", content: "المكتبة الصوتية | سكينة" },

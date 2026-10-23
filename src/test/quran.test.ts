@@ -1,0 +1,102 @@
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import raw from "@/data/quran/quran.json";
+import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validateQuran, validPosition } from "@/lib/quran";
+import { emptyReading, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark } from "@/lib/quran-storage";
+
+const data = validateQuran(raw);
+const xmlText = readFileSync("src/data/quran/quran-uthmani.xml", "utf8");
+const xml = new DOMParser().parseFromString(xmlText, "application/xml");
+const metadata = new DOMParser().parseFromString(readFileSync("src/data/quran/quran-data.xml", "utf8"), "application/xml");
+
+describe("official Quran source integrity", () => {
+  it("pins the original source downloads to audited SHA256 fingerprints", () => {
+    expect(createHash("sha256").update(xmlText).digest("hex")).toBe("8c5aeae20363a98f6963720d29fce040ca8b56a8e75f8b564c257fce7f6d0417");
+    expect(createHash("sha256").update(readFileSync("src/data/quran/quran-data.xml")).digest("hex")).toBe("8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a");
+  });
+  it("has exactly 114 surahs and 6236 correctly ordered verse identifiers", () => {
+    expect(data.surahs).toHaveLength(114);
+    expect(data.surahs.reduce((n, s) => n + s.count, 0)).toBe(6236);
+    for (const [i, s] of data.surahs.entries()) {
+      expect(s.id).toBe(i + 1);
+      expect(s.verses.map((v) => v.id)).toEqual(Array.from({ length: s.count }, (_, n) => n + 1));
+    }
+  });
+  it("preserves every source verse, diacritic, basmala attribute and surah metadata without normalization", () => {
+    const sources = Array.from(xml.querySelectorAll("sura"));
+    const metas = Array.from(metadata.querySelectorAll("suras > sura"));
+    for (const [i, s] of data.surahs.entries()) {
+      const source = sources[i], meta = metas[i];
+      if (!source || !meta) throw new Error("Missing source");
+      expect(s.name).toBe(meta.getAttribute("name"));
+      expect(s.count).toBe(Number(meta.getAttribute("ayas")));
+      expect(s.revelation).toBe(meta.getAttribute("type"));
+      expect(s.transliteration).toBe(meta.getAttribute("tname"));
+      expect(s.bismillah).toBe(source.querySelector("aya")?.getAttribute("bismillah") ?? undefined);
+      Array.from(source.querySelectorAll("aya")).forEach((v, n) => {
+        expect(s.verses[n]?.text).toBe(v.getAttribute("text"));
+        expect(s.verses[n]?.id).toBe(Number(v.getAttribute("index")));
+      });
+    }
+  });
+  it.each([[1,7],[2,286],[9,129],[18,110],[36,83],[112,4],[114,6]])("checks surah %i has %i verses", (id, count) => {
+    expect(data.surahs[id - 1]?.count).toBe(count);
+  });
+  it("does not invent an additional numbered basmala", () => {
+    expect(data.surahs[0]?.bismillah).toBeUndefined();
+    expect(data.surahs[8]?.bismillah).toBeUndefined();
+    expect(data.surahs.filter((s) => s.bismillah)).toHaveLength(112);
+    expect(data.surahs[94]?.bismillah).not.toBe(data.surahs[1]?.bismillah);
+  });
+  it("rejects incomplete and misnumbered source data", () => {
+    expect(() => validateQuran({ surahs: raw.surahs.slice(1) })).toThrow();
+    const broken = structuredClone(raw); if (broken.surahs[0]?.verses[0]) broken.surahs[0].verses[0].id = 2;
+    expect(() => validateQuran(broken)).toThrow();
+  });
+});
+
+describe("reader actions", () => {
+  it("searches the complete index without altering source names", () => {
+    expect(searchSurahs(data.surahs, "الفاتحة").map((s) => s.id)).toEqual([1]);
+    expect(searchSurahs(data.surahs, "114").map((s) => s.id)).toEqual([114]);
+    expect(searchSurahs(data.surahs, "Al-Baqara").map((s) => s.id)).toEqual([2]);
+    expect(searchSurahs(data.surahs, "not-a-surah")).toEqual([]);
+  });
+  it("navigates correctly between verses and surahs", () => {
+    expect(adjacentVerse(data, { surah: 1, ayah: 7 }, 1)).toEqual({ surah: 2, ayah: 1 });
+    expect(adjacentVerse(data, { surah: 2, ayah: 1 }, -1)).toEqual({ surah: 1, ayah: 7 });
+    expect(adjacentVerse(data, { surah: 114, ayah: 6 }, 1)).toBeNull();
+    expect(adjacentVerse(data, { surah: 1, ayah: 1 }, -1)).toBeNull();
+    expect(validPosition(data, { surah: 112, ayah: 5 })).toBe(false);
+  });
+  it.each([[1,[1]],[2,[255,256,257]],[18,[1,2,3]],[112,[4,1]]])("copies surah %i verses unchanged with ordered references", async (id, ids) => {
+    const s = data.surahs[id - 1]; if (!s) throw new Error("Missing surah");
+    const expected = s.verses.filter((v) => ids.includes(v.id)).map((v) => `${v.text} [${s.name} ${id}:${v.id}]`).join("\n");
+    const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
+    await copyVerseText(formatVerses(s, ids), clipboard);
+    expect(clipboard.writeText).toHaveBeenCalledExactlyOnceWith(expected);
+  });
+  it("propagates clipboard failures instead of reporting success", async () => {
+    await expect(copyVerseText("test", { writeText: vi.fn().mockRejectedValue(new Error("denied")) })).rejects.toThrow("denied");
+  });
+});
+
+describe("device-local reader persistence", () => {
+  it("restores bookmarks and last position after storage round-trip and removes bookmarks", () => {
+    const values = new Map<string,string>();
+    const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key,value); } };
+    const p = { surah: 2, ayah: 255 };
+    const state = toggleBookmark({ ...emptyReading, last: p }, p);
+    expect(saveReading(storage,state)).toBe(true);
+    expect(loadReading(storage)).toEqual({ last: p, bookmarks: [p] });
+    expect(saveReading(storage,toggleBookmark(loadReading(storage),p))).toBe(true);
+    expect(loadReading(storage).bookmarks).toEqual([]);
+  });
+  it("handles corrupt data and unavailable storage honestly", () => {
+    expect(loadReading({ getItem: () => "bad-json" })).toEqual(emptyReading);
+    expect(loadReading({ getItem: () => JSON.stringify({ last: { surah: 115, ayah: 1 }, bookmarks: [] }) })).toEqual(emptyReading);
+    expect(saveReading({ setItem: () => { throw new Error("quota"); } }, emptyReading)).toBe(false);
+    expect(READING_STORAGE_KEY).toBe("sakina.quran.reading.v1");
+  });
+});
