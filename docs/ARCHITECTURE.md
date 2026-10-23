@@ -9,12 +9,14 @@ TanStack Start (React 19, SSR) + Tailwind v4. Arabic-first RTL. Installable web 
 | Settings (theme, font sizes, calc method, madhab, location, Hijri adjust) | localStorage `sakina.settings.v1` | Done |
 | Voice recordings | IndexedDB on device; upload only with explicit consent | Phase 2 |
 | Khatma progress, adhkar counters, favorites | IndexedDB on device | Later |
-| Quran text | Bundled verified dataset (Tanzil / KFGQPC), checksum-verified | Needs dataset + license |
+| Quran text and surah metadata | Bundled Tanzil Uthmani 1.1 + official metadata, checksum-verified; see QURAN_SOURCE.md | Done |
+| Quran bookmarks and reading position | localStorage `sakina.quran.reading.v1`, validated against Quran dataset | Done |
 | Recitation audio | Licensed external source (EveryAyah / Quran.com) | Needs licensed source |
 | Cross-device sync, accounts, backups | Backend (Lovable Cloud) | Optional, later |
 
 ## Offline
-Phase 1 ships manifest-only installability. No service worker yet: a guarded,
+Phase 2 retains manifest-only installability. Loaded Quran data works in an open
+page without internet; cold offline boot/reload is not guaranteed. No service worker yet: a guarded,
 build-generated worker (vite-plugin-pwa, NetworkFirst for pages, never in preview)
 will be added once there is cacheable content, and will only cache app assets and
 content whose license permits offline storage.
