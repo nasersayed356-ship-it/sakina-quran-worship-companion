@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdhkarRouteImport } from './routes/adhkar'
 import { Route as AudioRouteImport } from './routes/audio'
+import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as KhatmaRouteImport } from './routes/khatma'
 import { Route as MemorizationRouteImport } from './routes/memorization'
@@ -19,6 +20,7 @@ import { Route as PrayerTimesRouteImport } from './routes/prayer-times'
 import { Route as QiblaRouteImport } from './routes/qibla'
 import { Route as QiyamRouteImport } from './routes/qiyam'
 import { Route as QuranRouteImport } from './routes/quran'
+import { Route as SettingsRouteImport } from './routes/settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -33,6 +35,11 @@ const AdhkarRoute = AdhkarRouteImport.update({
 const AudioRoute = AudioRouteImport.update({
   id: '/audio',
   path: '/audio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FavoritesRoute = FavoritesRouteImport.update({
@@ -70,11 +77,17 @@ const QuranRoute = QuranRouteImport.update({
   path: '/quran',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/adhkar': typeof AdhkarRoute
   '/audio': typeof AudioRoute
+  '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
   '/memorization': typeof MemorizationRoute
@@ -82,11 +95,13 @@ export interface FileRoutesByFullPath {
   '/qibla': typeof QiblaRoute
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/adhkar': typeof AdhkarRoute
   '/audio': typeof AudioRoute
+  '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
   '/memorization': typeof MemorizationRoute
@@ -94,12 +109,14 @@ export interface FileRoutesByTo {
   '/qibla': typeof QiblaRoute
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/adhkar': typeof AdhkarRoute
   '/audio': typeof AudioRoute
+  '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
   '/memorization': typeof MemorizationRoute
@@ -107,6 +124,7 @@ export interface FileRoutesById {
   '/qibla': typeof QiblaRoute
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -114,6 +132,7 @@ export interface FileRouteTypes {
     | '/'
     | '/adhkar'
     | '/audio'
+    | '/calendar'
     | '/favorites'
     | '/khatma'
     | '/memorization'
@@ -121,11 +140,13 @@ export interface FileRouteTypes {
     | '/qibla'
     | '/qiyam'
     | '/quran'
+    | '/settings'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/adhkar'
     | '/audio'
+    | '/calendar'
     | '/favorites'
     | '/khatma'
     | '/memorization'
@@ -133,11 +154,13 @@ export interface FileRouteTypes {
     | '/qibla'
     | '/qiyam'
     | '/quran'
+    | '/settings'
   id:
     | '__root__'
     | '/'
     | '/adhkar'
     | '/audio'
+    | '/calendar'
     | '/favorites'
     | '/khatma'
     | '/memorization'
@@ -145,12 +168,14 @@ export interface FileRouteTypes {
     | '/qibla'
     | '/qiyam'
     | '/quran'
+    | '/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdhkarRoute: typeof AdhkarRoute
   AudioRoute: typeof AudioRoute
+  CalendarRoute: typeof CalendarRoute
   FavoritesRoute: typeof FavoritesRoute
   KhatmaRoute: typeof KhatmaRoute
   MemorizationRoute: typeof MemorizationRoute
@@ -158,6 +183,7 @@ export interface RootRouteChildren {
   QiblaRoute: typeof QiblaRoute
   QiyamRoute: typeof QiyamRoute
   QuranRoute: typeof QuranRoute
+  SettingsRoute: typeof SettingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -181,6 +207,13 @@ declare module '@tanstack/react-router' {
       path: '/audio'
       fullPath: '/audio'
       preLoaderRoute: typeof AudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/favorites': {
@@ -232,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuranRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -239,6 +279,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdhkarRoute: AdhkarRoute,
   AudioRoute: AudioRoute,
+  CalendarRoute: CalendarRoute,
   FavoritesRoute: FavoritesRoute,
   KhatmaRoute: KhatmaRoute,
   MemorizationRoute: MemorizationRoute,
@@ -246,6 +287,7 @@ const rootRouteChildren: RootRouteChildren = {
   QiblaRoute: QiblaRoute,
   QiyamRoute: QiyamRoute,
   QuranRoute: QuranRoute,
+  SettingsRoute: SettingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

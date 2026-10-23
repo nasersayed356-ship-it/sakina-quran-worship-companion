@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Settings as SettingsIcon } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ const METHODS: { value: Settings["calculationMethod"]; label: string }[] = [
   { value: "NorthAmerica", label: "أمريكا الشمالية (ISNA)" },
 ];
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
       <h2 className="font-semibold text-card-foreground">{title}</h2>
