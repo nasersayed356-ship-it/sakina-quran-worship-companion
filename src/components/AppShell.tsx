@@ -1,0 +1,105 @@
+import { Link, useLocation } from "@tanstack/react-router";
+import { Menu } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { NAV_ITEMS } from "@/lib/nav";
+import { cn } from "@/lib/utils";
+
+function NavList({ onNavigate }: { onNavigate?: () => void }) {
+  const { pathname } = useLocation();
+  return (
+    <nav aria-label="القائمة الرئيسية" className="flex flex-col gap-1">
+      {NAV_ITEMS.map((item) => {
+        const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+              active
+                ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+            )}
+          >
+            <item.icon className="size-5 shrink-0" aria-hidden />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function Brand() {
+  return (
+    <Link to="/" className="flex items-center gap-3">
+      <img src="/icons/icon-192.png" alt="" width={40} height={40} className="size-10 rounded-xl" />
+      <div>
+        <div className="font-display text-2xl leading-none text-gold">سكينة</div>
+        <div className="mt-1 text-xs text-sidebar-foreground/70">رفيقك في القرآن والذكر</div>
+      </div>
+    </Link>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const primary = NAV_ITEMS.filter((i) => i.primary);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col gap-6 overflow-y-auto border-e border-sidebar-border bg-sidebar p-4 lg:flex">
+        <Brand />
+        <NavList />
+      </aside>
+
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-sidebar-border bg-sidebar px-4 py-3 lg:hidden">
+        <Brand />
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger
+            aria-label="فتح القائمة"
+            className="rounded-lg p-2 text-sidebar-foreground hover:bg-sidebar-accent"
+          >
+            <Menu className="size-6" />
+          </SheetTrigger>
+          <SheetContent side="right" className="w-72 overflow-y-auto border-sidebar-border bg-sidebar p-4">
+            <SheetHeader className="p-0 pb-4">
+              <SheetTitle className="text-start text-sidebar-foreground">جميع الأقسام</SheetTitle>
+            </SheetHeader>
+            <NavList onNavigate={() => setOpen(false)} />
+          </SheetContent>
+        </Sheet>
+      </header>
+
+      <main className="pb-24 lg:ms-64 lg:pb-8">
+        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:py-10">{children}</div>
+      </main>
+
+      <nav
+        aria-label="التنقل السريع"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
+        {primary.map((item) => {
+          const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={cn(
+                "flex flex-col items-center gap-1 py-2 text-[11px]",
+                active ? "text-primary" : "text-muted-foreground",
+              )}
+            >
+              <item.icon className="size-5" aria-hidden />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

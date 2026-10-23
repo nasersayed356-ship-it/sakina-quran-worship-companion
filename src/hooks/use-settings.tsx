@@ -1,0 +1,46 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { defaultSettings, loadSettings, saveSettings, type Settings } from "@/lib/settings";
+
+type Ctx = {
+  settings: Settings;
+  ready: boolean;
+  update: (patch: Partial<Settings>) => void;
+  reset: () => void;
+};
+
+const SettingsContext = createContext<Ctx | null>(null);
+
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<Settings>(defaultSettings);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setSettings(loadSettings(window.localStorage));
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    saveSettings(window.localStorage, settings);
+    const root = document.documentElement;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () =>
+      root.classList.toggle("dark", settings.theme === "dark" || (settings.theme === "system" && mq.matches));
+    apply();
+    root.style.setProperty("--ui-scale", String(settings.uiFontScale));
+    root.style.setProperty("--quran-scale", String(settings.quranFontScale));
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [settings, ready]);
+
+  const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
+  const reset = useCallback(() => setSettings(defaultSettings), []);
+
+  return <SettingsContext.Provider value={{ settings, ready, update, reset }}>{children}</SettingsContext.Provider>;
+}
+
+export function useSettings() {
+  const ctx = useContext(SettingsContext);
+  if (!ctx) throw new Error("useSettings must be used inside SettingsProvider");
+  return ctx;
+}

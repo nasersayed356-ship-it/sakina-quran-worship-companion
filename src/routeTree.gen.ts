@@ -10,33 +10,180 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdhkarRouteImport } from './routes/adhkar'
+import { Route as AudioRouteImport } from './routes/audio'
+import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as FavoritesRouteImport } from './routes/favorites'
+import { Route as KhatmaRouteImport } from './routes/khatma'
+import { Route as MemorizationRouteImport } from './routes/memorization'
+import { Route as PrayerTimesRouteImport } from './routes/prayer-times'
+import { Route as QiblaRouteImport } from './routes/qibla'
+import { Route as QiyamRouteImport } from './routes/qiyam'
+import { Route as QuranRouteImport } from './routes/quran'
+import { Route as SettingsRouteImport } from './routes/settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdhkarRoute = AdhkarRouteImport.update({
+  id: '/adhkar',
+  path: '/adhkar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AudioRoute = AudioRouteImport.update({
+  id: '/audio',
+  path: '/audio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FavoritesRoute = FavoritesRouteImport.update({
+  id: '/favorites',
+  path: '/favorites',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KhatmaRoute = KhatmaRouteImport.update({
+  id: '/khatma',
+  path: '/khatma',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemorizationRoute = MemorizationRouteImport.update({
+  id: '/memorization',
+  path: '/memorization',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrayerTimesRoute = PrayerTimesRouteImport.update({
+  id: '/prayer-times',
+  path: '/prayer-times',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QiblaRoute = QiblaRouteImport.update({
+  id: '/qibla',
+  path: '/qibla',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QiyamRoute = QiyamRouteImport.update({
+  id: '/qiyam',
+  path: '/qiyam',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuranRoute = QuranRouteImport.update({
+  id: '/quran',
+  path: '/quran',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/adhkar': typeof AdhkarRoute
+  '/audio': typeof AudioRoute
+  '/calendar': typeof CalendarRoute
+  '/favorites': typeof FavoritesRoute
+  '/khatma': typeof KhatmaRoute
+  '/memorization': typeof MemorizationRoute
+  '/prayer-times': typeof PrayerTimesRoute
+  '/qibla': typeof QiblaRoute
+  '/qiyam': typeof QiyamRoute
+  '/quran': typeof QuranRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/adhkar': typeof AdhkarRoute
+  '/audio': typeof AudioRoute
+  '/calendar': typeof CalendarRoute
+  '/favorites': typeof FavoritesRoute
+  '/khatma': typeof KhatmaRoute
+  '/memorization': typeof MemorizationRoute
+  '/prayer-times': typeof PrayerTimesRoute
+  '/qibla': typeof QiblaRoute
+  '/qiyam': typeof QiyamRoute
+  '/quran': typeof QuranRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/adhkar': typeof AdhkarRoute
+  '/audio': typeof AudioRoute
+  '/calendar': typeof CalendarRoute
+  '/favorites': typeof FavoritesRoute
+  '/khatma': typeof KhatmaRoute
+  '/memorization': typeof MemorizationRoute
+  '/prayer-times': typeof PrayerTimesRoute
+  '/qibla': typeof QiblaRoute
+  '/qiyam': typeof QiyamRoute
+  '/quran': typeof QuranRoute
+  '/settings': typeof SettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/adhkar'
+    | '/audio'
+    | '/calendar'
+    | '/favorites'
+    | '/khatma'
+    | '/memorization'
+    | '/prayer-times'
+    | '/qibla'
+    | '/qiyam'
+    | '/quran'
+    | '/settings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/adhkar'
+    | '/audio'
+    | '/calendar'
+    | '/favorites'
+    | '/khatma'
+    | '/memorization'
+    | '/prayer-times'
+    | '/qibla'
+    | '/qiyam'
+    | '/quran'
+    | '/settings'
+  id:
+    | '__root__'
+    | '/'
+    | '/adhkar'
+    | '/audio'
+    | '/calendar'
+    | '/favorites'
+    | '/khatma'
+    | '/memorization'
+    | '/prayer-times'
+    | '/qibla'
+    | '/qiyam'
+    | '/quran'
+    | '/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdhkarRoute: typeof AdhkarRoute
+  AudioRoute: typeof AudioRoute
+  CalendarRoute: typeof CalendarRoute
+  FavoritesRoute: typeof FavoritesRoute
+  KhatmaRoute: typeof KhatmaRoute
+  MemorizationRoute: typeof MemorizationRoute
+  PrayerTimesRoute: typeof PrayerTimesRoute
+  QiblaRoute: typeof QiblaRoute
+  QiyamRoute: typeof QiyamRoute
+  QuranRoute: typeof QuranRoute
+  SettingsRoute: typeof SettingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +195,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/adhkar': {
+      id: '/adhkar'
+      path: '/adhkar'
+      fullPath: '/adhkar'
+      preLoaderRoute: typeof AdhkarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/audio': {
+      id: '/audio'
+      path: '/audio'
+      fullPath: '/audio'
+      preLoaderRoute: typeof AudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/favorites': {
+      id: '/favorites'
+      path: '/favorites'
+      fullPath: '/favorites'
+      preLoaderRoute: typeof FavoritesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/khatma': {
+      id: '/khatma'
+      path: '/khatma'
+      fullPath: '/khatma'
+      preLoaderRoute: typeof KhatmaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/memorization': {
+      id: '/memorization'
+      path: '/memorization'
+      fullPath: '/memorization'
+      preLoaderRoute: typeof MemorizationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prayer-times': {
+      id: '/prayer-times'
+      path: '/prayer-times'
+      fullPath: '/prayer-times'
+      preLoaderRoute: typeof PrayerTimesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qibla': {
+      id: '/qibla'
+      path: '/qibla'
+      fullPath: '/qibla'
+      preLoaderRoute: typeof QiblaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qiyam': {
+      id: '/qiyam'
+      path: '/qiyam'
+      fullPath: '/qiyam'
+      preLoaderRoute: typeof QiyamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quran': {
+      id: '/quran'
+      path: '/quran'
+      fullPath: '/quran'
+      preLoaderRoute: typeof QuranRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdhkarRoute: AdhkarRoute,
+  AudioRoute: AudioRoute,
+  CalendarRoute: CalendarRoute,
+  FavoritesRoute: FavoritesRoute,
+  KhatmaRoute: KhatmaRoute,
+  MemorizationRoute: MemorizationRoute,
+  PrayerTimesRoute: PrayerTimesRoute,
+  QiblaRoute: QiblaRoute,
+  QiyamRoute: QiyamRoute,
+  QuranRoute: QuranRoute,
+  SettingsRoute: SettingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
