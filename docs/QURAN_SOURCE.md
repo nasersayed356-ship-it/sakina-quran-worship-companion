@@ -33,6 +33,14 @@ There are 114 surahs and 6236 numbered verses. Al-Fatiha's basmala is verse 1:1;
 - `src/test/quran.test.ts`: source hashes, all 6236 verse strings/identifiers, metadata and basmala fidelity; several counts/ranges; copy and failure semantics; navigation; bookmark/position storage.
 - `src/lib/nav.ts`: only Quran feature status changed; other sections retain their prior status.
 - `AGENTS.md`, `docs/ARCHITECTURE.md`, `roadmap.md`: architecture and delivery tracking.
+- All existing content routes: completed leaf social metadata without changing paths or unfinished feature status; shared Slider forwards its accessible label to the thumb.
+
+## Verification completed
+All 38 tests pass (21 Quran/source/action tests, 4 existing settings tests, 13 existing routing tests). Preview build reports `build OK`.
+
+Actual Chromium checks at 1280×1800 and 390×844 verified the index, no-result state, source-identical rendered verses for surahs 1, 2, 9, 18, 112 and 114, real clipboard output for one verse and 2:255–257, bookmark add/remove across reload, last-position reload, previous/next navigation, font size reload, and loaded-page offline reading. Mobile checks include maximum Quran and UI font settings and confirm no horizontal overflow. Screenshots were inspected. No page runtime errors occurred in the central flow.
+
+Additional browser checks injected denied clipboard writes and storage quota failure: both show errors without success. A supported-share adapter received exact non-contiguous verses 1:1 and 1:3; AbortError cancellation produced no success/error message. This tests app share behavior, not a real OS share sheet or delivery to another person. Loading and dataset-error/retry views are implemented; browser checks did not force a broken deployed data chunk.
 
 ## Persistence and offline limits
 Settings retain `sakina.settings.v1`. Reader position/bookmarks use `sakina.quran.reading.v1`, on-device only, no account or upload. Restored coordinates are also checked against actual surah length. Reading position is updated by opening a surah, verse jump, previous/next, bookmarked-verse navigation or the verse-position button; passive scrolling does not advance it.
