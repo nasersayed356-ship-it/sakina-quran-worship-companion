@@ -9,6 +9,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validPosition, type QuranData } from "@/lib/quran";
 import { emptyReading, loadReading, saveReading, toggleBookmark, verseKey, type ReadingState, type VersePosition } from "@/lib/quran-storage";
 import { cn } from "@/lib/utils";
+import { SurahRecitation } from "@/components/SurahRecitation";
 
 const ar = (n: number) => n.toLocaleString("ar");
 
@@ -127,6 +128,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
           <p className="mt-2 text-xs text-muted-foreground">{surah.revelation === "Meccan" ? "مكية" : "مدنية"} · {ar(surah.count)} آية</p>
           {surah.bismillah && <p className="mt-4 font-quran" lang="ar">{surah.bismillah}</p>}
         </header>
+        <SurahRecitation surah={surah.id} name={surah.name} />
         <div className="flex flex-wrap items-end gap-4 border-b border-border pb-4">
           <label className="min-w-40 flex-1 space-y-3"><span className="block text-xs">حجم خط القرآن: {ar(Math.round(settings.quranFontScale * 100))}٪</span><Slider dir="rtl" aria-label="حجم خط القرآن" min={0.8} max={2} step={0.1} value={[settings.quranFontScale]} onValueChange={([v]) => { if (v !== undefined) update({ quranFontScale: v }); }} /></label>
           <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); const n = Number(jump); if (Number.isInteger(n) && n >= 1 && n <= surah.count) open({ surah: surah.id, ayah: n }); else toast.error("رقم الآية غير صحيح"); }}>
@@ -153,7 +155,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
               <Button variant="ghost" size="sm" aria-label={`حفظ موضع القراءة عند الآية ${v.id}`} onClick={() => open(p)}>الآية {ar(v.id)}</Button>
               <div className="ms-auto flex gap-1">
                 <Button variant="ghost" size="icon" aria-label={`نسخ الآية ${v.id}`} title="نسخ الآية" onClick={() => copy([v.id])}><Copy /></Button>
-                <Button variant="ghost" size="icon" aria-label={`${bookmarked ? "إزالة" : "إضافة"} علامة الآية ${v.id}`} title={bookmarked ? "إزالة العلامة" : "إضافة علامة"} aria-pressed={bookmarked} onClick={() => mark(p)}><Bookmark className={cn(bookmarked && "fill-gold text-gold")} /></Button>
+                <Button variant="ghost" size="icon" aria-label={`${bookmarked ? "إزالة" : "إضافة"} علامة الآية ${v.id}`} title={bookmarked ? "إزالة من المفضلة" : "حفظ في المفضلة والعلامات"} aria-pressed={bookmarked} onClick={() => mark(p)}><Bookmark className={cn(bookmarked && "fill-gold text-gold")} /></Button>
               </div>
             </div>
             <p className="font-quran break-words text-start" dir="rtl" lang="ar" data-verse-text>{v.text} <span className="whitespace-nowrap text-gold" aria-label={`الآية ${v.id}`}>﴿{ar(v.id)}﴾</span></p>

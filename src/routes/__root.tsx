@@ -15,6 +15,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/AppShell";
 import { SettingsProvider } from "@/hooks/use-settings";
 import { Toaster } from "@/components/ui/sonner";
+import { RecitationProvider } from "@/components/RecitationPlayer";
+import { Button } from "@/components/ui/button";
 
 function NotFoundComponent() {
   return (
@@ -44,7 +46,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <h1 className="text-xl font-semibold text-foreground">تعذّر تحميل الصفحة</h1>
         <p className="mt-2 text-sm text-muted-foreground">حدث خطأ غير متوقع. حاول مرة أخرى.</p>
         <div className="mt-6 flex justify-center gap-2">
-          <button
+          <Button
             onClick={() => {
               router.invalidate();
               reset();
@@ -52,7 +54,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground"
           >
             إعادة المحاولة
-          </button>
+          </Button>
           <a href="/" className="rounded-md border border-input px-4 py-2 text-sm text-foreground">
             الرئيسية
           </a>
@@ -113,10 +115,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
+        <RecitationProvider>
         <AppShell>
           <Outlet />
         </AppShell>
         <Toaster position="top-center" dir="rtl" />
+        </RecitationProvider>
       </SettingsProvider>
     </QueryClientProvider>
   );
