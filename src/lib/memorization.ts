@@ -36,9 +36,10 @@ export function defaultRecordingTitle(surahName: string, from: number, to: numbe
 export function formatDuration(ms: number | null): string {
   if (ms == null || !Number.isFinite(ms)) return "غير معروفة";
   const total = Math.max(0, Math.round(ms / 1000));
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m.toLocaleString("ar")}:${s.toLocaleString("ar", { minimumIntegerDigits: 2 })} دقيقة`;
+  const digits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+  const m = digits(Math.floor(total / 60));
+  const s = digits(total % 60).padStart(2, "٠");
+  return `${m}:${s} دقيقة`;
 }
 
 export const reviewItemSchema = z.object({
