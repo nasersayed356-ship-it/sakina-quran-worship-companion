@@ -1,8 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Heart } from "lucide-react";
-import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
+import { PageHeader } from "@/components/PageHeader";
+import { FavoriteVerses } from "@/components/FavoriteVerses";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { validateQuran } from "@/lib/quran";
+
+const favoritesQuery = queryOptions({
+  queryKey: ["quran", "tanzil-uthmani-1.1"],
+  queryFn: async () => validateQuran((await import("@/data/quran/quran.json")).default),
+  staleTime: Infinity,
+});
 
 export const Route = createFileRoute("/favorites")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(favoritesQuery),
+  pendingComponent: () => <p role="status">جارٍ تحميل الآيات المحفوظة…</p>,
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -17,13 +28,6 @@ export const Route = createFileRoute("/favorites")({
 });
 
 function FavoritesPage() {
-  return (
-    <FeaturePlaceholder
-      title="المفضلة"
-      icon={Heart}
-      description="ما حفظته من آيات وأذكار وتلاوات."
-      planned={["حفظ الآيات والأذكار", "تنظيم في مجموعات", "مزامنة اختيارية بين الأجهزة"]}
-      dependencies={["اكتمال أقسام القرآن والأذكار", "المزامنة تتطلب حساباً وخادماً (اختياري)"]}
-    />
-  );
+  const { data } = useSuspenseQuery(favoritesQuery);
+  return <div className="space-y-6"><PageHeader title="المفضلة" icon={Heart} status="partial" /><FavoriteVerses data={data} /></div>;
 }
