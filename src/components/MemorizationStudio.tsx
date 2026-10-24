@@ -177,7 +177,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     if (!window.confirm(`حذف التسجيل «${meta.title}» نهائياً من هذا الجهاز؟`)) return;
     try {
       await deleteRecording(meta.id);
-      if (audioUrls[meta.id]) URL.revokeObjectURL(audioUrls[meta.id]);
+      const url = audioUrls[meta.id];
+      if (url) URL.revokeObjectURL(url);
       setAudioUrls((prev) => {
         const next = { ...prev };
         delete next[meta.id];

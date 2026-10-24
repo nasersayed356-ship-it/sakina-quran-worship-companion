@@ -36,7 +36,7 @@ export function defaultRecordingTitle(surahName: string, from: number, to: numbe
 export function formatDuration(ms: number | null): string {
   if (ms == null || !Number.isFinite(ms)) return "غير معروفة";
   const total = Math.max(0, Math.round(ms / 1000));
-  const digits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+  const digits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩".charAt(Number(d)));
   const m = digits(Math.floor(total / 60));
   const s = digits(total % 60).padStart(2, "٠");
   return `${m}:${s} دقيقة`;

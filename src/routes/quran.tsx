@@ -17,10 +17,10 @@ export const Route = createFileRoute("/quran")({
   validateSearch: (search: Record<string, unknown>): { surah?: number; ayah?: number } => {
     const surah = search["surah"];
     const ayah = search["ayah"];
-    return {
-      surah: typeof surah === "number" && Number.isInteger(surah) ? surah : undefined,
-      ayah: typeof ayah === "number" && Number.isInteger(ayah) ? ayah : undefined,
-    };
+    const out: { surah?: number; ayah?: number } = {};
+    if (typeof surah === "number" && Number.isInteger(surah)) out.surah = surah;
+    if (typeof ayah === "number" && Number.isInteger(ayah)) out.ayah = ayah;
+    return out;
   },
   loader: async ({ context }) => { await context.queryClient.ensureQueryData(quranQuery); },
   pendingMs: 150,
