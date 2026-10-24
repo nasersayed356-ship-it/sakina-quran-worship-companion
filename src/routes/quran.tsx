@@ -14,6 +14,14 @@ const quranQuery = queryOptions({
 });
 
 export const Route = createFileRoute("/quran")({
+  validateSearch: (search: Record<string, unknown>): { surah?: number; ayah?: number } => {
+    const surah = search["surah"];
+    const ayah = search["ayah"];
+    const out: { surah?: number; ayah?: number } = {};
+    if (typeof surah === "number" && Number.isInteger(surah)) out.surah = surah;
+    if (typeof ayah === "number" && Number.isInteger(ayah)) out.ayah = ayah;
+    return out;
+  },
   loader: async ({ context }) => { await context.queryClient.ensureQueryData(quranQuery); },
   pendingMs: 150,
   pendingComponent: () => <p role="status" className="py-8">جارٍ تحميل نص القرآن الموثّق…</p>,
@@ -34,10 +42,12 @@ export const Route = createFileRoute("/quran")({
 
 function QuranPage() {
   const { data } = useSuspenseQuery(quranQuery);
+  const { surah, ayah } = Route.useSearch();
+  const focus = surah !== undefined && ayah !== undefined ? { surah, ayah } : null;
   return (
     <div className="space-y-6">
       <PageHeader title="القرآن الكريم" icon={BookOpen} status="ready" />
-      <QuranReader data={data} />
+      <QuranReader data={data} focus={focus} />
       <footer className="space-y-2 border-t border-border pt-5 text-xs leading-6 text-muted-foreground">
         <p>النص العثماني: <a className="underline" href="https://tanzil.net/" target="_blank" rel="noreferrer">مشروع Tanzil</a> · الإصدار ١.١ · © 2007–2026 Tanzil Project.</p>
         <p><a className="underline" href="https://tanzil.net/docs/Text_License" target="_blank" rel="noreferrer">ترخيص النص: Creative Commons Attribution 3.0</a>؛ مع اشتراط عدم تغيير النص. أسماء السور وبياناتها من Tanzil، بترخيص cc-by.</p>

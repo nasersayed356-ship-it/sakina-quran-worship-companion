@@ -1,0 +1,119 @@
+import { recordingMetaSchema, type RecordingMeta } from "./memorization";
+
+/**
+ * Binary audio lives in IndexedDB (not localStorage): recordings stay on this
+ * device and are never uploaded. Metadata and audio are stored in two object
+ * stores of one database so listing the library does not load audio bytes.
+ */
+const DB_NAME = "sakina.memorization.v1";
+const META_STORE = "meta";
+const AUDIO_STORE = "audio";
+
+export function recordingsSupported(): boolean {
+  return typeof indexedDB !== "undefined";
+}
+
+export class QuotaExceeded extends Error {
+  constructor() {
+    super("مساحة التخزين على الجهاز غير كافية");
+    this.name = "QuotaExceeded";
+  }
+}
+
+function wrapError(err: unknown): Error {
+  if (err instanceof DOMException && (err.name === "QuotaExceededError" || err.code === 22)) return new QuotaExceeded();
+  return err instanceof Error ? err : new Error("تعذّر الوصول إلى التخزين المحلي");
+}
+
+function req<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(wrapError(request.error));
+  });
+}
+
+async function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = factory.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE, { keyPath: "id" });
+      if (!db.objectStoreNames.contains(AUDIO_STORE)) db.createObjectStore(AUDIO_STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(wrapError(request.error));
+  });
+}
+
+function txDone(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(wrapError(tx.error));
+    tx.onabort = () => reject(wrapError(tx.error));
+  });
+}
+
+export async function listRecordings(factory?: IDBFactory): Promise<RecordingMeta[]> {
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction(META_STORE, "readonly");
+    const raw = await req(tx.objectStore(META_STORE).getAll());
+    const metas: RecordingMeta[] = [];
+    for (const item of raw) {
+      const parsed = recordingMetaSchema.safeParse(item);
+      if (parsed.success) metas.push(parsed.data);
+    }
+    return metas.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  } finally {
+    db.close();
+  }
+}
+
+export async function saveRecording(meta: RecordingMeta, audio: Blob, factory?: IDBFactory): Promise<void> {
+  const parsed = recordingMetaSchema.parse(meta);
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
+    tx.objectStore(META_STORE).put(parsed);
+    tx.objectStore(AUDIO_STORE).put(audio, parsed.id);
+    await txDone(tx);
+  } finally {
+    db.close();
+  }
+}
+
+export async function getRecordingAudio(id: string, factory?: IDBFactory): Promise<Blob | null> {
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction(AUDIO_STORE, "readonly");
+    const blob: unknown = await req(tx.objectStore(AUDIO_STORE).get(id));
+    // Loose check: some environments clone Blob into a plain blob-like object.
+    return blob && typeof blob === "object" && "size" in blob && "type" in blob ? (blob as Blob) : null;
+  } finally {
+    db.close();
+  }
+}
+
+export async function updateRecordingMeta(meta: RecordingMeta, factory?: IDBFactory): Promise<void> {
+  const parsed = recordingMetaSchema.parse(meta);
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction(META_STORE, "readwrite");
+    tx.objectStore(META_STORE).put(parsed);
+    await txDone(tx);
+  } finally {
+    db.close();
+  }
+}
+
+export async function deleteRecording(id: string, factory?: IDBFactory): Promise<void> {
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
+    tx.objectStore(META_STORE).delete(id);
+    tx.objectStore(AUDIO_STORE).delete(id);
+    await txDone(tx);
+  } finally {
+    db.close();
+  }
+}

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 const ar = (n: number) => n.toLocaleString("ar");
 
-export function QuranReader({ data }: { data: QuranData }) {
+export function QuranReader({ data, focus = null }: { data: QuranData; focus?: VersePosition | null }) {
   const { settings, update } = useSettings();
   const [query, setQuery] = useState("");
   const [reading, setReading] = useState<ReadingState>(emptyReading);
@@ -34,7 +34,8 @@ export function QuranReader({ data }: { data: QuranData }) {
     saved = { last: saved.last && validPosition(data, saved.last) ? saved.last : null, bookmarks: saved.bookmarks.filter((b) => validPosition(data, b)) };
     readingRef.current = saved;
     setReading(saved);
-    if (saved.last) { setPosition(saved.last); setJump(String(saved.last.ayah)); }
+    const start = focus && validPosition(data, focus) ? focus : saved.last;
+    if (start) { setPosition(start); setJump(String(start.ayah)); }
     setReady(true);
     setCanShare(typeof navigator.share === "function");
     const sync = () => setOffline(!navigator.onLine);
