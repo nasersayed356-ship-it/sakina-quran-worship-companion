@@ -469,7 +469,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                   )}
                 </div>
                 {audioUrls[meta.id] ? (
-                  <ArabicAudio src={audioUrls[meta.id]} label={`تشغيل ${meta.title}`} />
+                  <ArabicAudio src={audioUrls[meta.id] ?? ""} label={`تشغيل ${meta.title}`} />
                 ) : (
                   <Button variant="outline" size="sm" onClick={() => playRecording(meta.id)}>
                     <Play />
