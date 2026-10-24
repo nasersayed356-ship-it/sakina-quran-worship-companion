@@ -21,6 +21,7 @@ import { Route as QiblaRouteImport } from './routes/qibla'
 import { Route as QiyamRouteImport } from './routes/qiyam'
 import { Route as QuranRouteImport } from './routes/quran'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as AudioReciterReciterIdRouteImport } from './routes/audio.reciter.$reciterId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,11 +83,16 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AudioReciterReciterIdRoute = AudioReciterReciterIdRouteImport.update({
+  id: '/reciter/$reciterId',
+  path: '/reciter/$reciterId',
+  getParentRoute: () => AudioRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/adhkar': typeof AdhkarRoute
-  '/audio': typeof AudioRoute
+  '/audio': typeof AudioRouteWithChildren
   '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
@@ -96,11 +102,12 @@ export interface FileRoutesByFullPath {
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
   '/settings': typeof SettingsRoute
+  '/audio/reciter/$reciterId': typeof AudioReciterReciterIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/adhkar': typeof AdhkarRoute
-  '/audio': typeof AudioRoute
+  '/audio': typeof AudioRouteWithChildren
   '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
@@ -110,12 +117,13 @@ export interface FileRoutesByTo {
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
   '/settings': typeof SettingsRoute
+  '/audio/reciter/$reciterId': typeof AudioReciterReciterIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/adhkar': typeof AdhkarRoute
-  '/audio': typeof AudioRoute
+  '/audio': typeof AudioRouteWithChildren
   '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
   '/settings': typeof SettingsRoute
+  '/audio/reciter/$reciterId': typeof AudioReciterReciterIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/qiyam'
     | '/quran'
     | '/settings'
+    | '/audio/reciter/$reciterId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/qiyam'
     | '/quran'
     | '/settings'
+    | '/audio/reciter/$reciterId'
   id:
     | '__root__'
     | '/'
@@ -169,12 +180,13 @@ export interface FileRouteTypes {
     | '/qiyam'
     | '/quran'
     | '/settings'
+    | '/audio/reciter/$reciterId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdhkarRoute: typeof AdhkarRoute
-  AudioRoute: typeof AudioRoute
+  AudioRoute: typeof AudioRouteWithChildren
   CalendarRoute: typeof CalendarRoute
   FavoritesRoute: typeof FavoritesRoute
   KhatmaRoute: typeof KhatmaRoute
@@ -272,13 +284,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/audio/reciter/$reciterId': {
+      id: '/audio/reciter/$reciterId'
+      path: '/reciter/$reciterId'
+      fullPath: '/audio/reciter/$reciterId'
+      preLoaderRoute: typeof AudioReciterReciterIdRouteImport
+      parentRoute: typeof AudioRoute
+    }
   }
 }
+
+interface AudioRouteChildren {
+  AudioReciterReciterIdRoute: typeof AudioReciterReciterIdRoute
+}
+
+const AudioRouteChildren: AudioRouteChildren = {
+  AudioReciterReciterIdRoute: AudioReciterReciterIdRoute,
+}
+
+const AudioRouteWithChildren = AudioRoute._addFileChildren(AudioRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdhkarRoute: AdhkarRoute,
-  AudioRoute: AudioRoute,
+  AudioRoute: AudioRouteWithChildren,
   CalendarRoute: CalendarRoute,
   FavoritesRoute: FavoritesRoute,
   KhatmaRoute: KhatmaRoute,

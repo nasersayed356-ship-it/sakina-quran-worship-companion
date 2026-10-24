@@ -26,6 +26,7 @@ import {
 } from "@/lib/recordings-db";
 import type { QuranData } from "@/lib/quran";
 import { cn } from "@/lib/utils";
+import { ArabicAudio } from "@/components/ArabicAudio";
 
 const ar = (n: number) => n.toLocaleString("ar");
 
@@ -41,6 +42,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [recorder, setRecorder] = useState<RecorderStatus>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);
   const [pending, setPending] = useState<{ blob: Blob; durationMs: number } | null>(null);
+  const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -65,6 +67,12 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     [surahId, from, to],
   );
   const rangeOk = validRange(data, range);
+  useEffect(() => {
+    if (!pending) { setPendingUrl(""); return; }
+    const url = URL.createObjectURL(pending.blob);
+    setPendingUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [pending]);
   const verses = useMemo(
     () => (rangeOk && surah ? surah.verses.slice(range.from - 1, range.to) : []),
     [rangeOk, surah, range.from, range.to],
@@ -255,7 +263,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     <div className="space-y-8">
       {recorder === "unsupported" && (
         <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
-          هذا المتصفح لا يدعم التسجيل الصوتي. جرّب أحدث إصدار من كروم أو فايرفوكس أو سفاري؛ على iPhone يلزم iOS حديث ومتصفح سفاري.
+          هذا المتصفح لا يدعم التسجيل الصوتي. جرّب أحدث إصدار من كروم أو فايرفوكس أو سفاري؛ على آيفون يلزم نظام حديث ومتصفح سفاري.
         </p>
       )}
       {!storageOk && (
@@ -373,7 +381,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         {pending && (
           <div className="space-y-3 rounded-xl border border-border p-4" aria-label="التسجيل الجاهز للحفظ">
             <p className="text-sm">اكتمل التسجيل ({formatDuration(pending.durationMs)}). استمع إليه ثم احفظه أو أعد التسجيل.</p>
-            <audio controls src={URL.createObjectURL(pending.blob)} className="w-full" aria-label="استماع للتسجيل قبل الحفظ" />
+            {pendingUrl && <ArabicAudio src={pendingUrl} label="استماع للتسجيل قبل الحفظ" />}
             <div className="flex flex-wrap items-end gap-2">
               <label className="min-w-52 flex-1 space-y-1 text-xs">
                 اسم التسجيل
@@ -461,7 +469,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                   )}
                 </div>
                 {audioUrls[meta.id] ? (
-                  <audio controls src={audioUrls[meta.id]} className="w-full" aria-label={`تشغيل ${meta.title}`} />
+                  <ArabicAudio src={audioUrls[meta.id]} label={`تشغيل ${meta.title}`} />
                 ) : (
                   <Button variant="outline" size="sm" onClick={() => playRecording(meta.id)}>
                     <Play />
@@ -498,7 +506,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                   aria-pressed={item.status === "reviewed"}
                   onClick={() => persistReview(setReviewStatus(review, item.id, item.status === "needs-review" ? "reviewed" : "needs-review"))}
                 >
-                  <Check className={cn(item.status === "reviewed" && "text-emerald-600")} />
+                  <Check className={cn(item.status === "reviewed" && "text-emerald")} />
                   {item.status === "needs-review" ? "تمت المراجعة" : "إعادة للمراجعة"}
                 </Button>
                 <Button variant="outline" size="sm" asChild>

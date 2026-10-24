@@ -21,3 +21,6 @@
 - Unbuilt sections render `FeaturePlaceholder` with no interactive controls. Why: no fake functionality.
 - Personal recordings stay on-device unless the user explicitly consents to upload. Why: privacy.
 - See docs/ARCHITECTURE.md for storage split and the Android packaging path.
+- Public recitations use a verified bundled MP3Quran catalog and direct user-initiated streaming through a root-scoped audio provider; pause sibling audio elements before playback. Why: route navigation must not recreate the player or allow unintended simultaneous audio.
+- Favorites reads the existing Quran reading/bookmark store rather than duplicating saved verses. Why: preserve saved data and keep bookmarks and favorites consistent.
+- Custom audio controls expose Arabic labels; local blob URLs are created and revoked in effects. Why: native control language is outside app control and render-time URL allocation leaks resources.
