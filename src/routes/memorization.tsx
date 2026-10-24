@@ -1,29 +1,59 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { queryOptions, useQueryClient, useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
 import { Mic } from "lucide-react";
-import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
+import { PageHeader } from "@/components/PageHeader";
+import { MemorizationStudio } from "@/components/MemorizationStudio";
+import { Button } from "@/components/ui/button";
+import { validateQuran } from "@/lib/quran";
+
+const quranQuery = queryOptions({
+  queryKey: ["quran", "tanzil-uthmani-1.1"],
+  queryFn: async () => validateQuran((await import("@/data/quran/quran.json")).default),
+  staleTime: Infinity,
+  retry: false,
+});
 
 export const Route = createFileRoute("/memorization")({
+  loader: async ({ context }) => { await context.queryClient.ensureQueryData(quranQuery); },
+  pendingMs: 150,
+  pendingComponent: () => <p role="status" className="py-8">جارٍ تحميل نص القرآن الموثّق…</p>,
+  errorComponent: MemorizationError,
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { title: "الحفظ والتسجيل | سكينة" },
-      { name: "description", content: "تسجيل تلاوتك ومراجعتها على جهازك." },
+      { name: "description", content: "سجّل تلاوتك واختبر حفظك مع النص الموثّق؛ التسجيلات تبقى على جهازك." },
       { property: "og:title", content: "الحفظ والتسجيل | سكينة" },
-      { property: "og:description", content: "تسجيل تلاوتك ومراجعتها على جهازك." },
+      { property: "og:description", content: "سجّل تلاوتك واختبر حفظك مع النص الموثّق؛ التسجيلات تبقى على جهازك." },
     ],
   }),
   component: MemorizationPage,
 });
 
 function MemorizationPage() {
+  const { data } = useSuspenseQuery(quranQuery);
   return (
-    <FeaturePlaceholder
-      title="الحفظ والتسجيل"
-      icon={Mic}
-      description="تسجيل تلاوتك ومراجعتها على جهازك."
-      planned={["تسجيل صوتي عبر الميكروفون", "تشغيل وحذف التسجيلات", "حفظ التسجيلات محلياً على الجهاز فقط", "لا رفع لأي تسجيل دون موافقة صريحة"]}
-      dependencies={["إذن الميكروفون من المتصفح", "تخزين محلي للملفات الصوتية (IndexedDB)", "اختبار على المتصفحات المدعومة"]}
-    />
+    <div className="space-y-6">
+      <PageHeader title="الحفظ والتسجيل" icon={Mic} status="ready" description="تسجيل التلاوة واختبار الحفظ بالنص الموثّق" />
+      <MemorizationStudio data={data} />
+      <footer className="space-y-2 border-t border-border pt-5 text-xs leading-6 text-muted-foreground">
+        <p>التسجيلات تُحفظ على جهازك فقط (IndexedDB) ولا تُرفع إلى أي خادم؛ حذف بيانات المتصفح يحذفها. نص المقارنة هو نص Tanzil الموثّق نفسه المستخدم في المصحف.</p>
+        <p>على بعض متصفحات الهواتف قد تُفرَّغ مساحة التخزين تلقائياً عند ضغط المساحة؛ احتفظ بنسخ من التسجيلات المهمة خارج المتصفح إن أمكن.</p>
+      </footer>
+    </div>
+  );
+}
+
+function MemorizationError() {
+  const router = useRouter();
+  const client = useQueryClient();
+  const boundary = useQueryErrorResetBoundary();
+  return (
+    <div role="alert" className="space-y-4 py-8">
+      <h1 className="font-display text-3xl">تعذّر تحميل النص الموثّق</h1>
+      <p>اختبار الحفظ يحتاج نص القرآن الموثّق. تحقق من الاتصال ثم أعد المحاولة.</p>
+      <Button onClick={async () => { boundary.reset(); client.removeQueries({ queryKey: quranQuery.queryKey }); await router.invalidate(); }}>إعادة المحاولة</Button>
+    </div>
   );
 }

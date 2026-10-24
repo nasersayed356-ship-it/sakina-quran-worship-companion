@@ -39,7 +39,7 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "الرئيسية", icon: Home, status: "ready", primary: true },
   { to: "/quran", label: "القرآن الكريم", icon: BookOpen, status: "ready", primary: true },
-  { to: "/memorization", label: "الحفظ والتسجيل", icon: Mic, status: "planned" },
+  { to: "/memorization", label: "الحفظ والتسجيل", icon: Mic, status: "ready" },
   { to: "/qiyam", label: "قيام الليل", icon: Moon, status: "planned" },
   { to: "/adhkar", label: "الأذكار", icon: Sparkles, status: "planned" },
   { to: "/prayer-times", label: "مواقيت الصلاة", icon: Clock, status: "planned", primary: true },
