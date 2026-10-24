@@ -27,6 +27,7 @@ import {
 import type { QuranData } from "@/lib/quran";
 import { cn } from "@/lib/utils";
 import { ArabicAudio } from "@/components/ArabicAudio";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 const ar = (n: number) => n.toLocaleString("ar");
 
@@ -53,6 +54,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<RecordingMeta | null>(null);
   const [editTitle, setEditTitle] = useState("");
   // Test mode & review
   const [testActive, setTestActive] = useState(false);
@@ -101,6 +103,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   }, [recorder]);
 
   const startRecording = async () => {
+    document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setRecorder("requesting");
     setPending(null);
     try {
@@ -182,7 +185,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
-    if (!window.confirm(`حذف التسجيل «${meta.title}» نهائياً من هذا الجهاز؟`)) return;
     try {
       await deleteRecording(meta.id);
       const url = audioUrls[meta.id];
@@ -194,6 +196,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       });
       await refreshLibrary();
       toast.success("حُذف التسجيل");
+      setDeleting(null);
     } catch {
       toast.error("تعذّر حذف التسجيل");
     }
@@ -458,7 +461,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                         </p>
                       </div>
                       <Button size="icon" variant="ghost" aria-label={`إعادة تسمية ${meta.title}`} title="إعادة التسمية" onClick={() => { setEditingId(meta.id); setEditTitle(meta.title); }}><Pencil /></Button>
-                      <Button size="icon" variant="ghost" aria-label={`حذف ${meta.title}`} title="حذف" onClick={() => removeRecording(meta)}><Trash2 /></Button>
+                      <Button size="icon" variant="ghost" aria-label={`حذف ${meta.title}`} title="حذف" onClick={() => setDeleting(meta)}><Trash2 /></Button>
                       <Button variant="outline" asChild>
                         <Link to="/quran" search={{ surah: meta.surah, ayah: meta.from }}>
                           <BookOpen />
@@ -482,6 +485,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         )}
       </section>
 
+      <Dialog open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
+        <DialogContent dir="rtl"><DialogHeader><DialogTitle>حذف التسجيل</DialogTitle><DialogDescription>هل تريد حذف «{deleting?.title}» نهائيًا من هذا الجهاز؟</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setDeleting(null)}>إلغاء</Button><Button variant="destructive" onClick={() => { if (deleting) void removeRecording(deleting); }}>حذف</Button></DialogFooter></DialogContent>
+      </Dialog>
       {/* Review list */}
       <section className="space-y-4 rounded-2xl border border-border bg-card p-5" aria-label="قائمة المراجعة">
         <h2 className="font-semibold">قائمة المراجعة ({ar(review.length)})</h2>

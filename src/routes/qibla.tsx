@@ -7,9 +7,9 @@ export const Route = createFileRoute("/qibla")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { title: "القبلة | سكينة" },
+      { title: "اتجاه القبلة | سكينة" },
       { name: "description", content: "تحديد اتجاه القبلة من موقعك." },
-      { property: "og:title", content: "القبلة | سكينة" },
+      { property: "og:title", content: "اتجاه القبلة | سكينة" },
       { property: "og:description", content: "تحديد اتجاه القبلة من موقعك." },
     ],
   }),
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/qibla")({
 function QiblaPage() {
   return (
     <FeaturePlaceholder
-      title="القبلة"
+      title="اتجاه القبلة"
       icon={Compass}
       description="تحديد اتجاه القبلة من موقعك."
       planned={["حساب زاوية القبلة من الإحداثيات", "بوصلة حية عبر حساسات الجهاز"]}

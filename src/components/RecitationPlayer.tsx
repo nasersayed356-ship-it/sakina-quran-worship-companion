@@ -25,7 +25,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const [volume, setVolume] = useState(1);
   const [volumeSupported, setVolumeSupported] = useState(true);
   const names = useRef<string[]>([]);
-  useEffect(() => { void import("@/data/quran/quran.json").then((d) => { names.current = d.default.surahs.map((s) => s.name); }); }, []);
+  useEffect(() => { if (track && !names.current.length) void import("@/data/quran/quran.json").then((d) => { names.current = d.default.surahs.map((s) => s.name); }); }, [track]);
   const begin = () => {
     const audio = ref.current;
     if (!audio) return;
@@ -64,7 +64,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
           <span className="text-xs tabular-nums">{audioTime(time)}</span>
           <Slider dir="ltr" className="flex-1" aria-label="موضع التلاوة" min={0} max={duration || 1} step={1} value={[Math.min(time, duration || 1)]} disabled={!duration} onValueChange={([v]) => { if (ref.current && v !== undefined) ref.current.currentTime = v; }} />
           <span className="text-xs tabular-nums">{duration ? audioTime(duration) : "—"}</span>
-          {volumeSupported && <div className="hidden w-28 items-center gap-2 sm:flex"><Volume2 className="size-4" /><Slider dir="ltr" aria-label="مستوى الصوت" min={0} max={1} step={0.05} value={[volume]} onValueChange={([v]) => {
+          {volumeSupported && <div className="flex w-16 items-center gap-2 sm:w-28"><Volume2 className="hidden size-4 sm:block" /><Slider dir="ltr" aria-label="مستوى الصوت" min={0} max={1} step={0.05} value={[volume]} onValueChange={([v]) => {
             if (!ref.current || v === undefined) return;
             ref.current.volume = v;
             if (Math.abs(ref.current.volume - v) > 0.01) setVolumeSupported(false); else setVolume(v);

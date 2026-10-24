@@ -22,9 +22,9 @@ export const Route = createFileRoute("/memorization")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { title: "الحفظ والتسجيل | سكينة" },
+      { title: "التسميع والحفظ | سكينة" },
       { name: "description", content: "سجّل تلاوتك واختبر حفظك مع النص الموثّق؛ التسجيلات تبقى على جهازك." },
-      { property: "og:title", content: "الحفظ والتسجيل | سكينة" },
+      { property: "og:title", content: "التسميع والحفظ | سكينة" },
       { property: "og:description", content: "سجّل تلاوتك واختبر حفظك مع النص الموثّق؛ التسجيلات تبقى على جهازك." },
     ],
   }),
@@ -35,10 +35,10 @@ function MemorizationPage() {
   const { data } = useSuspenseQuery(quranQuery);
   return (
     <div className="space-y-6">
-      <PageHeader title="الحفظ والتسجيل" icon={Mic} status="ready" description="تسجيل التلاوة واختبار الحفظ بالنص الموثّق" />
+      <PageHeader title="التسميع والحفظ" icon={Mic} status="ready" description="تسجيل التلاوة واختبار الحفظ بالنص الموثّق" />
       <MemorizationStudio data={data} />
       <footer className="space-y-2 border-t border-border pt-5 text-xs leading-6 text-muted-foreground">
-        <p>التسجيلات تُحفظ على جهازك فقط (IndexedDB) ولا تُرفع إلى أي خادم؛ حذف بيانات المتصفح يحذفها. نص المقارنة هو نص Tanzil الموثّق نفسه المستخدم في المصحف.</p>
+        <p>التسجيلات تُحفظ على جهازك فقط ولا تُرفع إلى أي خادم؛ حذف بيانات المتصفح يحذفها. نص المقارنة هو نص مشروع تنزيل الموثّق نفسه المستخدم في المصحف.</p>
         <p>على بعض متصفحات الهواتف قد تُفرَّغ مساحة التخزين تلقائياً عند ضغط المساحة؛ احتفظ بنسخ من التسجيلات المهمة خارج المتصفح إن أمكن.</p>
       </footer>
     </div>

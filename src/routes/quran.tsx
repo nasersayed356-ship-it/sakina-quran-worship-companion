@@ -50,7 +50,7 @@ function QuranPage() {
       <QuranReader data={data} focus={focus} />
       <footer className="space-y-2 border-t border-border pt-5 text-xs leading-6 text-muted-foreground">
         <p>النص العثماني: <a className="underline" href="https://tanzil.net/" target="_blank" rel="noreferrer">مشروع Tanzil</a> · الإصدار ١.١ · © 2007–2026 Tanzil Project.</p>
-        <p><a className="underline" href="https://tanzil.net/docs/Text_License" target="_blank" rel="noreferrer">ترخيص النص: Creative Commons Attribution 3.0</a>؛ مع اشتراط عدم تغيير النص. أسماء السور وبياناتها من Tanzil، بترخيص cc-by.</p>
+        <p><a className="underline" href="https://tanzil.net/docs/Text_License" target="_blank" rel="noreferrer">ترخيص النص: المشاع الإبداعي — نَسب المصنَّف ٣.٠</a>؛ مع اشتراط عدم تغيير النص. أسماء السور وبياناتها من مشروع Tanzil، بترخيص نَسب المصنَّف.</p>
         <p>النص مضمّن في التطبيق ولا يحتاج إلى خدمة خارجية. بعد تحميله يمكن القراءة دون اتصال في الصفحة المفتوحة؛ فتح التطبيق مجدداً دون إنترنت غير مضمون حالياً.</p>
         <p>العلامات وموضع القراءة محفوظان على هذا الجهاز فقط؛ حذف بيانات المتصفح يحذفهما.</p>
       </footer>
