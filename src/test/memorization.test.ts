@@ -88,7 +88,13 @@ describe("IndexedDB recordings store", () => {
 
     const back = await getRecordingAudio("r1", factory);
     expect(back).not.toBeNull();
-    expect(await back!.text()).toBe("fake-audio-bytes");
+    const text = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(back!);
+    });
+    expect(text).toBe("fake-audio-bytes");
 
     await updateRecordingMeta(meta({ title: "اسم جديد" }), factory);
     expect((await listRecordings(factory)).find((r) => r.id === "r1")?.title).toBe("اسم جديد");

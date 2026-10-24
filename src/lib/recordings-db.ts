@@ -88,7 +88,7 @@ export async function getRecordingAudio(id: string, factory?: IDBFactory): Promi
     const tx = db.transaction(AUDIO_STORE, "readonly");
     const blob: unknown = await req(tx.objectStore(AUDIO_STORE).get(id));
     // Loose check: some environments clone Blob into a plain blob-like object.
-    return blob && typeof blob === "object" && "size" in blob && "arrayBuffer" in blob ? (blob as Blob) : null;
+    return blob && typeof blob === "object" && "size" in blob && "type" in blob ? (blob as Blob) : null;
   } finally {
     db.close();
   }
