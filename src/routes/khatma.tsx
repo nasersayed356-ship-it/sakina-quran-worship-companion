@@ -7,9 +7,9 @@ export const Route = createFileRoute("/khatma")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { title: "مخطط الختمة | سكينة" },
+      { title: "خطة ختم القرآن | سكينة" },
       { name: "description", content: "خطة لختم القرآن في مدة تحددها." },
-      { property: "og:title", content: "مخطط الختمة | سكينة" },
+      { property: "og:title", content: "خطة ختم القرآن | سكينة" },
       { property: "og:description", content: "خطة لختم القرآن في مدة تحددها." },
     ],
   }),
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/khatma")({
 function KhatmaPage() {
   return (
     <FeaturePlaceholder
-      title="مخطط الختمة"
+      title="خطة ختم القرآن"
       icon={CalendarCheck}
       description="خطة لختم القرآن في مدة تحددها."
       planned={["تقسيم الورد اليومي حسب المدة", "تتبع التقدم محلياً", "تذكير يومي"]}

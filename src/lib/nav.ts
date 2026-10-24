@@ -39,15 +39,15 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "الرئيسية", icon: Home, status: "ready", primary: true },
   { to: "/quran", label: "القرآن الكريم", icon: BookOpen, status: "ready", primary: true },
-  { to: "/memorization", label: "الحفظ والتسجيل", icon: Mic, status: "ready" },
+  { to: "/memorization", label: "التسميع والحفظ", icon: Mic, status: "ready" },
   { to: "/qiyam", label: "قيام الليل", icon: Moon, status: "planned" },
   { to: "/adhkar", label: "الأذكار", icon: Sparkles, status: "planned" },
   { to: "/prayer-times", label: "مواقيت الصلاة", icon: Clock, status: "planned", primary: true },
-  { to: "/qibla", label: "القبلة", icon: Compass, status: "planned" },
-  { to: "/khatma", label: "مخطط الختمة", icon: CalendarCheck, status: "planned" },
-  { to: "/audio", label: "المكتبة الصوتية", icon: Headphones, status: "planned" },
+  { to: "/qibla", label: "اتجاه القبلة", icon: Compass, status: "planned" },
+  { to: "/khatma", label: "خطة ختم القرآن", icon: CalendarCheck, status: "planned" },
+  { to: "/audio", label: "القرّاء والتلاوات", icon: Headphones, status: "partial" },
   { to: "/calendar", label: "التقويم", icon: CalendarDays, status: "partial" },
-  { to: "/favorites", label: "المفضلة", icon: Heart, status: "planned" },
+  { to: "/favorites", label: "المفضلة", icon: Heart, status: "partial" },
   { to: "/settings", label: "الإعدادات", icon: Settings, status: "ready", primary: true },
 ];
 

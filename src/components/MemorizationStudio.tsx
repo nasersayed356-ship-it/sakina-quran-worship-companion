@@ -26,6 +26,8 @@ import {
 } from "@/lib/recordings-db";
 import type { QuranData } from "@/lib/quran";
 import { cn } from "@/lib/utils";
+import { ArabicAudio } from "@/components/ArabicAudio";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 const ar = (n: number) => n.toLocaleString("ar");
 
@@ -41,6 +43,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [recorder, setRecorder] = useState<RecorderStatus>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);
   const [pending, setPending] = useState<{ blob: Blob; durationMs: number } | null>(null);
+  const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -51,6 +54,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<RecordingMeta | null>(null);
   const [editTitle, setEditTitle] = useState("");
   // Test mode & review
   const [testActive, setTestActive] = useState(false);
@@ -65,6 +69,12 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     [surahId, from, to],
   );
   const rangeOk = validRange(data, range);
+  useEffect(() => {
+    if (!pending) { setPendingUrl(""); return; }
+    const url = URL.createObjectURL(pending.blob);
+    setPendingUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [pending]);
   const verses = useMemo(
     () => (rangeOk && surah ? surah.verses.slice(range.from - 1, range.to) : []),
     [rangeOk, surah, range.from, range.to],
@@ -93,6 +103,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   }, [recorder]);
 
   const startRecording = async () => {
+    document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setRecorder("requesting");
     setPending(null);
     try {
@@ -174,7 +185,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
-    if (!window.confirm(`حذف التسجيل «${meta.title}» نهائياً من هذا الجهاز؟`)) return;
     try {
       await deleteRecording(meta.id);
       const url = audioUrls[meta.id];
@@ -186,6 +196,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       });
       await refreshLibrary();
       toast.success("حُذف التسجيل");
+      setDeleting(null);
     } catch {
       toast.error("تعذّر حذف التسجيل");
     }
@@ -255,7 +266,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     <div className="space-y-8">
       {recorder === "unsupported" && (
         <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
-          هذا المتصفح لا يدعم التسجيل الصوتي. جرّب أحدث إصدار من كروم أو فايرفوكس أو سفاري؛ على iPhone يلزم iOS حديث ومتصفح سفاري.
+          هذا المتصفح لا يدعم التسجيل الصوتي. جرّب أحدث إصدار من كروم أو فايرفوكس أو سفاري؛ على آيفون يلزم نظام حديث ومتصفح سفاري.
         </p>
       )}
       {!storageOk && (
@@ -373,7 +384,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         {pending && (
           <div className="space-y-3 rounded-xl border border-border p-4" aria-label="التسجيل الجاهز للحفظ">
             <p className="text-sm">اكتمل التسجيل ({formatDuration(pending.durationMs)}). استمع إليه ثم احفظه أو أعد التسجيل.</p>
-            <audio controls src={URL.createObjectURL(pending.blob)} className="w-full" aria-label="استماع للتسجيل قبل الحفظ" />
+            {pendingUrl && <ArabicAudio src={pendingUrl} label="استماع للتسجيل قبل الحفظ" />}
             <div className="flex flex-wrap items-end gap-2">
               <label className="min-w-52 flex-1 space-y-1 text-xs">
                 اسم التسجيل
@@ -450,7 +461,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                         </p>
                       </div>
                       <Button size="icon" variant="ghost" aria-label={`إعادة تسمية ${meta.title}`} title="إعادة التسمية" onClick={() => { setEditingId(meta.id); setEditTitle(meta.title); }}><Pencil /></Button>
-                      <Button size="icon" variant="ghost" aria-label={`حذف ${meta.title}`} title="حذف" onClick={() => removeRecording(meta)}><Trash2 /></Button>
+                      <Button size="icon" variant="ghost" aria-label={`حذف ${meta.title}`} title="حذف" onClick={() => setDeleting(meta)}><Trash2 /></Button>
                       <Button variant="outline" asChild>
                         <Link to="/quran" search={{ surah: meta.surah, ayah: meta.from }}>
                           <BookOpen />
@@ -461,7 +472,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                   )}
                 </div>
                 {audioUrls[meta.id] ? (
-                  <audio controls src={audioUrls[meta.id]} className="w-full" aria-label={`تشغيل ${meta.title}`} />
+                  <ArabicAudio src={audioUrls[meta.id] ?? ""} label={`تشغيل ${meta.title}`} />
                 ) : (
                   <Button variant="outline" size="sm" onClick={() => playRecording(meta.id)}>
                     <Play />
@@ -474,6 +485,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         )}
       </section>
 
+      <Dialog open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
+        <DialogContent dir="rtl"><DialogHeader><DialogTitle>حذف التسجيل</DialogTitle><DialogDescription>هل تريد حذف «{deleting?.title}» نهائيًا من هذا الجهاز؟</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setDeleting(null)}>إلغاء</Button><Button variant="destructive" onClick={() => { if (deleting) void removeRecording(deleting); }}>حذف</Button></DialogFooter></DialogContent>
+      </Dialog>
       {/* Review list */}
       <section className="space-y-4 rounded-2xl border border-border bg-card p-5" aria-label="قائمة المراجعة">
         <h2 className="font-semibold">قائمة المراجعة ({ar(review.length)})</h2>
@@ -498,7 +512,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                   aria-pressed={item.status === "reviewed"}
                   onClick={() => persistReview(setReviewStatus(review, item.id, item.status === "needs-review" ? "reviewed" : "needs-review"))}
                 >
-                  <Check className={cn(item.status === "reviewed" && "text-emerald-600")} />
+                  <Check className={cn(item.status === "reviewed" && "text-emerald")} />
                   {item.status === "needs-review" ? "تمت المراجعة" : "إعادة للمراجعة"}
                 </Button>
                 <Button variant="outline" size="sm" asChild>

@@ -13,3 +13,10 @@
 - [x] Recording library with surah filter and deep links into the Quran reader (?surah=&ayah=).
 - [x] Memorization test mode: hide text, record, reveal verified text, notes, review list persistence.
 - [x] Unit tests (ranges, metadata, IndexedDB round-trip, review list) and browser test with fake microphone.
+
+# Arabic interface and verified recitations
+- [x] Audit all Arabic pages, exceptional states and mobile RTL.
+- [x] Verify official streaming terms and actual recording samples for all ten requested reciters.
+- [x] Implement library, reciter detail, persistent shared player and Quran listening.
+- [x] Expose existing saved verses in Favorites without changing storage.
+- [x] Run 52 regression tests and real-audio desktop/mobile checks, document limitations in docs/AUDIO_SOURCE.md.
