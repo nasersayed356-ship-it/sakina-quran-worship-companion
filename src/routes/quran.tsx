@@ -14,10 +14,14 @@ const quranQuery = queryOptions({
 });
 
 export const Route = createFileRoute("/quran")({
-  validateSearch: (search: Record<string, unknown>): { surah?: number; ayah?: number } => ({
-    surah: typeof search.surah === "number" && Number.isInteger(search.surah) ? search.surah : undefined,
-    ayah: typeof search.ayah === "number" && Number.isInteger(search.ayah) ? search.ayah : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): { surah?: number; ayah?: number } => {
+    const surah = search["surah"];
+    const ayah = search["ayah"];
+    return {
+      surah: typeof surah === "number" && Number.isInteger(surah) ? surah : undefined,
+      ayah: typeof ayah === "number" && Number.isInteger(ayah) ? ayah : undefined,
+    };
+  },
   loader: async ({ context }) => { await context.queryClient.ensureQueryData(quranQuery); },
   pendingMs: 150,
   pendingComponent: () => <p role="status" className="py-8">جارٍ تحميل نص القرآن الموثّق…</p>,
