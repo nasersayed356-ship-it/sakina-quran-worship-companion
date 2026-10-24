@@ -15,8 +15,8 @@
 - [x] Unit tests (ranges, metadata, IndexedDB round-trip, review list) and browser test with fake microphone.
 
 # Arabic interface and verified recitations
-- [ ] Audit all Arabic pages, exceptional states and mobile RTL.
-- [ ] Verify official streaming terms and actual recordings for requested reciters.
-- [ ] Implement library, reciter detail, persistent shared player and Quran listening.
-- [ ] Expose existing saved verses in Favorites without changing storage.
-- [ ] Run regression tests and real-audio desktop/mobile checks, document limitations.
+- [x] Audit all Arabic pages, exceptional states and mobile RTL.
+- [x] Verify official streaming terms and actual recording samples for all ten requested reciters.
+- [x] Implement library, reciter detail, persistent shared player and Quran listening.
+- [x] Expose existing saved verses in Favorites without changing storage.
+- [x] Run 52 regression tests and real-audio desktop/mobile checks, document limitations in docs/AUDIO_SOURCE.md.
