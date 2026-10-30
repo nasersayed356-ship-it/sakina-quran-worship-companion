@@ -24,3 +24,4 @@
 - Public recitations use a verified bundled MP3Quran catalog and direct user-initiated streaming through a root-scoped audio provider; pause sibling audio elements before playback. Why: route navigation must not recreate the player or allow unintended simultaneous audio.
 - Favorites reads the existing Quran reading/bookmark store rather than duplicating saved verses. Why: preserve saved data and keep bookmarks and favorites consistent.
 - Custom audio controls expose Arabic labels; local blob URLs are created and revoked in effects. Why: native control language is outside app control and render-time URL allocation leaks resources.
+- Prayer times, night thirds and Qibla are computed on-device with the `adhan` library from the saved settings location; Khatma plan and tasbih counts use versioned zod-validated localStorage (`src/lib/worship.ts`). Why: no location leaves the device and no external API is needed.

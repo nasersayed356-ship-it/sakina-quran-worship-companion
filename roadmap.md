@@ -20,3 +20,9 @@
 - [x] Implement library, reciter detail, persistent shared player and Quran listening.
 - [x] Expose existing saved verses in Favorites without changing storage.
 - [x] Run 52 regression tests and real-audio desktop/mobile checks, document limitations in docs/AUDIO_SOURCE.md.
+# Phase 4 — Remaining services
+- [x] 8 more verified reciters (Tablawi, Banna, Naina, Ajmi, S. Ghamdi, Qatami, Y. Dosari, Hazza 91 surahs).
+- [x] Prayer times, Qiyam night thirds, Qibla bearing + compass, Khatma plan, tasbih counters.
+- [ ] Morning/evening adhkar — blocked: needs a verified, licensed adhkar dataset.
+- [ ] Shoeisha / Rizaiqi audio — blocked: not in the verified catalog.
+- [ ] King Fahd Complex text — blocked: needs its terms of use confirmed.

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Clock } from "lucide-react";
-import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
+import { PageHeader } from "@/components/PageHeader";
+import { PrayerTimesView } from "@/components/Worship";
 
 export const Route = createFileRoute("/prayer-times")({
   head: () => ({
@@ -17,13 +18,5 @@ export const Route = createFileRoute("/prayer-times")({
 });
 
 function PrayerTimesPage() {
-  return (
-    <FeaturePlaceholder
-      title="مواقيت الصلاة"
-      icon={Clock}
-      description="مواقيت الصلاة حسب موقعك وطريقة الحساب."
-      planned={["حساب المواقيت على الجهاز دون إنترنت", "العدّ التنازلي للصلاة القادمة", "طرق الحساب والمذهب من الإعدادات"]}
-      dependencies={["مكتبة حساب فلكي موثوقة", "الموقع: متوفر الآن من صفحة الإعدادات", "التنبيهات الموثوقة في الخلفية تتطلب تطبيق أندرويد أصلياً"]}
-    />
-  );
+  return <div className="space-y-6"><PageHeader title="مواقيت الصلاة" icon={Clock} status="ready" /><PrayerTimesView /></div>;
 }

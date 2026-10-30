@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Compass } from "lucide-react";
-import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
+import { PageHeader } from "@/components/PageHeader";
+import { QiblaView } from "@/components/Worship";
 
 export const Route = createFileRoute("/qibla")({
   head: () => ({
@@ -17,13 +18,5 @@ export const Route = createFileRoute("/qibla")({
 });
 
 function QiblaPage() {
-  return (
-    <FeaturePlaceholder
-      title="اتجاه القبلة"
-      icon={Compass}
-      description="تحديد اتجاه القبلة من موقعك."
-      planned={["حساب زاوية القبلة من الإحداثيات", "بوصلة حية عبر حساسات الجهاز"]}
-      dependencies={["الموقع من الإعدادات", "إذن حساس الاتجاه (يختلف دعمه بين المتصفحات)"]}
-    />
-  );
+  return <div className="space-y-6"><PageHeader title="اتجاه القبلة" icon={Compass} status="ready" /><QiblaView /></div>;
 }
