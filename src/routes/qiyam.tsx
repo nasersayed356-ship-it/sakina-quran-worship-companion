@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Moon } from "lucide-react";
-import { FeaturePlaceholder } from "@/components/FeaturePlaceholder";
+import { PageHeader } from "@/components/PageHeader";
+import { QiyamView } from "@/components/Worship";
 
 export const Route = createFileRoute("/qiyam")({
   head: () => ({
@@ -17,13 +18,5 @@ export const Route = createFileRoute("/qiyam")({
 });
 
 function QiyamPage() {
-  return (
-    <FeaturePlaceholder
-      title="قيام الليل"
-      icon={Moon}
-      description="تنظيم ورد قيام الليل ومتابعته."
-      planned={["حساب الثلث الأخير من الليل", "ورد قراءة ليلي", "سجل المتابعة"]}
-      dependencies={["حساب مواقيت المغرب والفجر", "نص القرآن الموثّق"]}
-    />
-  );
+  return <div className="space-y-6"><PageHeader title="قيام الليل" icon={Moon} status="ready" /><QiyamView /></div>;
 }
