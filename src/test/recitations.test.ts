@@ -3,7 +3,7 @@ import { RECITERS, audioUrl, nextAvailableSurah, reciterById, searchReciters } f
 
 describe("Verified recitation catalog", () => {
   it("contains all ten requested reciters with actual official server paths", () => {
-    expect(RECITERS.map((r) => r.id)).toEqual(["sudais", "shuraim", "maher", "afasy", "abdulbasit", "minshawi", "husary", "mustafa-ismail", "shatri", "fares"]);
+    expect(RECITERS.map((r) => r.id)).toEqual(["sudais", "shuraim", "maher", "afasy", "abdulbasit", "minshawi", "husary", "mustafa-ismail", "shatri", "fares", "tablawi", "banna", "naina", "ajmi", "saad-ghamdi", "qatami", "yasser-dosari", "hazza"]);
     const r = reciterById("sudais");
     if (!r) throw new Error("Missing reciter");
     expect(audioUrl(r, 1)).toBe("https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/001.mp3");
@@ -22,6 +22,13 @@ describe("Verified recitation catalog", () => {
     expect(nextAvailableSurah(r, 1, -1)).toBeNull();
     expect(nextAvailableSurah(r, 114, 1)).toBeNull();
     expect(nextAvailableSurah({ ...r, surahs: [1, 3] }, 1, 1)).toBe(3);
+  });
+  it("lists only the 91 surahs the catalog publishes for Hazza al-Balushi", () => {
+    const r = reciterById("hazza");
+    if (!r) throw new Error("Missing reciter");
+    expect(r.surahs.length).toBe(91);
+    expect(audioUrl(r, 2)).toBeNull();
+    expect(nextAvailableSurah(r, 1, 1)).toBe(6);
   });
   it("finds Arabic names despite diacritics", () => {
     expect(searchReciters("العَفاسي").map((r) => r.id)).toEqual(["afasy"]);
