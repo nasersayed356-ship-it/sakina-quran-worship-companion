@@ -27,3 +27,11 @@ content whose license permits offline storage.
    assetlinks.json on the domain and a Play signing key.
 2. Capacitor — needed for reliable background adhan notifications, background
    audio, and native compass/sensors. Requires a static/SPA build target and native plugins.
+
+## Phase 4 services (2026-10-30)
+| Data | Where | Status |
+|---|---|---|
+| Prayer times, Qiyam night thirds, Qibla bearing | Computed on device (`adhan`, MIT) from saved location | Done; no background adhan/notifications on web |
+| Compass heading | DeviceOrientation API, user-initiated permission | Untested on a physical phone |
+| Khatma plan + progress | localStorage `sakina.khatma.v1` | Done |
+| Tasbih counters | localStorage `sakina.tasbih.v1` | Done; morning/evening adhkar await a verified dataset (e.g. Hisn al-Muslim) |
