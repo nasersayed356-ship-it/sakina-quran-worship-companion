@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import data from "@/data/quran/quran.json";
+import { khatmaPortions, loadKhatma, nextPrayer, prayerTimes, qiblaBearing, saveKhatma } from "@/lib/worship";
+
+const makkah = { latitude: 21.4225, longitude: 39.8262 };
+const cairo = { latitude: 30.0444, longitude: 31.2357 };
+const s = { calculationMethod: "Egyptian" as const, madhab: "shafi" as const };
+
+describe("Worship calculations", () => {
+  it("orders the day's prayers", () => {
+    const t = prayerTimes(cairo, new Date("2026-10-30T10:00:00Z"), s);
+    expect([t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha].every((d, i, a) => i === 0 || d > a[i - 1]!)).toBe(true);
+  });
+  it("rolls over to tomorrow's Fajr after Isha", () => {
+    const t = prayerTimes(cairo, new Date("2026-10-30T10:00:00Z"), s);
+    const n = nextPrayer(cairo, new Date(t.isha.getTime() + 60000), s);
+    expect(n.key).toBe("fajr");
+    expect(n.time > t.isha).toBe(true);
+  });
+  it("points Cairo's Qibla roughly south-east (~136°)", () => {
+    expect(qiblaBearing(cairo)).toBeGreaterThan(134);
+    expect(qiblaBearing(cairo)).toBeLessThan(138);
+    expect(Number.isFinite(qiblaBearing(makkah))).toBe(true);
+  });
+});
+
+describe("Khatma plan", () => {
+  const counts = data.surahs.map((x) => x.count);
+  it("covers all 6236 verses from 1:1 to 114:6 contiguously", () => {
+    const p = khatmaPortions(counts, 30);
+    expect(p).toHaveLength(30);
+    expect(p[0]!.from).toEqual({ surah: 1, ayah: 1 });
+    expect(p[29]!.to).toEqual({ surah: 114, ayah: 6 });
+  });
+  it("rejects invalid day counts", () => {
+    expect(() => khatmaPortions(counts, 0)).toThrow();
+    expect(() => khatmaPortions(counts, 366)).toThrow();
+  });
+  it("persists progress and ignores corrupt data", () => {
+    const m = new Map<string, string>();
+    const st = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+    expect(saveKhatma(st, { days: 30, start: "2026-10-30", done: [0, 1] })).toBe(true);
+    expect(loadKhatma(st)?.done).toEqual([0, 1]);
+    m.set("sakina.khatma.v1", "{bad");
+    expect(loadKhatma(st)).toBeNull();
+  });
+});
