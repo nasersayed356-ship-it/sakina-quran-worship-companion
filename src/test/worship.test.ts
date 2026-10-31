@@ -45,3 +45,14 @@ describe("Khatma plan", () => {
     expect(loadKhatma(st)).toBeNull();
   });
 });
+
+import { khatmaDayIndex } from "@/lib/worship";
+describe("khatmaDayIndex", () => {
+  it("returns today's portion index within the plan and null outside it", () => {
+    const plan = { start: "2026-11-01", days: 30 };
+    expect(khatmaDayIndex(plan, new Date(2026, 10, 1, 23))).toBe(0);
+    expect(khatmaDayIndex(plan, new Date(2026, 10, 5))).toBe(4);
+    expect(khatmaDayIndex(plan, new Date(2026, 9, 31))).toBeNull();
+    expect(khatmaDayIndex(plan, new Date(2026, 11, 1))).toBeNull();
+  });
+});

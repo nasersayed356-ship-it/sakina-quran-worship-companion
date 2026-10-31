@@ -75,3 +75,12 @@ export function loadTasbih(storage: Pick<Storage, "getItem">): Record<string, nu
 export function saveTasbih(storage: Pick<Storage, "setItem">, counts: Record<string, number>) {
   try { storage.setItem(TASBIH_KEY, JSON.stringify(counts)); return true; } catch { return false; }
 }
+
+/** Day index of a khatma plan for `today` (local dates), or null if not started / finished period. */
+export function khatmaDayIndex(plan: Pick<KhatmaPlan, "start" | "days">, today: Date): number | null {
+  const [y, m, d] = plan.start.split("-").map(Number);
+  const start = new Date(y!, m! - 1, d!);
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const idx = Math.round((t.getTime() - start.getTime()) / 86400000);
+  return idx >= 0 && idx < plan.days ? idx : null;
+}

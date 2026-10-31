@@ -4,6 +4,7 @@ import { NAV_ITEMS, STATUS_LABEL } from "@/lib/nav";
 import { formatGregorianAr, formatHijri } from "@/lib/hijri";
 import { useSettings } from "@/hooks/use-settings";
 import { cn } from "@/lib/utils";
+import { DailyCompanion } from "@/components/DailyCompanion";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,6 +35,8 @@ function Index() {
         </p>
         <div className="absolute -start-10 -top-10 size-40 rounded-full border-8 border-gold/20" aria-hidden />
       </section>
+
+      <DailyCompanion />
 
       <section>
         <h2 className="mb-4 text-lg font-semibold">الأقسام</h2>
