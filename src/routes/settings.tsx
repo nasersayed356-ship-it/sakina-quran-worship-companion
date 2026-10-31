@@ -173,7 +173,7 @@ function SettingsPage() {
             </Select>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">تُستخدم هذه الإعدادات عند تفعيل قسم مواقيت الصلاة في المرحلة القادمة.</p>
+        <p className="text-xs text-muted-foreground">تُستخدم هذه الإعدادات في مواقيت الصلاة وقيام الليل واتجاه القبلة، وتُحسب على جهازك فقط.</p>
       </Card>
 
       <Card title="التاريخ الهجري">
