@@ -9,10 +9,10 @@ TanStack Start (React 19, SSR) + Tailwind v4. Arabic-first RTL. Installable web 
 | Settings (theme, font sizes, calc method, madhab, location, Hijri adjust) | localStorage `sakina.settings.v1` | Done |
 | Voice recordings (metadata + audio blobs) | IndexedDB `sakina.memorization.v1`, on device only; no upload path exists | Done |
 | Memorization review list | localStorage `sakina.memorization.review.v1`, zod-validated | Done |
-| Khatma progress, adhkar counters, favorites | IndexedDB on device | Later |
+| Favorites | Reads the Quran bookmark store (no duplicate storage) | Done |
 | Quran text and surah metadata | Bundled Tanzil Uthmani 1.1 + official metadata, checksum-verified; see QURAN_SOURCE.md | Done |
 | Quran bookmarks and reading position | localStorage `sakina.quran.reading.v1`, validated against Quran dataset | Done |
-| Recitation audio | Licensed external source (EveryAyah / Quran.com) | Needs licensed source |
+| Recitation audio | Streamed from MP3Quran.net (18 verified reciters); see AUDIO_SOURCE.md | Done; no download/offline |
 | Cross-device sync, accounts, backups | Backend (Lovable Cloud) | Optional, later |
 
 ## Offline

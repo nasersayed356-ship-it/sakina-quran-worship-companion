@@ -26,3 +26,14 @@
 - [ ] Morning/evening adhkar — blocked: needs a verified, licensed adhkar dataset.
 - [ ] Shoeisha / Rizaiqi audio — blocked: not in the verified catalog.
 - [ ] King Fahd Complex text — blocked: needs its terms of use confirmed.
+
+# Phase 5 — Stabilization and personal features (user-ordered)
+- [x] 1. Review app run and find bugs (59 tests pass; 13 pages load on phone size with no errors or overflow).
+- [x] 2. Unify docs and per-feature status (ARCHITECTURE.md storage table, stale Settings note).
+- [x] 3. Fix found bugs without removing features.
+- [ ] 4. «رفيقي اليومي في سكينة» — waiting on user's scope choice.
+- [ ] 5. «مساحتي في سكينة» (achievements and personal data).
+- [ ] 6. Verified adhkar — blocked: needs a licensed adhkar dataset.
+- [ ] 7. Improve memorization and review.
+- [ ] 8. Offline support and backup.
+- [ ] 9. Android build after stabilization.
