@@ -32,8 +32,16 @@
 - [x] 2. Unify docs and per-feature status (ARCHITECTURE.md storage table, stale Settings note).
 - [x] 3. Fix found bugs without removing features.
 - [x] 4. «رفيقي اليومي في سكينة» on Home: next prayer, today's khatma portion, resume reading, next review item.
-- [ ] 5. «مساحتي في سكينة» — user chose account + sync (needs Lovable Cloud); next turn.
+- [ ] 5. «مساحتي في سكينة» — planned account + sync; needs profile/sign-in/sync-scope decisions and Lovable Cloud activation.
 - [ ] 6. Verified adhkar — blocked: needs a licensed adhkar dataset.
 - [ ] 7. Improve memorization and review.
 - [ ] 8. Offline support and backup.
 - [ ] 9. Android build after stabilization.
+
+# Original-project continuation — 2026-11-01
+- [x] Review current original project (3586c3b5-6952-47c3-a84b-952473c0de80): 60 tests passed; 12 public pages opened in desktop browser with RTL and no page errors. No physical-phone or fresh audio/recording flow test in this review.
+- [x] Prepare staged execution plan, preserving all existing data and functions; no duplicate project or publication.
+- [ ] Approve plan and clarify profile data, sign-in method and synchronized data before account implementation.
+- [ ] Reconcile navigation/documented status, Favorites scope and storage-read error reporting; test DailyCompanion refresh before changing it.
+- [ ] Execute remaining phases individually, with implementation/test/limitations report after each.
+- [ ] Publish only after execution report and explicit user approval.
