@@ -45,3 +45,12 @@
 - [ ] Reconcile navigation/documented status, Favorites scope and storage-read error reporting; test DailyCompanion refresh before changing it.
 - [ ] Execute remaining phases individually, with implementation/test/limitations report after each.
 - [ ] Publish only after execution report and explicit user approval.
+
+# Phase 5 — My space request (2026-11-02)
+- [ ] Present account database, owner permissions, conflict handling and backup plan before implementation; clarify profile-data requirement.
+- [ ] Email/password, secure Google, password recovery, sign-out and account deletion; private per-user space.
+- [ ] Sync reading, bookmarks, khatma progress, review and notes, tasbih, display settings; never sync precise location or audio automatically.
+- [ ] Preserve local data; explicit first-login import, deduplication, conflict-safe offline queue and per-account isolation.
+- [ ] Arabic RTL personal overview, sync status, export and privacy management.
+- [ ] Test accounts, recovery, two-device restore, offline recovery, cross-account denial and local-data/audio preservation; report unverified flows.
+- [ ] No publishing.
