@@ -47,7 +47,7 @@
 - [ ] Publish only after execution report and explicit user approval.
 
 # Phase 5 — My space request (2026-11-02)
-- [ ] Present account database, owner permissions, conflict handling and backup plan before implementation; clarify profile-data requirement.
+- [x] Prepare account database, owner permissions, conflict handling and backup plan; profile decision resolved: display name only. Present plan before implementation.
 - [ ] Email/password, secure Google, password recovery, sign-out and account deletion; private per-user space.
 - [ ] Sync reading, bookmarks, khatma progress, review and notes, tasbih, display settings; never sync precise location or audio automatically.
 - [ ] Preserve local data; explicit first-login import, deduplication, conflict-safe offline queue and per-account isolation.
