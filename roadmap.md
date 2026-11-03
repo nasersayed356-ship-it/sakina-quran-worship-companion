@@ -59,3 +59,4 @@
 - [x] Record optional, editable and clearable display name; no avatar, birth date, phone, address or unnecessary personal fields.
 - [ ] Review new uploaded briefs and present updated state/database/permissions/backup plan; do not execute all stages directly.
 - [ ] Continue only the next agreed implementation step after report/plan review; no publishing.
+- [ ] Review uploaded Islamic calculators brief and fold its requirements into the staged plan; report first, no immediate calculator implementation.
