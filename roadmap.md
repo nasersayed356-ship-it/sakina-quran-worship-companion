@@ -57,6 +57,9 @@
 
 # Privacy clarification and report-first scope (2026-11-03)
 - [x] Record optional, editable and clearable display name; no avatar, birth date, phone, address or unnecessary personal fields.
-- [ ] Review new uploaded briefs and present updated state/database/permissions/backup plan; do not execute all stages directly.
+- [x] Read both comprehensive briefs (identical) and calculator brief; verify no calculator code or public application tables currently exist.
+- [ ] Present updated state/database/permissions/backup plan; do not execute all stages directly.
 - [ ] Continue only the next agreed implementation step after report/plan review; no publishing.
-- [ ] Review uploaded Islamic calculators brief and fold its requirements into the staged plan; report first, no immediate calculator implementation.
+- [x] Review uploaded Islamic calculators brief and fold requirements into proposed stages; no calculator implementation.
+- [ ] Execute comprehensive stages only after individual approval: preservation audit; Arabic/design; recitations; adhkar/ruqyah; worship; memorization; minbar/radio; personal space; calculators; offline/backup; Android.
+- [ ] Calculators need documented zakat/faraid scope, price-source cost review, exact tests and specialist inheritance review before religious-validation claims.
