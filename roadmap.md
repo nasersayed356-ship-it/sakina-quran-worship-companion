@@ -32,7 +32,7 @@
 - [x] 2. Unify docs and per-feature status (ARCHITECTURE.md storage table, stale Settings note).
 - [x] 3. Fix found bugs without removing features.
 - [x] 4. «رفيقي اليومي في سكينة» on Home: next prayer, today's khatma portion, resume reading, next review item.
-- [ ] 5. «مساحتي في سكينة» — planned account + sync; needs profile/sign-in/sync-scope decisions and Lovable Cloud activation.
+- [ ] 5. «مساحتي في سكينة» — Cloud, email and Google enabled; account UI and sync not implemented. Optional, editable, clearable display name only.
 - [ ] 6. Verified adhkar — blocked: needs a licensed adhkar dataset.
 - [ ] 7. Improve memorization and review.
 - [ ] 8. Offline support and backup.
@@ -41,7 +41,7 @@
 # Original-project continuation — 2026-11-01
 - [x] Review current original project (3586c3b5-6952-47c3-a84b-952473c0de80): 60 tests passed; 12 public pages opened in desktop browser with RTL and no page errors. No physical-phone or fresh audio/recording flow test in this review.
 - [x] Prepare staged execution plan, preserving all existing data and functions; no duplicate project or publication.
-- [ ] Approve plan and clarify profile data, sign-in method and synchronized data before account implementation.
+- [x] Initial plan approved and account/sync scope clarified; subsequent user instruction requires updated status report and plan before more implementation.
 - [ ] Reconcile navigation/documented status, Favorites scope and storage-read error reporting; test DailyCompanion refresh before changing it.
 - [ ] Execute remaining phases individually, with implementation/test/limitations report after each.
 - [ ] Publish only after execution report and explicit user approval.
@@ -54,3 +54,8 @@
 - [ ] Arabic RTL personal overview, sync status, export and privacy management.
 - [ ] Test accounts, recovery, two-device restore, offline recovery, cross-account denial and local-data/audio preservation; report unverified flows.
 - [ ] No publishing.
+
+# Privacy clarification and report-first scope (2026-11-03)
+- [x] Record optional, editable and clearable display name; no avatar, birth date, phone, address or unnecessary personal fields.
+- [ ] Review new uploaded briefs and present updated state/database/permissions/backup plan; do not execute all stages directly.
+- [ ] Continue only the next agreed implementation step after report/plan review; no publishing.
