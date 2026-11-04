@@ -65,3 +65,5 @@
 - [ ] Calculators need documented zakat/faraid scope, price-source cost review, exact tests and specialist inheritance review before religious-validation claims.
 - [x] Verified the two newest uploaded comprehensive briefs are byte-identical duplicates; no new instructions.
 - [ ] Present the updated status report and plan to the user and wait for stage-by-stage approval.
+- [x] Reviewed unified audio downloads brief (2026-11-04): user-initiated downloads, "تنزيلاتي" manager page, pause/resume honesty, offline playback from local files, per-source licensing, no auto-deletion, real tests.
+- [ ] Downloads stage blocked on license verification per source (MP3Quran permits use/links; per-recording download rights need checking) and on new audio sections (ibtihalat, adhkar audio, ruqyah, minbar) that do not exist yet.
