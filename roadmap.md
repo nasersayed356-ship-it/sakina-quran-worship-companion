@@ -68,3 +68,10 @@
 - [x] Reviewed unified audio downloads brief (2026-11-04): user-initiated downloads, "تنزيلاتي" manager page, pause/resume honesty, offline playback from local files, per-source licensing, no auto-deletion, real tests.
 - [ ] Downloads stage blocked on license verification per source (MP3Quran permits use/links; per-recording download rights need checking) and on new audio sections (ibtihalat, adhkar audio, ruqyah, minbar) that do not exist yet.
 - [x] User reiterated (21:32): downloads must be real and tested, never a decorative button — recorded as a hard acceptance criterion.
+
+# Stage 1 of approved plan (2026-11-04)
+- [x] Daily companion dashboard: verse of the day from verified dataset, khatma progress bar; dhikr/dua tile honestly waits for a licensed source.
+- [x] Senior mode (≥125% text, larger targets, simplified menu with "show all").
+- [x] Optional, skippable welcome tour; no account required; can be reopened from Settings.
+- [x] Simplified home: quick access + collapsible all-sections list. 64 tests pass; phone-size browser check done.
+- [ ] Stage 2 waits for user approval. No publishing.
