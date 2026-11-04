@@ -20,6 +20,10 @@ export const settingsSchema = z.object({
     .nullable()
     .default(null),
   hijriAdjustment: z.number().int().min(-2).max(2).default(0),
+  /** Larger text, bigger touch targets and a simplified menu. */
+  seniorMode: z.boolean().default(false),
+  /** Set once the optional welcome tour is finished or skipped. */
+  onboardingDone: z.boolean().default(false),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
@@ -56,4 +60,10 @@ export function saveSettings(storage: Pick<Storage, "setItem"> | undefined, sett
   } catch {
     return false;
   }
+}
+
+/** Senior mode never shrinks text below 125%, but respects a larger chosen scale. */
+export const SENIOR_MIN_SCALE = 1.25;
+export function effectiveUiScale(s: Pick<Settings, "uiFontScale" | "seniorMode">) {
+  return s.seniorMode ? Math.max(s.uiFontScale, SENIOR_MIN_SCALE) : s.uiFontScale;
 }

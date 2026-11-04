@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { defaultSettings, loadSettings, saveSettings, type Settings } from "@/lib/settings";
+import { defaultSettings, effectiveUiScale, loadSettings, saveSettings, type Settings } from "@/lib/settings";
 
 type Ctx = {
   settings: Settings;
@@ -27,14 +27,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const apply = () =>
       root.classList.toggle("dark", settings.theme === "dark" || (settings.theme === "system" && mq.matches));
     apply();
-    root.style.setProperty("--ui-scale", String(settings.uiFontScale));
+    root.style.setProperty("--ui-scale", String(effectiveUiScale(settings)));
+    root.classList.toggle("senior", settings.seniorMode);
     root.style.setProperty("--quran-scale", String(settings.quranFontScale));
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
   }, [settings, ready]);
 
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
-  const reset = useCallback(() => setSettings(defaultSettings), []);
+  // Reset display prefs but keep the welcome tour dismissed.
+  const reset = useCallback(() => setSettings((s) => ({ ...defaultSettings, onboardingDone: s.onboardingDone })), []);
 
   return <SettingsContext.Provider value={{ settings, ready, update, reset }}>{children}</SettingsContext.Provider>;
 }
