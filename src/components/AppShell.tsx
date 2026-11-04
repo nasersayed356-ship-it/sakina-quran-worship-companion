@@ -3,13 +3,18 @@ import { Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { NAV_ITEMS } from "@/lib/nav";
+import { useSettings } from "@/hooks/use-settings";
 import { cn } from "@/lib/utils";
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
+  const { settings } = useSettings();
+  const [showAll, setShowAll] = useState(false);
+  const simple = settings.seniorMode && !showAll;
+  const items = simple ? NAV_ITEMS.filter((i) => i.essential) : NAV_ITEMS;
   return (
     <nav aria-label="القائمة الرئيسية" className="flex flex-col gap-1">
-      {NAV_ITEMS.map((item) => {
+      {items.map((item) => {
         const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
         return (
           <Link
@@ -19,6 +24,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+              settings.seniorMode && "py-3.5 text-base font-medium",
               active
                 ? "bg-sidebar-primary text-sidebar-primary-foreground"
                 : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
@@ -29,6 +35,16 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           </Link>
         );
       })}
+      {settings.seniorMode && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          aria-expanded={showAll}
+          className="mt-2 rounded-lg border border-sidebar-border px-3 py-2.5 text-start text-sm text-sidebar-foreground hover:bg-sidebar-accent"
+        >
+          {showAll ? "عرض الأقسام الأساسية فقط" : "عرض جميع الأقسام"}
+        </button>
+      )}
     </nav>
   );
 }
