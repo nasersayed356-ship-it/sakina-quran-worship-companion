@@ -34,21 +34,23 @@ export type NavItem = {
   icon: LucideIcon;
   status: FeatureStatus;
   primary?: boolean;
+  /** Shown in the simplified senior-mode menu and home quick access. */
+  essential?: boolean;
 };
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "الرئيسية", icon: Home, status: "ready", primary: true },
-  { to: "/quran", label: "القرآن الكريم", icon: BookOpen, status: "ready", primary: true },
+  { to: "/", essential: true, label: "الرئيسية", icon: Home, status: "ready", primary: true },
+  { to: "/quran", essential: true, label: "القرآن الكريم", icon: BookOpen, status: "ready", primary: true },
   { to: "/memorization", label: "التسميع والحفظ", icon: Mic, status: "ready" },
   { to: "/qiyam", label: "قيام الليل", icon: Moon, status: "ready" },
   { to: "/adhkar", label: "الأذكار", icon: Sparkles, status: "partial" },
-  { to: "/prayer-times", label: "مواقيت الصلاة", icon: Clock, status: "ready", primary: true },
-  { to: "/qibla", label: "اتجاه القبلة", icon: Compass, status: "ready" },
+  { to: "/prayer-times", essential: true, label: "مواقيت الصلاة", icon: Clock, status: "ready", primary: true },
+  { to: "/qibla", essential: true, label: "اتجاه القبلة", icon: Compass, status: "ready" },
   { to: "/khatma", label: "خطة ختم القرآن", icon: CalendarCheck, status: "ready" },
-  { to: "/audio", label: "القرّاء والتلاوات", icon: Headphones, status: "partial" },
+  { to: "/audio", essential: true, label: "القرّاء والتلاوات", icon: Headphones, status: "partial" },
   { to: "/calendar", label: "التقويم", icon: CalendarDays, status: "partial" },
   { to: "/favorites", label: "المفضلة", icon: Heart, status: "partial" },
-  { to: "/settings", label: "الإعدادات", icon: Settings, status: "ready", primary: true },
+  { to: "/settings", essential: true, label: "الإعدادات", icon: Settings, status: "ready", primary: true },
 ];
 
 export const STATUS_LABEL: Record<FeatureStatus, string> = {

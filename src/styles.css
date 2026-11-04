@@ -157,3 +157,14 @@
 @media (max-width: 639px) {
   button { min-height: 2.75rem; }
 }
+
+/* Senior mode: larger touch targets and stronger focus rings. */
+html.senior button,
+html.senior a[href],
+html.senior [role="button"] {
+  min-height: 3rem;
+}
+html.senior :focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}

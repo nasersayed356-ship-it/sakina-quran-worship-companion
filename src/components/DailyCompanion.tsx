@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CalendarCheck, Clock, Mic } from "lucide-react";
+import { BookOpen, CalendarCheck, Clock, HandHeart, Mic, Sparkles } from "lucide-react";
+import { khatmaProgress, verseOfTheDay } from "@/lib/daily";
 import { useEffect, useState, type ReactNode } from "react";
 import { useSettings } from "@/hooks/use-settings";
 import { validateQuran } from "@/lib/quran";
@@ -43,10 +44,25 @@ export function DailyCompanion() {
   const portion = data && local.khatma && idx !== null ? khatmaPortions(data.surahs.map((s) => s.count), local.khatma.days)[idx] : null;
   const pending = local.review.filter((r) => r.status === "needs-review");
   const review = pending[0];
+  const verse = data ? verseOfTheDay(data, now) : null;
+  const progress = local.khatma ? khatmaProgress(local.khatma) : null;
 
   return (
     <section aria-labelledby="daily-title" className="space-y-3">
       <h2 id="daily-title" className="text-lg font-semibold">رفيقي اليومي في سكينة</h2>
+      <div className="rounded-2xl border border-gold/40 bg-card p-5 text-card-foreground">
+        <h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-5 text-gold" aria-hidden />آية اليوم</h3>
+        {verse ? (
+          <>
+            <p className="mt-3 font-quran text-foreground" style={{ lineHeight: 2.2 }}>{verse.text}</p>
+            <Link to="/quran" search={{ surah: verse.surah, ayah: verse.ayah }} className={`mt-2 inline-block text-sm ${linkCls}`}>
+              {verse.surahName} — الآية {verse.ayah.toLocaleString("ar")}
+            </Link>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground" role="status">جارٍ تحميل الآية من المصحف الموثّق…</p>
+        )}
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Tile icon={Clock} title="الصلاة القادمة">
           {next ? (
@@ -70,6 +86,14 @@ export function DailyCompanion() {
               </Link>
             </p>
           )}
+          {progress && (
+            <div className="mt-2">
+              <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="تقدم الختمة" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
+                <div className="h-full bg-emerald" style={{ width: `${progress.percent}%` }} />
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">أُنجز {progress.done.toLocaleString("ar")} من {progress.total.toLocaleString("ar")} يومًا ({progress.percent.toLocaleString("ar")}٪)</p>
+            </div>
+          )}
         </Tile>
         <Tile icon={BookOpen} title="متابعة القراءة">
           {local.reading.last ? (
@@ -91,6 +115,9 @@ export function DailyCompanion() {
           ) : (
             <p>لا مقاطع بانتظار المراجعة. <Link to="/memorization" className={linkCls}>التسميع والحفظ</Link></p>
           )}
+        </Tile>
+        <Tile icon={HandHeart} title="ذكر ودعاء اليوم">
+          <p className="text-muted-foreground">سيظهر هنا ذكر ودعاء يومي بعد اعتماد مصدر موثّق ومرخّص للأذكار، ولن نعرض نصًا غير موثّق.</p>
         </Tile>
       </div>
     </section>

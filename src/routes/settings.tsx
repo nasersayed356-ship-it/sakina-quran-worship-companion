@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Settings as SettingsIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSettings } from "@/hooks/use-settings";
 import type { Settings } from "@/lib/settings";
@@ -45,6 +46,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function SettingsPage() {
   const { settings, update, reset } = useSettings();
   const [locating, setLocating] = useState(false);
+  const navigate = useNavigate();
 
   const locate = () => {
     if (!("geolocation" in navigator)) {
@@ -80,6 +82,25 @@ function SettingsPage() {
         status="ready"
         description="تُحفظ جميع الإعدادات تلقائياً على هذا الجهاز فقط، ولا تُرسل لأي خادم."
       />
+
+      <Card title="سهولة الاستخدام">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <Label htmlFor="senior-mode">وضع كبار السن</Label>
+            <p className="mt-1 text-sm text-muted-foreground">خط أكبر، أزرار أوضح، وقائمة مبسطة بالأقسام الأساسية.</p>
+          </div>
+          <Switch id="senior-mode" dir="ltr" checked={settings.seniorMode} onCheckedChange={(v) => update({ seniorMode: v })} />
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => {
+            update({ onboardingDone: false });
+            void navigate({ to: "/" });
+          }}
+        >
+          عرض المقدمة التعريفية مرة أخرى
+        </Button>
+      </Card>
 
       <Card title="المظهر">
         <div className="space-y-2">

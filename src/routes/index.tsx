@@ -5,6 +5,7 @@ import { formatGregorianAr, formatHijri } from "@/lib/hijri";
 import { useSettings } from "@/hooks/use-settings";
 import { cn } from "@/lib/utils";
 import { DailyCompanion } from "@/components/DailyCompanion";
+import { Onboarding } from "@/components/Onboarding";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -27,7 +28,7 @@ function Index() {
 
   return (
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-3xl bg-primary p-6 text-primary-foreground sm:p-10">
+      <section className="relative overflow-hidden rounded-3xl bg-primary p-6 text-primary-foreground sm:p-8">
         <p className="text-sm text-gold">{now ? formatGregorianAr(now) : "\u00a0"}</p>
         <h1 className="mt-2 font-display text-4xl sm:text-5xl">السلام عليكم</h1>
         <p className="mt-3 font-display text-2xl text-gold">
@@ -38,17 +39,31 @@ function Index() {
 
       <DailyCompanion />
 
-      <section>
-        <h2 className="mb-4 text-lg font-semibold">الأقسام</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {NAV_ITEMS.filter((i) => i.to !== "/").map((item) => (
+      <section aria-labelledby="quick-title">
+        <h2 id="quick-title" className="mb-4 text-lg font-semibold">الوصول السريع</h2>
+        <div className={cn("grid gap-3", settings.seniorMode ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3")}>
+          {NAV_ITEMS.filter((i) => i.essential && i.to !== "/").map((item) => (
             <Link
               key={item.to}
               to={item.to}
-              className="group flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-gold"
+              className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-gold"
             >
-              <item.icon className="size-7 text-primary group-hover:text-emerald" aria-hidden />
+              <item.icon className="size-7 shrink-0 text-primary group-hover:text-emerald" aria-hidden />
               <span className="font-medium text-card-foreground">{item.label}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <details className="group rounded-2xl border border-border bg-card p-4">
+        <summary className="cursor-pointer list-none text-base font-semibold text-card-foreground">
+          جميع الأقسام <span className="text-sm font-normal text-muted-foreground">({(NAV_ITEMS.length - 1).toLocaleString("ar")})</span>
+        </summary>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {NAV_ITEMS.filter((i) => i.to !== "/").map((item) => (
+            <Link key={item.to} to={item.to} className="flex flex-col gap-2 rounded-xl border border-border p-3 hover:border-gold">
+              <item.icon className="size-6 text-primary" aria-hidden />
+              <span className="text-sm font-medium text-card-foreground">{item.label}</span>
               <span
                 className={cn(
                   "w-fit rounded-full px-2 py-0.5 text-[11px]",
@@ -62,7 +77,9 @@ function Index() {
             </Link>
           ))}
         </div>
-      </section>
+      </details>
+
+      <Onboarding />
     </div>
   );
 }
