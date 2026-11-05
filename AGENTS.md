@@ -11,6 +11,7 @@
 
 ## Architecture rules (SAKINA)
 - UI is Arabic-first RTL: `<html lang="ar" dir="rtl">`; use logical Tailwind classes (ms/me/ps/pe/start/end), never left/right. Why: RTL correctness.
+- Numeric presentation uses explicit Arabic-Indic formatting and NumericInput normalizes input to existing numeric state; never transform stored data or Quran text. Why: consistent digits without calculation or persistence changes.
 - Navigation sections and their feature status live in `src/lib/nav.ts`; the shell, home grid and routing test read from it. Why: one source of truth.
 - Device-local preferences go through `src/lib/settings.ts` (zod-validated, versioned localStorage key). Why: corrupt or old data must never crash the app.
 - Quranic text must only come from a verified, licensed dataset; never generated or retyped. Why: religious accuracy.

@@ -19,7 +19,8 @@ export function Onboarding() {
   const { settings, ready, update } = useSettings();
   const [step, setStep] = useState(0);
   if (!ready || settings.onboardingDone) return null;
-  const s = STEPS[step]!;
+  const s = STEPS[step];
+  if (!s) return null;
   const last = step === STEPS.length - 1;
   const finish = () => {
     update({ onboardingDone: true });
