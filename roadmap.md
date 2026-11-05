@@ -75,3 +75,8 @@
 - [x] Optional, skippable welcome tour; no account required; can be reopened from Settings.
 - [x] Simplified home: quick access + collapsible all-sections list. 64 tests pass; phone-size browser check done.
 - [ ] Stage 2 waits for user approval. No publishing.
+
+# Stage 1 final review (2026-11-05)
+- [ ] Verify welcome close, skip and reopen; numeric display, existing local-data persistence and senior RTL layouts.
+- [ ] Run all automated tests and browser checks; report physical-phone limitations.
+- [ ] Close Stage 1 only after successful review; Stage 2 requires an independent decision. Preserve stable data/functions; no new features or publishing.
