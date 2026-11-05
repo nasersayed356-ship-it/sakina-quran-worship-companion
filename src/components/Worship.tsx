@@ -104,7 +104,7 @@ export function QiblaView() {
       <div className={card + " text-center"}>
         <p className="text-sm text-muted-foreground">اتجاه القبلة من الشمال الجغرافي</p>
         <p className="font-display text-5xl text-primary tabular-nums">{Math.round(q).toLocaleString("ar-EG-u-nu-arab")}°</p>
-        <div className="relative mx-auto mt-4 size-56 rounded-full border-4 border-gold" aria-hidden>
+        <div className="relative mx-auto mt-4 aspect-square w-full max-w-56 overflow-hidden rounded-full border-4 border-gold" aria-hidden>
           <span className="absolute inset-x-0 top-1 text-center text-xs">{heading == null ? "ش" : ""}</span>
           <div className="absolute inset-0 flex justify-center transition-transform" style={{ transform: `rotate(${rot}deg)` }}>
             <div className="mt-3 h-24 w-1.5 rounded bg-emerald" />

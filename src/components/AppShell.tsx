@@ -2,6 +2,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
 import { NAV_ITEMS } from "@/lib/nav";
 import { useSettings } from "@/hooks/use-settings";
 import { cn } from "@/lib/utils";
@@ -36,14 +37,14 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
         );
       })}
       {settings.seniorMode && (
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() => setShowAll((v) => !v)}
           aria-expanded={showAll}
           className="mt-2 rounded-lg border border-sidebar-border px-3 py-2.5 text-start text-sm text-sidebar-foreground hover:bg-sidebar-accent"
         >
           {showAll ? "عرض الأقسام الأساسية فقط" : "عرض جميع الأقسام"}
-        </button>
+        </Button>
       )}
     </nav>
   );
