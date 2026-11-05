@@ -1,3 +1,4 @@
+import { latinDigits } from "@/lib/numerals";
 import { z } from "zod";
 import type { VersePosition } from "./quran-storage";
 
@@ -33,7 +34,7 @@ export function normalizeSearch(value: string) {
 }
 
 export function searchSurahs(surahs: Surah[], query: string): Surah[] {
-  const q = normalizeSearch(query);
+  const q = latinDigits(normalizeSearch(query));
   return surahs.filter((s) => normalizeSearch(s.name).includes(q) || s.transliteration.toLowerCase().includes(q) || String(s.id) === q);
 }
 

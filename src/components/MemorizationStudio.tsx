@@ -29,7 +29,10 @@ import { cn } from "@/lib/utils";
 import { ArabicAudio } from "@/components/ArabicAudio";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
-const ar = (n: number) => n.toLocaleString("ar");
+import { NumericInput } from "@/components/NumericInput";
+import { arabicDigits } from "@/lib/numerals";
+
+const ar = (n: number) => n.toLocaleString("ar-EG-u-nu-arab");
 
 type RecorderStatus = "idle" | "requesting" | "recording" | "denied" | "unsupported" | "error";
 
@@ -300,11 +303,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           </label>
           <label className="space-y-1 text-xs">
             من آية
-            <Input className="w-20" aria-label="من آية" type="number" min={1} max={surah?.count ?? 1} value={from} onChange={(e) => setFrom(e.target.value)} />
+            <NumericInput className="w-20" aria-label="من آية" value={from} onValueChange={setFrom} />
           </label>
           <label className="space-y-1 text-xs">
             إلى آية
-            <Input className="w-20" aria-label="إلى آية" type="number" min={1} max={surah?.count ?? 1} value={to} onChange={(e) => setTo(e.target.value)} />
+            <NumericInput className="w-20" aria-label="إلى آية" value={to} onValueChange={setTo} />
           </label>
           {!testActive && (
             <Button variant="outline" onClick={() => setShowText(!showText)} disabled={!rangeOk}>
@@ -388,7 +391,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             <div className="flex flex-wrap items-end gap-2">
               <label className="min-w-52 flex-1 space-y-1 text-xs">
                 اسم التسجيل
-                <Input aria-label="اسم التسجيل" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={surah ? defaultRecordingTitle(surah.name, range.from, range.to) : ""} />
+                <Input aria-label="اسم التسجيل" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={surah ? arabicDigits(defaultRecordingTitle(surah.name, range.from, range.to)) : ""} />
               </label>
               <Button onClick={savePending} disabled={!storageOk}>حفظ على الجهاز</Button>
               <Button variant="ghost" onClick={() => { setPending(null); setTitle(""); }}>تجاهل</Button>
@@ -455,9 +458,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                   ) : (
                     <>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{meta.title}</p>
+                        <p className="truncate font-medium">{arabicDigits(meta.title)}</p>
                         <p className="text-xs text-muted-foreground">
-                          سورة {meta.surahName} · الآيات {ar(meta.from)}–{ar(meta.to)} · {formatDuration(meta.durationMs)} · {new Date(meta.createdAt).toLocaleDateString("ar")}
+                          سورة {meta.surahName} · الآيات {ar(meta.from)}–{ar(meta.to)} · {formatDuration(meta.durationMs)} · {new Date(meta.createdAt).toLocaleDateString("ar-EG-u-nu-arab")}
                         </p>
                       </div>
                       <Button size="icon" variant="ghost" aria-label={`إعادة تسمية ${meta.title}`} title="إعادة التسمية" onClick={() => { setEditingId(meta.id); setEditTitle(meta.title); }}><Pencil /></Button>
@@ -502,7 +505,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                     سورة {item.surahName} · الآيات {ar(item.from)}–{ar(item.to)}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(item.createdAt).toLocaleDateString("ar")} · {item.status === "needs-review" ? "يحتاج مراجعة" : "تمت المراجعة"}
+                    {new Date(item.createdAt).toLocaleDateString("ar-EG-u-nu-arab")} · {item.status === "needs-review" ? "يحتاج مراجعة" : "تمت المراجعة"}
                   </p>
                   {item.note && <p className="mt-1 text-sm">{item.note}</p>}
                 </div>

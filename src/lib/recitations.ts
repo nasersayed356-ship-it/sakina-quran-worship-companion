@@ -34,5 +34,5 @@ export function nextAvailableSurah(reciter: Reciter, surah: number, step: -1 | 1
 }
 export function audioTime(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) return "—";
-  return `${Math.floor(seconds / 60).toLocaleString("ar")}:${Math.floor(seconds % 60).toLocaleString("ar", { minimumIntegerDigits: 2 })}`;
+  return `${Math.floor(seconds / 60).toLocaleString("ar-EG-u-nu-arab")}:${Math.floor(seconds % 60).toLocaleString("ar-EG-u-nu-arab", { minimumIntegerDigits: 2 })}`;
 }

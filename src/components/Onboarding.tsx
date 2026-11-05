@@ -19,7 +19,8 @@ export function Onboarding() {
   const { settings, ready, update } = useSettings();
   const [step, setStep] = useState(0);
   if (!ready || settings.onboardingDone) return null;
-  const s = STEPS[step]!;
+  const s = STEPS[step];
+  if (!s) return null;
   const last = step === STEPS.length - 1;
   const finish = () => {
     update({ onboardingDone: true });
@@ -42,7 +43,7 @@ export function Onboarding() {
             </div>
           )}
           <p className="text-sm text-muted-foreground" aria-live="polite">
-            {(step + 1).toLocaleString("ar")} من {STEPS.length.toLocaleString("ar")}
+            {(step + 1).toLocaleString("ar-EG-u-nu-arab")} من {STEPS.length.toLocaleString("ar-EG-u-nu-arab")}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">

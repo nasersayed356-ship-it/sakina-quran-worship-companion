@@ -9,6 +9,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSettings } from "@/hooks/use-settings";
+import { arabicDigits } from "@/lib/numerals";
 import type { Settings } from "@/lib/settings";
 
 export const Route = createFileRoute("/settings")({
@@ -117,7 +118,7 @@ function SettingsPage() {
           </Select>
         </div>
         <div className="space-y-3">
-          <Label>حجم خط الواجهة: {Math.round(settings.uiFontScale * 100)}٪</Label>
+          <Label>حجم خط الواجهة: {arabicDigits(Math.round(settings.uiFontScale * 100))}٪</Label>
           <Slider
             dir="rtl"
             min={0.85}
@@ -128,7 +129,7 @@ function SettingsPage() {
           />
         </div>
         <div className="space-y-3">
-          <Label>حجم خط المصحف: {Math.round(settings.quranFontScale * 100)}٪</Label>
+          <Label>حجم خط المصحف: {arabicDigits(Math.round(settings.quranFontScale * 100))}٪</Label>
           <Slider
             dir="rtl"
             min={0.8}
@@ -152,7 +153,7 @@ function SettingsPage() {
           {settings.location ? (
             <>
               <span className="text-sm text-muted-foreground" dir="ltr">
-                {settings.location.latitude}, {settings.location.longitude}
+                {arabicDigits(settings.location.latitude)}، {arabicDigits(settings.location.longitude)}
               </span>
               <Button variant="outline" size="sm" onClick={() => update({ location: null })}>
                 حذف الموقع
@@ -210,7 +211,7 @@ function SettingsPage() {
             <SelectContent>
               {[-2, -1, 0, 1, 2].map((n) => (
                 <SelectItem key={n} value={String(n)}>
-                  {n === 0 ? "بدون تعديل" : `${n > 0 ? "+" : ""}${n} يوم`}
+                  {n === 0 ? "بدون تعديل" : `${n > 0 ? "+" : ""}${arabicDigits(n)} يوم`}
                 </SelectItem>
               ))}
             </SelectContent>

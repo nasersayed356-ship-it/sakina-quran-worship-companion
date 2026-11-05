@@ -168,3 +168,6 @@ html.senior :focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
+html.senior input,
+html.senior select,
+html.senior [role="combobox"] { min-height: 3rem; }

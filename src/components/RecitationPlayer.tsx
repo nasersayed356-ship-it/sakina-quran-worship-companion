@@ -46,7 +46,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const move = (step: -1 | 1) => {
     if (!track) return;
     const surah = nextAvailableSurah(track.reciter, track.surah, step);
-    if (surah) setTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar")}` });
+    if (surah) setTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}` });
   };
   return <PlayerContext.Provider value={{ track, play }}>
     <div className={track ? "has-recitation" : undefined}>{children}</div>
