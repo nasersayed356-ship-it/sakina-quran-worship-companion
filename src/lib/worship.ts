@@ -35,10 +35,10 @@ export function nightTimes(loc: Loc, date: Date, s: Pick<Settings, "calculationM
 
 export function qiblaBearing(loc: Loc) { return Qibla(new Coordinates(loc.latitude, loc.longitude)); }
 
-export function formatTime(d: Date) { return d.toLocaleTimeString("ar", { hour: "numeric", minute: "2-digit" }); }
+export function formatTime(d: Date) { return d.toLocaleTimeString("ar-EG-u-nu-arab", { hour: "numeric", minute: "2-digit" }); }
 export function formatCountdown(ms: number) {
   const m = Math.max(0, Math.floor(ms / 60000));
-  return `${Math.floor(m / 60).toLocaleString("ar")} س ${(m % 60).toLocaleString("ar")} د`;
+  return `${Math.floor(m / 60).toLocaleString("ar-EG-u-nu-arab")} س ${(m % 60).toLocaleString("ar-EG-u-nu-arab")} د`;
 }
 
 // ---- Khatma plan ----

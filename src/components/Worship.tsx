@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { MapPin, RotateCcw, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useSettings } from "@/hooks/use-settings";
 import {
   PRAYER_NAMES, formatCountdown, formatTime, khatmaPortions, loadKhatma, loadTasbih, nextPrayer, nightTimes,
   prayerTimes, qiblaBearing, saveKhatma, saveTasbih, type KhatmaPlan,
 } from "@/lib/worship";
+
+import { NumericInput } from "@/components/NumericInput";
+import { arabicDigits } from "@/lib/numerals";
 
 function useNow(ms = 30000) {
   const [now, setNow] = useState<Date | null>(null);
@@ -49,7 +51,7 @@ export function PrayerTimesView() {
         {(Object.keys(PRAYER_NAMES) as (keyof typeof PRAYER_NAMES)[]).map((k) => <li key={k} className={"flex justify-between p-4 " + (k === next.key && t[k] === next.time ? "font-bold text-primary" : "")}>
           <span>{PRAYER_NAMES[k]}</span><span className="tabular-nums">{formatTime(t[k])}</span></li>)}
       </ul>
-      <p className="text-xs text-muted-foreground">الموقع: {loc.label ?? "محفوظ"} ({loc.latitude}، {loc.longitude}) · <Link className="underline" to="/settings">تغيير</Link></p>
+      <p className="text-xs text-muted-foreground">الموقع: {loc.label ?? "محفوظ"} (<bdi dir="ltr">{arabicDigits(loc.latitude)}، {arabicDigits(loc.longitude)}</bdi>) · <Link className="underline" to="/settings">تغيير</Link></p>
       <CalcNote />
     </div>;
   }}</NeedLocation>;
@@ -101,14 +103,14 @@ export function QiblaView() {
     return <div className="space-y-4">
       <div className={card + " text-center"}>
         <p className="text-sm text-muted-foreground">اتجاه القبلة من الشمال الجغرافي</p>
-        <p className="font-display text-5xl text-primary tabular-nums">{Math.round(q).toLocaleString("ar")}°</p>
+        <p className="font-display text-5xl text-primary tabular-nums">{Math.round(q).toLocaleString("ar-EG-u-nu-arab")}°</p>
         <div className="relative mx-auto mt-4 size-56 rounded-full border-4 border-gold" aria-hidden>
           <span className="absolute inset-x-0 top-1 text-center text-xs">{heading == null ? "ش" : ""}</span>
           <div className="absolute inset-0 flex justify-center transition-transform" style={{ transform: `rotate(${rot}deg)` }}>
             <div className="mt-3 h-24 w-1.5 rounded bg-emerald" />
           </div>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">{heading == null ? "السهم يشير إلى القبلة بالنسبة لأعلى الدائرة كشمال." : `اتجاه الجهاز ${Math.round(heading).toLocaleString("ar")}° — وجّه الهاتف حتى يشير السهم إلى الأعلى.`}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{heading == null ? "السهم يشير إلى القبلة بالنسبة لأعلى الدائرة كشمال." : `اتجاه الجهاز ${Math.round(heading).toLocaleString("ar-EG-u-nu-arab")}° — وجّه الهاتف حتى يشير السهم إلى الأعلى.`}</p>
       </div>
       {state !== "on" && <Button onClick={start}><Compass />تفعيل البوصلة (على الهاتف)</Button>}
       {state === "on" && heading == null && <p role="status" className="text-sm">بانتظار قراءة البوصلة… إن لم تظهر فجهازك أو متصفحك لا يوفّرها.</p>}
@@ -133,8 +135,8 @@ export function TasbihView() {
   return <div className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-3">{TASBIH.map((d) => { const c = counts[d.id] ?? 0; return <div key={d.id} className={card + " text-center space-y-2"}>
       <p className="font-display text-2xl">{d.text}</p>
-      <button type="button" aria-label={`تسبيح: ${d.text}`} onClick={() => set({ ...counts, [d.id]: c + 1 })} className={"mx-auto grid size-24 place-items-center rounded-full text-3xl tabular-nums " + (c >= d.target ? "bg-emerald text-emerald-foreground" : "bg-primary text-primary-foreground")}>{c.toLocaleString("ar")}</button>
-      <p className="text-xs text-muted-foreground">{c >= d.target ? "اكتمل العدد" : `الهدف ${d.target.toLocaleString("ar")}`}</p>
+      <button type="button" aria-label={`تسبيح: ${d.text}`} onClick={() => set({ ...counts, [d.id]: c + 1 })} className={"mx-auto grid size-24 place-items-center rounded-full text-3xl tabular-nums " + (c >= d.target ? "bg-emerald text-emerald-foreground" : "bg-primary text-primary-foreground")}>{c.toLocaleString("ar-EG-u-nu-arab")}</button>
+      <p className="text-xs text-muted-foreground">{c >= d.target ? "اكتمل العدد" : `الهدف ${d.target.toLocaleString("ar-EG-u-nu-arab")}`}</p>
       <Button variant="ghost" size="sm" aria-label={`تصفير عداد ${d.text}`} onClick={() => set({ ...counts, [d.id]: 0 })}><RotateCcw />تصفير</Button>
     </div>; })}</div>
     {error && <p role="alert" className="text-sm text-destructive">تعذّر حفظ العدّاد على الجهاز.</p>}
@@ -154,19 +156,19 @@ export function KhatmaView({ counts, names }: { counts: number[]; names: string[
     if (!Number.isInteger(n) || n < 1 || n > 365) return setError("أدخل عددًا صحيحًا من ١ إلى ٣٦٥.");
     const d = new Date(); persist({ days: n, start: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, done: [] }); }}>
     <label className="block text-sm font-medium" htmlFor="kd">أختم القرآن في (يوم)</label>
-    <Input id="kd" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
+    <NumericInput id="kd" value={days} onValueChange={setDays} />
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <Button type="submit">إنشاء الخطة</Button>
     <p className="text-xs text-muted-foreground">تُقسم آيات المصحف (٦٢٣٦ آية) بالتساوي على الأيام. تُحفظ الخطة على هذا الجهاز.</p>
   </form>;
-  const ref = (r: { surah: number; ayah: number }) => `${names[r.surah - 1]} ${r.ayah.toLocaleString("ar")}`;
+  const ref = (r: { surah: number; ayah: number }) => `${names[r.surah - 1]} ${r.ayah.toLocaleString("ar-EG-u-nu-arab")}`;
   const today = Math.floor((Date.now() - new Date(plan.start + "T00:00:00").getTime()) / 86400000);
   return <div className="space-y-4">
-    <div className={card} role="status"><p className="font-medium">أُنجز {plan.done.length.toLocaleString("ar")} من {plan.days.toLocaleString("ar")} وِردًا</p>
+    <div className={card} role="status"><p className="font-medium">أُنجز {plan.done.length.toLocaleString("ar-EG-u-nu-arab")} من {plan.days.toLocaleString("ar-EG-u-nu-arab")} وِردًا</p>
       <div className="mt-2 h-2 rounded bg-muted"><div className="h-2 rounded bg-emerald" style={{ width: `${(plan.done.length / plan.days) * 100}%` }} /></div></div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <ol className="divide-y divide-border rounded-lg border border-border bg-card">{portions.map((p, i) => { const done = plan.done.includes(i); return <li key={i} className={"flex flex-wrap items-center gap-2 p-3 " + (i === today ? "bg-secondary" : "")}>
-      <span className="w-16 text-sm">اليوم {(i + 1).toLocaleString("ar")}</span>
+      <span className="w-16 text-sm">اليوم {(i + 1).toLocaleString("ar-EG-u-nu-arab")}</span>
       <Link className="min-w-0 flex-1 text-sm text-primary underline" to="/quran" search={{ surah: p.from.surah, ayah: p.from.ayah }}>{ref(p.from)} ← {ref(p.to)}</Link>
       <Button size="sm" variant={done ? "default" : "outline"} aria-pressed={done} onClick={() => persist({ ...plan, done: done ? plan.done.filter((x) => x !== i) : [...plan.done, i] })}>{done ? "تمّ ✓" : "تحديد كمنجز"}</Button>
     </li>; })}</ol>

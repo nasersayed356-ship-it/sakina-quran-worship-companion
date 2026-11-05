@@ -5,5 +5,5 @@ export function formatHijri(date: Date, adjustmentDays = 0, locale = "ar-SA-u-ca
 }
 
 export function formatGregorianAr(date: Date) {
-  return new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
+  return new Intl.DateTimeFormat("ar-EG-u-nu-arab", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
 }

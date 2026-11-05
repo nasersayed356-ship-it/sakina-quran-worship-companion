@@ -38,7 +38,7 @@ export function DailyCompanion() {
 
   if (!now || !local) return <p role="status" className="text-sm text-muted-foreground">جارٍ تجهيز رفيقك اليومي…</p>;
 
-  const name = (s: number) => data?.surahs[s - 1]?.name ?? `سورة ${s.toLocaleString("ar")}`;
+  const name = (s: number) => data?.surahs[s - 1]?.name ?? `سورة ${s.toLocaleString("ar-EG-u-nu-arab")}`;
   const next = settings.location ? nextPrayer(settings.location, now, settings) : null;
   const idx = local.khatma ? khatmaDayIndex(local.khatma, now) : null;
   const portion = data && local.khatma && idx !== null ? khatmaPortions(data.surahs.map((s) => s.count), local.khatma.days)[idx] : null;
@@ -56,7 +56,7 @@ export function DailyCompanion() {
           <>
             <p className="mt-3 font-quran text-foreground" style={{ lineHeight: 2.2 }}>{verse.text}</p>
             <Link to="/quran" search={{ surah: verse.surah, ayah: verse.ayah }} className={`mt-2 inline-block text-sm ${linkCls}`}>
-              {verse.surahName} — الآية {verse.ayah.toLocaleString("ar")}
+              {verse.surahName} — الآية {verse.ayah.toLocaleString("ar-EG-u-nu-arab")}
             </Link>
           </>
         ) : (
@@ -80,9 +80,9 @@ export function DailyCompanion() {
             <p>جارٍ تحميل الورد…</p>
           ) : (
             <p>
-              اليوم {(idx + 1).toLocaleString("ar")} من {local.khatma.days.toLocaleString("ar")}{local.khatma.done.includes(idx) ? " ✓ أُنجز" : ""}<br />
+              اليوم {(idx + 1).toLocaleString("ar-EG-u-nu-arab")} من {local.khatma.days.toLocaleString("ar-EG-u-nu-arab")}{local.khatma.done.includes(idx) ? " ✓ أُنجز" : ""}<br />
               <Link to="/quran" search={{ surah: portion.from.surah, ayah: portion.from.ayah }} className={linkCls}>
-                من {name(portion.from.surah)} {portion.from.ayah.toLocaleString("ar")} إلى {name(portion.to.surah)} {portion.to.ayah.toLocaleString("ar")}
+                من {name(portion.from.surah)} {portion.from.ayah.toLocaleString("ar-EG-u-nu-arab")} إلى {name(portion.to.surah)} {portion.to.ayah.toLocaleString("ar-EG-u-nu-arab")}
               </Link>
             </p>
           )}
@@ -91,14 +91,14 @@ export function DailyCompanion() {
               <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="تقدم الختمة" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
                 <div className="h-full bg-emerald" style={{ width: `${progress.percent}%` }} />
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">أُنجز {progress.done.toLocaleString("ar")} من {progress.total.toLocaleString("ar")} يومًا ({progress.percent.toLocaleString("ar")}٪)</p>
+              <p className="mt-1 text-xs text-muted-foreground">أُنجز {progress.done.toLocaleString("ar-EG-u-nu-arab")} من {progress.total.toLocaleString("ar-EG-u-nu-arab")} يومًا ({progress.percent.toLocaleString("ar-EG-u-nu-arab")}٪)</p>
             </div>
           )}
         </Tile>
         <Tile icon={BookOpen} title="متابعة القراءة">
           {local.reading.last ? (
             <Link to="/quran" search={{ surah: local.reading.last.surah, ayah: local.reading.last.ayah }} className={linkCls}>
-              {name(local.reading.last.surah)} — الآية {local.reading.last.ayah.toLocaleString("ar")}
+              {name(local.reading.last.surah)} — الآية {local.reading.last.ayah.toLocaleString("ar-EG-u-nu-arab")}
             </Link>
           ) : (
             <p>لم تبدأ القراءة بعد. <Link to="/quran" className={linkCls}>افتح المصحف</Link></p>
@@ -108,9 +108,9 @@ export function DailyCompanion() {
           {review ? (
             <p>
               <Link to="/quran" search={{ surah: review.surah, ayah: review.from }} className={linkCls}>
-                {review.surahName} ({review.from.toLocaleString("ar")}–{review.to.toLocaleString("ar")})
+                {review.surahName} ({review.from.toLocaleString("ar-EG-u-nu-arab")}–{review.to.toLocaleString("ar-EG-u-nu-arab")})
               </Link>
-              {pending.length > 1 && <><br />و{(pending.length - 1).toLocaleString("ar")} مقاطع أخرى بانتظار المراجعة</>}
+              {pending.length > 1 && <><br />و{(pending.length - 1).toLocaleString("ar-EG-u-nu-arab")} مقاطع أخرى بانتظار المراجعة</>}
             </p>
           ) : (
             <p>لا مقاطع بانتظار المراجعة. <Link to="/memorization" className={linkCls}>التسميع والحفظ</Link></p>
