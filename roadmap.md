@@ -77,6 +77,13 @@
 - [ ] Stage 2 waits for user approval. No publishing.
 
 # Stage 1 final review (2026-11-05)
-- [ ] Verify welcome close, skip and reopen; numeric display, existing local-data persistence and senior RTL layouts.
-- [ ] Run all automated tests and browser checks; report physical-phone limitations.
+- [x] Verify welcome close, skip and reopen; numeric display, existing local-data persistence and senior RTL layouts.
+- [x] Run all automated tests and browser checks; report physical-phone limitations.
 - [ ] Close Stage 1 only after successful review; Stage 2 requires an independent decision. Preserve stable data/functions; no new features or publishing.
+
+# New separate requests (2026-11-08; not Stage 1 scope)
+- [ ] Quran library + Quran stories uploads (pending review of uploaded briefs).
+- [ ] «نفحات سكينة» timed dhikr cards/reminders; verified adhkar/audio sources required; no fake sounds, buttons or downloads.
+- [ ] Visual identity redesign: emerald/night-blue/gold/ivory/turquoise, unified Design System, icon and splash; presentation-only, preserving every function, data, source and route.
+- [ ] «الأذان – نداء الصلاة» adhan library; verify real attributed recordings, rights, preview/selection/alert limits; no assumption recitation audio is adhan.
+- [ ] Each request needs its own source/licensing verification, implementation report and explicit approval; no publish, rollback or new project.
