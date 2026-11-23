@@ -1,0 +1,214 @@
+import { recordingMetaSchema } from "@/lib/memorization";
+
+const RECORDINGS_DB = "sakina.memorization.v1";
+const JOURNAL_DB = "sakina.restore-journal.v1";
+const JOURNAL_VERSION = 1;
+const JOURNAL_STORE = "snapshot";
+const JOURNAL_AUDIO_STORE = "audio";
+const STORAGE_KEYS = [
+  "sakina.quran.reading.v1",
+  "sakina.settings.v1",
+  "sakina.memorization.review.v1",
+  "sakina.khatma.v1",
+  "sakina.tasbih.v1",
+  "sakina.adhkar.progress.v1",
+] as const;
+
+type Snapshot = {
+  id: "active";
+  localData: Record<(typeof STORAGE_KEYS)[number], string | null>;
+  metadata: unknown[];
+  audioKeys: IDBValidKey[];
+};
+
+function openDatabase(factory: IDBFactory, name: string, version: number, upgrade: (db: IDBDatabase) => void): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = factory.open(name, version);
+    request.onupgradeneeded = () => upgrade(request.result);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("تعذّر فتح قاعدة البيانات المحلية."));
+    request.onblocked = () => reject(new Error("هناك نافذة أخرى تستخدم التخزين؛ أغلق نوافذ سكينة الأخرى ثم أعد المحاولة."));
+  });
+}
+
+function openRecordings(factory: IDBFactory): Promise<IDBDatabase> {
+  return openDatabase(factory, RECORDINGS_DB, 1, (db) => {
+    if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "id" });
+    if (!db.objectStoreNames.contains("audio")) db.createObjectStore("audio");
+  });
+}
+
+function openJournal(factory: IDBFactory): Promise<IDBDatabase> {
+  return openDatabase(factory, JOURNAL_DB, JOURNAL_VERSION, (db) => {
+    if (!db.objectStoreNames.contains(JOURNAL_STORE)) db.createObjectStore(JOURNAL_STORE, { keyPath: "id" });
+    if (!db.objectStoreNames.contains(JOURNAL_AUDIO_STORE)) db.createObjectStore(JOURNAL_AUDIO_STORE);
+  });
+}
+
+function transactionDone(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error("فشلت معاملة التخزين المحلي."));
+    tx.onabort = () => reject(tx.error ?? new Error("أُلغيت معاملة التخزين المحلي."));
+  });
+}
+
+function requestValue<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("تعذّرت قراءة بيانات التخزين المحلي."));
+  });
+}
+
+async function readCurrentSnapshot(storage: Pick<Storage, "getItem">, factory: IDBFactory): Promise<{
+  snapshot: Snapshot;
+  audio: Array<{ key: IDBValidKey; value: unknown }>;
+}> {
+  const localData = Object.fromEntries(STORAGE_KEYS.map((key) => [key, storage.getItem(key)])) as Snapshot["localData"];
+  const db = await openRecordings(factory);
+  try {
+    const tx = db.transaction(["meta", "audio"], "readonly");
+    const done = transactionDone(tx);
+    const metadataRequest = tx.objectStore("meta").getAll();
+    const keysRequest = tx.objectStore("audio").getAllKeys();
+    const valuesRequest = tx.objectStore("audio").getAll();
+    const [metadata, audioKeys, audioValues] = await Promise.all([
+      requestValue<unknown[]>(metadataRequest),
+      requestValue<IDBValidKey[]>(keysRequest),
+      requestValue<unknown[]>(valuesRequest),
+    ]);
+    await done;
+    if (audioKeys.length !== audioValues.length) throw new Error("تعذّر إنشاء سجل حماية مكتمل للتسجيلات الحالية.");
+    const audio = audioKeys.map((key, index) => ({ key, value: audioValues[index] }));
+    return { snapshot: { id: "active", localData, metadata, audioKeys }, audio };
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Persists a complete rollback snapshot before any restore code is allowed to
+ * change localStorage or the recordings database. The journal is a separate
+ * IndexedDB database so it cannot be mistaken for a user recording.
+ */
+export async function prepareLocalRestoreJournal(
+  storage: Pick<Storage, "getItem"> = window.localStorage,
+  factory: IDBFactory = indexedDB,
+): Promise<void> {
+  const snapshot = await readCurrentSnapshot(storage, factory);
+  const db = await openJournal(factory);
+  try {
+    if (db.objectStoreNames.contains(JOURNAL_STORE)) {
+      const checkTx = db.transaction(JOURNAL_STORE, "readonly");
+      const existing = await requestValue(checkTx.objectStore(JOURNAL_STORE).get("active"));
+      await transactionDone(checkTx);
+      if (existing) throw new Error("يوجد سجل استرداد سابق؛ يجب استرداده قبل بدء عملية جديدة.");
+    }
+    const tx = db.transaction([JOURNAL_STORE, JOURNAL_AUDIO_STORE], "readwrite");
+    const done = transactionDone(tx);
+    tx.objectStore(JOURNAL_STORE).put(snapshot.snapshot);
+    const audioStore = tx.objectStore(JOURNAL_AUDIO_STORE);
+    for (const row of snapshot.audio) audioStore.put(row.value, row.key);
+    await done;
+  } finally {
+    db.close();
+  }
+}
+
+/** Restores the pre-import snapshot. Safe to retry after interruption. */
+export async function recoverPendingLocalRestore(
+  storage: Pick<Storage, "setItem" | "removeItem"> = window.localStorage,
+  factory: IDBFactory = indexedDB,
+): Promise<boolean> {
+  const journal = await openJournal(factory);
+  let snapshot: Snapshot | undefined;
+  let audioKeys: IDBValidKey[] = [];
+  let audioValues: unknown[] = [];
+  try {
+    const tx = journal.transaction([JOURNAL_STORE, JOURNAL_AUDIO_STORE], "readonly");
+    const done = transactionDone(tx);
+    const [rawSnapshot, keys, values] = await Promise.all([
+      requestValue<Snapshot | undefined>(tx.objectStore(JOURNAL_STORE).get("active")),
+      requestValue<IDBValidKey[]>(tx.objectStore(JOURNAL_AUDIO_STORE).getAllKeys()),
+      requestValue<unknown[]>(tx.objectStore(JOURNAL_AUDIO_STORE).getAll()),
+    ]);
+    await done;
+    snapshot = rawSnapshot;
+    audioKeys = keys;
+    audioValues = values;
+  } finally {
+    journal.close();
+  }
+
+  if (!snapshot) {
+    await deleteJournalDatabase(factory);
+    return false;
+  }
+  if (audioKeys.length !== audioValues.length ||
+      audioKeys.length !== snapshot.audioKeys.length ||
+      audioKeys.some((key) => !snapshot!.audioKeys.some((saved) => indexedDbKeyEqual(saved, key)))) {
+    throw new Error("سجل الاسترداد غير مكتمل؛ أُوقف فتح التطبيق لحماية بياناتك.");
+  }
+
+  // Restore each allowlisted key. If any write fails, keep the journal so the
+  // operation can be retried before the app reads local data on the next load.
+  for (const key of STORAGE_KEYS) {
+    const value = snapshot.localData[key];
+    if (value === null) storage.removeItem(key);
+    else storage.setItem(key, value);
+  }
+
+  const recordings = await openRecordings(factory);
+  try {
+    const tx = recordings.transaction(["meta", "audio"], "readwrite");
+    const done = transactionDone(tx);
+    const metaStore = tx.objectStore("meta");
+    const audioStore = tx.objectStore("audio");
+    metaStore.clear();
+    audioStore.clear();
+    for (const item of snapshot.metadata) {
+      // Preserve exact historical rows; validation is performed by the app
+      // when listing them, while rollback must not discard previously stored data.
+      metaStore.put(item);
+    }
+    for (let index = 0; index < audioKeys.length; index += 1) {
+      audioStore.put(audioValues[index], audioKeys[index]!);
+    }
+    await done;
+  } finally {
+    recordings.close();
+  }
+
+  await deleteJournalDatabase(factory);
+  return true;
+}
+
+function indexedDbKeyEqual(a: IDBValidKey, b: IDBValidKey): boolean {
+  if (typeof a !== typeof b) return false;
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, index) => indexedDbKeyEqual(item, b[index]!));
+  return a === b;
+}
+
+function deleteJournalDatabase(factory: IDBFactory): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = factory.deleteDatabase(JOURNAL_DB);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error("تعذّر إغلاق سجل الاسترداد بأمان."));
+    request.onblocked = () => reject(new Error("تعذّر إغلاق سجل الاسترداد لأن نافذة أخرى تستخدمه. أغلق نوافذ سكينة الأخرى ثم أعد المحاولة."));
+  });
+}
+
+/** Diagnostic helper used by tests and the startup recovery gate. */
+export async function hasPendingLocalRestoreJournal(factory: IDBFactory = indexedDB): Promise<boolean> {
+  const db = await openJournal(factory);
+  try {
+    const tx = db.transaction(JOURNAL_STORE, "readonly");
+    const done = transactionDone(tx);
+    const snapshot = await requestValue(tx.objectStore(JOURNAL_STORE).get("active"));
+    await done;
+    return Boolean(snapshot);
+  } finally {
+    db.close();
+  }
+}
