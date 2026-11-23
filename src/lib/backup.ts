@@ -2,7 +2,7 @@ import { z } from "zod/v3";
 import quranJson from "@/data/quran/quran.json";
 import { VERIFIED_ADHKAR } from "@/lib/adhkar";
 import { recordingMetaSchema, reviewListSchema } from "@/lib/memorization";
-import { positionSchema, readingSchema } from "@/lib/quran-storage";
+import { readingSchema } from "@/lib/quran-storage";
 import { validateQuran, validPosition } from "@/lib/quran";
 import { SETTINGS_STORAGE_KEY, settingsSchema } from "@/lib/settings";
 import { khatmaSchema, tasbihSchema } from "@/lib/worship";
@@ -106,16 +106,26 @@ async function readRecordingRows(factory: IDBFactory): Promise<{ meta: unknown[]
   const db = await openRecordingDb(factory);
   try {
     const tx = db.transaction(["meta", "audio"], "readonly");
+    const completed = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
     const metaRequest = tx.objectStore("meta").getAll();
     const keysRequest = tx.objectStore("audio").getAllKeys();
     const audioRequest = tx.objectStore("audio").getAll();
-    const [meta, audioKeys, audio] = await Promise.all([
-      new Promise<unknown[]>((resolve, reject) => { metaRequest.onsuccess = () => resolve(metaRequest.result); metaRequest.onerror = () => reject(metaRequest.error); }),
-      new Promise<IDBValidKey[]>((resolve, reject) => { keysRequest.onsuccess = () => resolve(keysRequest.result); keysRequest.onerror = () => reject(keysRequest.error); }),
-      new Promise<unknown[]>((resolve, reject) => { audioRequest.onsuccess = () => resolve(audioRequest.result); audioRequest.onerror = () => reject(audioRequest.error); }),
-    ]);
-    await new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error); });
-    return { meta, audioKeys, audio };
+    try {
+      const [meta, audioKeys, audio] = await Promise.all([
+        new Promise<unknown[]>((resolve, reject) => { metaRequest.onsuccess = () => resolve(metaRequest.result); metaRequest.onerror = () => reject(metaRequest.error); }),
+        new Promise<IDBValidKey[]>((resolve, reject) => { keysRequest.onsuccess = () => resolve(keysRequest.result); keysRequest.onerror = () => reject(keysRequest.error); }),
+        new Promise<unknown[]>((resolve, reject) => { audioRequest.onsuccess = () => resolve(audioRequest.result); audioRequest.onerror = () => reject(audioRequest.error); }),
+      ]);
+      await completed;
+      return { meta, audioKeys, audio };
+    } catch (error) {
+      await completed.catch(() => undefined);
+      throw error;
+    }
   } finally {
     db.close();
   }
