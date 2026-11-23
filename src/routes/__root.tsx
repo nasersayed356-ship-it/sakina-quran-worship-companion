@@ -19,6 +19,18 @@ import { RecitationProvider } from "@/components/RecitationPlayer";
 import { Button } from "@/components/ui/button";
 import { recoverPendingLocalRestore } from "@/lib/restore-journal";
 
+let localRecoveryPromise: Promise<boolean> | null = null;
+
+function recoverLocalDataOnce(): Promise<boolean> {
+  if (!localRecoveryPromise) {
+    localRecoveryPromise = recoverPendingLocalRestore().catch((error: unknown) => {
+      localRecoveryPromise = null;
+      throw error;
+    });
+  }
+  return localRecoveryPromise;
+}
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
@@ -122,7 +134,7 @@ function RootComponent() {
     setRecoveryState("checking");
     setRecoveryError("");
 
-    recoverPendingLocalRestore()
+    recoverLocalDataOnce()
       .then(() => {
         if (active) setRecoveryState("ready");
       })
