@@ -21,6 +21,11 @@ describe("settings persistence", () => {
     expect(loadSettings(s)).toEqual(defaultSettings);
   });
 
+  it("handles storage access and quota failures without throwing", () => {
+    expect(loadSettings({ getItem: () => { throw new Error("storage blocked"); } })).toEqual(defaultSettings);
+    expect(saveSettings({ setItem: () => { throw new Error("quota"); } }, defaultSettings)).toBe(false);
+  });
+
   it("keeps valid fields and resets invalid ones individually", () => {
     const parsed = parseSettings({ theme: "dark", uiFontScale: 99, hijriAdjustment: 5 });
     expect(parsed.theme).toBe("dark");
