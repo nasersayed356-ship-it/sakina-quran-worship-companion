@@ -30,7 +30,9 @@ export function audioUrl(reciter: Reciter, surah: number): string | null {
   return `https://cdn.mp3quran.net/audio/${reciter.path}/${String(surah).padStart(3, "0")}.mp3`;
 }
 export function nextAvailableSurah(reciter: Reciter, surah: number, step: -1 | 1) {
-  return reciter.surahs[reciter.surahs.indexOf(surah) + step] ?? null;
+  const currentIndex = reciter.surahs.indexOf(surah);
+  if (currentIndex < 0) return null;
+  return reciter.surahs[currentIndex + step] ?? null;
 }
 export function audioTime(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) return "—";
