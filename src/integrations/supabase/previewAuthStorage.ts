@@ -29,7 +29,7 @@ function readBrokerReply(data: unknown, requestId: string): BrokerReply | null {
   if (!('type' in data) || data.type !== RESULT) return null;
   if (!('requestId' in data) || data.requestId !== requestId) return null;
   return {
-    ok: 'ok' in data && Boolean(data.ok),
+    ok: 'ok' in data && typeof data.ok === 'boolean' && data.ok,
     value: 'value' in data && typeof data.value === 'string' ? data.value : null,
   };
 }
@@ -82,7 +82,7 @@ export function brokeredPreviewStorage(): PreviewAuthStorage | undefined {
         resolve(reply);
       };
       const onMessage = (e: MessageEvent<unknown>) => {
-        if (!editorOrigins.includes(e.origin)) return;
+        if (e.source !== parentWindow || !editorOrigins.includes(e.origin)) return;
         const reply = readBrokerReply(e.data, requestId);
         if (reply) finish(reply);
       };
