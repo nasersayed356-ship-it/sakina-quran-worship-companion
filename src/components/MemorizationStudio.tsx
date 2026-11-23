@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Eye, EyeOff, Mic, Pencil, Play, Square, Trash2, Check, X, ListChecks } from "lucide-react";
+import { BookOpen, Download, Eye, EyeOff, Mic, Pencil, Play, Square, Trash2, Check, X, ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   defaultRecordingTitle,
   formatDuration,
+  recordingFileName,
   loadReviewList,
   saveReviewList,
   setReviewStatus,
@@ -240,6 +241,27 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       });
     } catch {
       if (mountedRef.current) toast.error("تعذّر تحميل التسجيل من التخزين المحلي");
+    }
+  };
+
+  const downloadRecording = async (meta: RecordingMeta) => {
+    try {
+      const blob = await getRecordingAudio(meta.id);
+      if (!blob) {
+        toast.error("تعذّر العثور على ملف التسجيل");
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = recordingFileName(meta.title, blob.type || meta.mimeType);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast.success("بدأ تنزيل تسجيلك إلى جهازك");
+    } catch {
+      toast.error("تعذّر تنزيل التسجيل من التخزين المحلي");
     }
   };
 
@@ -529,6 +551,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                         </p>
                       </div>
                       <Button size="icon" variant="ghost" aria-label={`إعادة تسمية ${meta.title}`} title="إعادة التسمية" onClick={() => { setEditingId(meta.id); setEditTitle(meta.title); }}><Pencil /></Button>
+                      <Button size="icon" variant="ghost" aria-label={`تنزيل ${meta.title}`} title="تنزيل نسخة من التسجيل" onClick={() => void downloadRecording(meta)}><Download /></Button>
                       <Button size="icon" variant="ghost" aria-label={`حذف ${meta.title}`} title="حذف" onClick={() => setDeleting(meta)}><Trash2 /></Button>
                       <Button variant="outline" asChild>
                         <Link to="/quran" search={{ surah: meta.surah, ayah: meta.from }}>
