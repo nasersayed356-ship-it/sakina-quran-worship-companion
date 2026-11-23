@@ -4,7 +4,7 @@ import { MapPin, RotateCcw, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/use-settings";
 import {
-  PRAYER_NAMES, formatCountdown, formatTime, khatmaPortions, loadKhatma, loadTasbih, nextPrayer, nightTimes,
+  PRAYER_NAMES, formatCountdown, formatTime, khatmaPortions, loadKhatma, loadTasbih, nextPrayer, nightTimes, normalizeHeading,
   prayerTimes, qiblaBearing, saveKhatma, saveTasbih, type KhatmaPlan,
 } from "@/lib/worship";
 
@@ -48,7 +48,7 @@ export function PrayerTimesView() {
         <p className="text-sm">بعد {formatCountdown(next.time.getTime() - now.getTime())}</p>
       </div>
       <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-        {(Object.keys(PRAYER_NAMES) as (keyof typeof PRAYER_NAMES)[]).map((k) => <li key={k} className={"flex justify-between p-4 " + (k === next.key && t[k] === next.time ? "font-bold text-primary" : "")}>
+        {(Object.keys(PRAYER_NAMES) as (keyof typeof PRAYER_NAMES)[]).map((k) => <li key={k} className={"flex justify-between p-4 " + (k === next.key ? "font-bold text-primary" : "")}>
           <span>{PRAYER_NAMES[k]}</span><span className="tabular-nums">{formatTime(t[k])}</span></li>)}
       </ul>
       <p className="text-xs text-muted-foreground">الموقع: {loc.label ?? "محفوظ"} (<bdi dir="ltr">{arabicDigits(loc.latitude)}، {arabicDigits(loc.longitude)}</bdi>) · <Link className="underline" to="/settings">تغيير</Link></p>
@@ -84,8 +84,11 @@ export function QiblaView() {
   useEffect(() => {
     if (state !== "on") return;
     const h = (e: Orient) => {
-      const v = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
-      if (v != null) setHeading(v);
+      const raw = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
+      if (raw != null) {
+        const normalized = normalizeHeading(raw);
+        if (normalized != null) setHeading(normalized);
+      }
     };
     const ev = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
     window.addEventListener(ev, h as EventListener);
