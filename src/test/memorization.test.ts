@@ -4,6 +4,7 @@ import { IDBFactory } from "fake-indexeddb";
 import {
   defaultRecordingTitle,
   formatDuration,
+  recordingFileName,
   loadReviewList,
   REVIEW_STORAGE_KEY,
   recordingMetaSchema,
@@ -66,6 +67,11 @@ describe("recording metadata", () => {
   it("formats duration in minutes and seconds, unknown when missing", () => {
     expect(formatDuration(65_000)).toContain("١");
     expect(formatDuration(null)).toBe("غير معروفة");
+  });
+  it("creates safe export filenames for supported browser audio formats", () => {
+    expect(recordingFileName("تلاوة الفاتحة/1:7", "audio/webm;codecs=opus")).toBe("تلاوة الفاتحة-1-7.webm");
+    expect(recordingFileName("تسجيل", "audio/mp4")).toBe("تسجيل.m4a");
+    expect(recordingFileName("تسجيل", "application/octet-stream")).toBe("تسجيل.audio");
   });
   it("rejects metadata with empty title or impossible surah", () => {
     expect(recordingMetaSchema.safeParse(meta({ title: "" })).success).toBe(false);
