@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { RECITERS, audioUrl, nextAvailableSurah, reciterById, searchReciters } from "@/lib/recitations";
 
 describe("Recitation configuration", () => {
-  it("contains the configured reciters and constructs the configured Sudais URL", () => {
+  it("contains the configured reciters and labels local coverage as unverified", () => {
     expect(RECITERS.map((r) => r.id)).toEqual(["sudais", "shuraim", "maher", "afasy", "abdulbasit", "minshawi", "husary", "mustafa-ismail", "shatri", "fares", "tablawi", "banna", "naina", "ajmi", "saad-ghamdi", "qatami", "yasser-dosari", "hazza"]);
+    expect(RECITERS.every((reciter) => reciter.coverageVerified === false)).toBe(true);
     const r = reciterById("sudais");
     if (!r) throw new Error("Missing reciter");
     expect(audioUrl(r, 1)).toBe("https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/001.mp3");
