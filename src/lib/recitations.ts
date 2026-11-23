@@ -23,7 +23,7 @@ export const RECITERS = [
   { id: "hazza", name: "هزاع البلوشي", path: "hazza-balushi/r1", list: "1,6,8,12,13,14,15,17,18,19,20,21,22,25,29,30,31,32,34,35,36,37,38,39,40,41,42,43,44,45,46,47,49,50,51,52,53,54,55,56,57,61,63,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114" },
 ]
 // Legacy fallback: 114 is not a verified per-reciter availability list. Do not treat it as source coverage.
-.map(({ list, ...r }: { id: string; name: string; path: string; list?: string }) => ({ ...r, surahs: list ? list.split(",").map(Number) : Array.from({ length: 114 }, (_, i) => i + 1) }));
+.map(({ list, ...r }: { id: string; name: string; path: string; list?: string }) => ({ ...r, surahs: list ? list.split(",").map(Number) : Array.from({ length: 114 }, (_, i) => i + 1), coverageVerified: false as const }));
 export type Reciter = (typeof RECITERS)[number];
 export function reciterById(id: string) { return RECITERS.find((r) => r.id === id); }
 export function searchReciters(query: string) { return RECITERS.filter((r) => normalizeSearch(r.name).includes(normalizeSearch(query))); }
