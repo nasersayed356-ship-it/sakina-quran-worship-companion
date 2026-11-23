@@ -198,3 +198,123 @@ export async function downloadLocalBackup(): Promise<void> {
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
+
+
+export type LocalBackupPreview = {
+  createdAt: string;
+  bookmarks: number;
+  reviewItems: number;
+  completedKhatmaDays: number;
+  tasbihCounters: number;
+  adhkarCounters: number;
+  recordings: number;
+  totalAudioBytes: number;
+};
+
+/**
+ * Reads and validates an imported backup without writing to localStorage or IndexedDB.
+ * The returned value is a preview only; it is not a restore operation.
+ */
+export async function previewLocalBackupFile(
+  file: Pick<File, "size" | "text">,
+): Promise<LocalBackupPreview> {
+  const maxFileBytes = Math.ceil(MAX_BACKUP_AUDIO_BYTES * 1.5) + 2 * 1024 * 1024;
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > maxFileBytes) {
+    throw new Error("حجم ملف النسخة غير مقبول أو يتجاوز الحد الآمن.");
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await file.text()) as unknown;
+  } catch {
+    throw new Error("الملف ليس JSON صالحًا أو تعذّرت قراءته.");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("بنية ملف النسخة الاحتياطية غير صالحة.");
+  }
+  const candidate = parsed as Record<string, unknown>;
+  if (candidate.format !== LOCAL_BACKUP_FORMAT) throw new Error("هذا الملف ليس نسخة احتياطية معتمدة من سكينة.");
+  if (candidate.version !== LOCAL_BACKUP_VERSION) throw new Error("إصدار النسخة الاحتياطية غير مدعوم.");
+  if (typeof candidate.createdAt !== "string" || !Number.isFinite(Date.parse(candidate.createdAt))) {
+    throw new Error("تاريخ إنشاء النسخة الاحتياطية غير صالح.");
+  }
+  if (!candidate.localData || typeof candidate.localData !== "object" || Array.isArray(candidate.localData)) {
+    throw new Error("قسم البيانات المحلية في النسخة غير صالح.");
+  }
+  const rawLocalData = candidate.localData as Record<string, unknown>;
+  if (Object.keys(rawLocalData).some((key) => !STORAGE_KEYS.includes(key as (typeof STORAGE_KEYS)[number])) ||
+      STORAGE_KEYS.some((key) => !Object.prototype.hasOwnProperty.call(rawLocalData, key))) {
+    throw new Error("مفاتيح البيانات داخل النسخة لا تطابق إصدار التطبيق.");
+  }
+
+  const localDataStorage = {
+    getItem(key: string) {
+      const value = rawLocalData[key];
+      return value === null ? null : JSON.stringify(value);
+    },
+  };
+  const localData = validateLocalData(localDataStorage);
+  if (!Array.isArray(candidate.recordings)) throw new Error("قائمة التسجيلات داخل النسخة غير صالحة.");
+
+  const ids = new Set<string>();
+  let totalAudioBytes = 0;
+  for (const row of candidate.recordings) {
+    if (!row || typeof row !== "object" || Array.isArray(row)) throw new Error("توجد بيانات تسجيل غير صالحة.");
+    const item = row as Record<string, unknown>;
+    const meta = recordingMetaSchema.parse(item.meta);
+    if (!validRange(quran, { surah: meta.surah, from: meta.from, to: meta.to })) {
+      throw new Error("يوجد تسجيل بنطاق آيات لا يطابق بيانات المصحف الحالية.");
+    }
+    if (ids.has(meta.id)) throw new Error("توجد معرفات تسجيل مكررة داخل النسخة.");
+    ids.add(meta.id);
+
+    if (!item.audio || typeof item.audio !== "object" || Array.isArray(item.audio)) {
+      throw new Error("ملف صوتي مفقود من أحد التسجيلات.");
+    }
+    const audio = item.audio as Record<string, unknown>;
+    if (typeof audio.type !== "string" || !audio.type.startsWith("audio/") ||
+        typeof audio.size !== "number" || !Number.isSafeInteger(audio.size) || audio.size <= 0 ||
+        typeof audio.base64 !== "string" || audio.base64.length === 0) {
+      throw new Error("بيانات الملف الصوتي داخل النسخة غير صالحة.");
+    }
+    totalAudioBytes += audio.size;
+    if (totalAudioBytes > MAX_BACKUP_AUDIO_BYTES) throw new Error("إجمالي التسجيلات الصوتية يتجاوز ٣٢ ميجابايت.");
+    if (meta.mimeType && meta.mimeType.split(";")[0] !== audio.type.split(";")[0]) {
+      throw new Error("نوع الملف الصوتي لا يطابق بيانات التسجيل.");
+    }
+    let decoded: string;
+    try {
+      decoded = atob(audio.base64);
+    } catch {
+      throw new Error("تعذّر فك ترميز أحد الملفات الصوتية.");
+    }
+    if (btoa(decoded) !== audio.base64 || decoded.length !== audio.size) {
+      throw new Error("حجم أو ترميز أحد الملفات الصوتية غير متطابق.");
+    }
+  }
+
+  const reading = localData["sakina.quran.reading.v1"] === null
+    ? null
+    : readingSchema.parse(localData["sakina.quran.reading.v1"]);
+  const review = localData["sakina.memorization.review.v1"] === null
+    ? []
+    : reviewListSchema.parse(localData["sakina.memorization.review.v1"]);
+  const khatma = localData["sakina.khatma.v1"] === null
+    ? null
+    : khatmaSchema.parse(localData["sakina.khatma.v1"]);
+  const tasbih = localData["sakina.tasbih.v1"] === null
+    ? {}
+    : tasbihSchema.parse(localData["sakina.tasbih.v1"]);
+  const adhkar = localData["sakina.adhkar.progress.v1"] as { counts?: Record<string, number> } | null;
+
+  return {
+    createdAt: candidate.createdAt,
+    bookmarks: reading?.bookmarks.length ?? 0,
+    reviewItems: review.length,
+    completedKhatmaDays: khatma?.done.length ?? 0,
+    tasbihCounters: Object.keys(tasbih).length,
+    adhkarCounters: Object.keys(adhkar?.counts ?? {}).length,
+    recordings: ids.size,
+    totalAudioBytes,
+  };
+}
