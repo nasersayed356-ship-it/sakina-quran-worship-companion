@@ -111,10 +111,11 @@ describe("read-only local backup preview", () => {
     const preview = await previewLocalBackupFile({
       size: blob.size,
       text: () => blob.text(),
-    });
+    }, factory);
 
     expect(preview.bookmarks).toBe(1);
     expect(preview.recordings).toBe(1);
+    expect(preview.existingRecordingConflicts).toBe(1);
     expect(preview.totalAudioBytes).toBe(new Blob(["private-audio"]).size);
     expect(storage.getItem("sakina.quran.reading.v1")).toBe(before);
   });
@@ -134,7 +135,7 @@ describe("read-only local backup preview", () => {
       },
       recordings: [],
     })], { type: "application/json" });
-    await expect(previewLocalBackupFile({ size: blob.size, text: () => blob.text() }))
+    await expect(previewLocalBackupFile({ size: blob.size, text: () => blob.text() }, factory))
       .rejects.toThrow("إصدار النسخة الاحتياطية غير مدعوم");
   });
 
@@ -146,14 +147,14 @@ describe("read-only local backup preview", () => {
     const rows = value.recordings as Array<Record<string, unknown>>;
     rows.push(rows[0]!);
     const duplicate = new Blob([JSON.stringify(value)]);
-    await expect(previewLocalBackupFile({ size: duplicate.size, text: () => duplicate.text() }))
+    await expect(previewLocalBackupFile({ size: duplicate.size, text: () => duplicate.text() }, factory))
       .rejects.toThrow("معرفات تسجيل مكررة");
 
     rows.pop();
     const audio = rows[0]!.audio as Record<string, unknown>;
     audio.size = Number(audio.size) + 1;
     const malformed = new Blob([JSON.stringify(value)]);
-    await expect(previewLocalBackupFile({ size: malformed.size, text: () => malformed.text() }))
+    await expect(previewLocalBackupFile({ size: malformed.size, text: () => malformed.text() }, factory))
       .rejects.toThrow("حجم أو ترميز أحد الملفات الصوتية غير متطابق");
   });
 });
