@@ -170,14 +170,13 @@ export async function recoverPendingLocalRestore(
   }
 
   if (!snapshot) {
+    if (audioKeys.length !== 0 || audioValues.length !== 0) {
+      throw new Error("عُثر على ملفات صوتية بلا سجل حماية؛ احتُفظ بقاعدة الحماية ولم تُمسح.");
+    }
     await deleteJournalDatabase(factory);
     return false;
   }
-  if (audioKeys.length !== audioValues.length ||
-      audioKeys.length !== snapshot.audioKeys.length ||
-      audioKeys.some((key) => !snapshot!.audioKeys.some((saved) => indexedDbKeyEqual(saved, key)))) {
-    throw new Error("سجل الاسترداد غير مكتمل؛ أُوقف فتح التطبيق لحماية بياناتك.");
-  }
+  snapshot = validateJournalSnapshot(snapshot, audioKeys, audioValues);
 
   // Restore each allowlisted key. If any write fails, keep the journal so the
   // operation can be retried before the app reads local data on the next load.
@@ -212,6 +211,72 @@ export async function recoverPendingLocalRestore(
   return true;
   });
 }
+function validateJournalSnapshot(
+  value: unknown,
+  audioKeys: IDBValidKey[],
+  audioValues: unknown[],
+): Snapshot {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("سجل الاسترداد تالف؛ أُوقف فتح التطبيق لحماية بياناتك.");
+  }
+  const candidate = value as Partial<Snapshot>;
+  if (candidate.id !== "active" || !candidate.localData ||
+      typeof candidate.localData !== "object" || Array.isArray(candidate.localData) ||
+      !Array.isArray(candidate.metadata) || !Array.isArray(candidate.audioKeys)) {
+    throw new Error("بنية سجل الاسترداد غير مكتملة؛ لم تُمسح بيانات الحماية.");
+  }
+
+  const localKeys = Object.keys(candidate.localData);
+  if (localKeys.length !== STORAGE_KEYS.length ||
+      STORAGE_KEYS.some((key) => !Object.prototype.hasOwnProperty.call(candidate.localData, key)) ||
+      localKeys.some((key) => !STORAGE_KEYS.includes(key as (typeof STORAGE_KEYS)[number])) ||
+      STORAGE_KEYS.some((key) => {
+        const stored = candidate.localData![key];
+        return stored !== null && typeof stored !== "string";
+      })) {
+    throw new Error("مفاتيح سجل الاسترداد غير مطابقة؛ لم تُمسح بيانات الحماية.");
+  }
+
+  const metadataIds = candidate.metadata.map((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item) ||
+        typeof (item as { id?: unknown }).id !== "string" ||
+        !(item as { id: string }).id.trim()) {
+      throw new Error("بيانات التسجيلات داخل سجل الاسترداد غير صالحة.");
+    }
+    return (item as { id: string }).id;
+  });
+  const keyIds = audioKeys.map((key) => {
+    if (typeof key !== "string" || !key.trim()) {
+      throw new Error("مفاتيح الملفات الصوتية داخل سجل الاسترداد غير صالحة.");
+    }
+    return key;
+  });
+  const savedKeyIds = candidate.audioKeys.map((key) => {
+    if (typeof key !== "string" || !key.trim()) {
+      throw new Error("قائمة الملفات الصوتية المحفوظة غير صالحة.");
+    }
+    return key;
+  });
+
+  const unique = (items: string[]) => new Set(items).size === items.length;
+  if (!unique(metadataIds) || !unique(keyIds) || !unique(savedKeyIds) ||
+      metadataIds.length !== keyIds.length ||
+      metadataIds.some((id) => !keyIds.includes(id)) ||
+      keyIds.length !== savedKeyIds.length ||
+      keyIds.some((id) => !savedKeyIds.includes(id)) ||
+      audioKeys.length !== audioValues.length) {
+    throw new Error("سجل الاسترداد لا يحتوي على تطابق كامل بين بيانات التسجيلات وملفاتها الصوتية.");
+  }
+
+  for (const audio of audioValues) {
+    if (!(audio instanceof Blob) || !Number.isSafeInteger(audio.size) || audio.size <= 0 ||
+        typeof audio.type !== "string") {
+      throw new Error("ملف صوتي تالف داخل سجل الاسترداد؛ احتُفظ بالسجل لإعادة المحاولة أو الفحص.");
+    }
+  }
+  return candidate as Snapshot;
+}
+
 function indexedDbKeyEqual(a: IDBValidKey, b: IDBValidKey): boolean {
   if (typeof a !== typeof b) return false;
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
