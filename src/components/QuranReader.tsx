@@ -88,7 +88,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
           return Math.abs(a.boundingClientRect.top - center) - Math.abs(b.boundingClientRect.top - center);
         })[0];
       const key = visible?.target.getAttribute("data-verse");
-      const match = key?.match(/^(\\d+):(\\d+)$/);
+      const match = key?.match(/^(\d+):(\d+)$/);
       if (!match) return;
       pending = { surah: Number(match[1]), ayah: Number(match[2]) };
       if (timer) clearTimeout(timer);
