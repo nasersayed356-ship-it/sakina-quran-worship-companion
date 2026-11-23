@@ -45,7 +45,7 @@ Do not enable or expose actual backup restoration yet. All identified normal loc
 
 - Audit lint: successful.
 - Security verification: successful on the latest implementation HEAD.
-- Automated tests: 13 test files, 110 tests passed.
+- Automated tests: 13 test files, 111 tests passed on test commit `371fff77b3be6067b520f96f5d47e66ce00d0ffb`; subsequent commits through `ef13ea767ef1f741b4b6cfb3625386d731028de6` changed documentation only.
 - Production build: successful.
 - These CI checks do not constitute a real multi-tab browser test.
 
@@ -78,3 +78,28 @@ This coordination work concerns only the existing allowlisted SAKINA local data.
 - The rollback journal is deleted only after all comparisons succeed. Any mismatch throws and retains the journal for a safe retry.
 - A regression test deliberately alters a localStorage value during recovery, verifies that recovery refuses to delete the journal, then verifies a clean retry succeeds.
 - This verification was added on the audit branch; the follow-up CI run is required to validate the final branch head.
+
+
+## Follow-up source audit — 2026-11-23
+
+A targeted static scan was completed against branch `sakina-security-audit` at `ef13ea767ef1f741b4b6cfb3625386d731028de6` across 60 application-owned TypeScript/TSX modules (excluding generated route metadata, UI primitives, and test files). The scan searched for direct localStorage mutation calls and IndexedDB database/object-store mutation entry points.
+
+Findings:
+- The six allowlisted app-data localStorage persistence paths remain encapsulated in the six coordinated save APIs documented above; no additional direct `localStorage.setItem`, `removeItem`, or `clear` calls targeting app data were found in the scanned application modules.
+- Recording-store writes remain in `src/lib/recordings-db.ts`, where save, metadata update, and delete are wrapped by the shared write lock.
+- Restore journal writes and replacement operations remain in `src/lib/restore-journal.ts`, under the restore lock.
+- `src/integrations/supabase/previewAuthStorage.ts` contains direct localStorage operations for Supabase/Lovable preview authentication session storage. These are a separate auth-storage adapter and are intentionally excluded from the backup/restore allowlist; they must not be treated as application-data writers or copied into a local backup.
+- This was a source-level scan of the named application modules, not a runtime instrumentation audit and not proof against third-party code, browser extensions, DevTools edits, or future changes. Real multi-tab browser verification remains outstanding.
+
+## Remaining failure-injection and browser gates
+
+Existing automated tests cover interruption during localStorage recovery writes, an IndexedDB transaction abort during replacement, retry, malformed/missing journal fields, orphaned journal audio, invalid audio payloads, incomplete source recordings, and post-write read-back mismatch with journal retention.
+
+Still not independently verified:
+- Real browser Web Locks contention across separate tabs.
+- A browser process/tab termination at each persistence boundary.
+- Explicit failure of IndexedDB `clear` and individual `put` requests (the existing abort test verifies transaction rollback after a write request is issued, not every request-level failure mode).
+- A simulated failure while deleting the journal database after successful replacement/read-back, followed by retry.
+- End-to-end startup-gate behavior in a real browser with an actual pending journal.
+
+Restore therefore remains preview-only and must not be enabled. The next test session should use an isolated browser profile and disposable test data, first verifying browser family/version and Web Locks support, then exercising two-tab contention and the outstanding failure points. No production storage, merge, publish, rollback, or live configuration changes are authorized.
