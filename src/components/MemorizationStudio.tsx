@@ -49,6 +49,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const mountedRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef(0);
   // Library
@@ -56,6 +58,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [library, setLibrary] = useState<RecordingMeta[]>([]);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+  const audioUrlsRef = useRef(audioUrls);
+  audioUrlsRef.current = audioUrls;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<RecordingMeta | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -84,6 +88,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setRecorder("unsupported");
     }
@@ -94,8 +99,23 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     } catch {
       /* storage unavailable; review list stays empty for this session */
     }
-    const urls = audioUrls;
-    return () => Object.values(urls).forEach((u) => URL.revokeObjectURL(u));
+    return () => {
+      mountedRef.current = false;
+      const media = mediaRef.current;
+      if (media && media.state !== "inactive") {
+        media.ondataavailable = null;
+        media.onstop = null;
+        try {
+          media.stop();
+        } catch {
+          // The browser may have already stopped the recorder.
+        }
+      }
+      mediaRef.current = null;
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      Object.values(audioUrlsRef.current).forEach((url) => URL.revokeObjectURL(url));
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -109,16 +129,25 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setRecorder("requesting");
     setPending(null);
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const media = new MediaRecorder(stream);
+      streamRef.current = stream;
       mediaRef.current = media;
       chunksRef.current = [];
       media.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
       media.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        stream?.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        mediaRef.current = null;
+        if (!mountedRef.current) return;
         const durationMs = Date.now() - startedAtRef.current;
         setElapsedMs(durationMs);
         const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
@@ -132,6 +161,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       media.start();
       setRecorder("recording");
     } catch (err) {
+      stream?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      mediaRef.current = null;
+      if (!mountedRef.current) return;
       if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError")) setRecorder("denied");
       else {
         setRecorder("error");
