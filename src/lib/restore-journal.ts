@@ -111,8 +111,14 @@ export async function prepareLocalRestoreJournal(
   factory: IDBFactory = indexedDB,
 ): Promise<void> {
   return withRestoreLock(async () => {
-  const snapshot = await readCurrentSnapshot(storage, factory);
-  const db = await openJournal(factory);
+    const current = await readCurrentSnapshot(storage, factory);
+    validateJournalSnapshot(
+      current.snapshot,
+      current.snapshot.audioKeys,
+      current.audio.map((row) => row.value),
+    );
+    const snapshot = current;
+    const db = await openJournal(factory);
   try {
     if (db.objectStoreNames.contains(JOURNAL_STORE)) {
       const checkTx = db.transaction(JOURNAL_STORE, "readonly");
