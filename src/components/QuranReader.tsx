@@ -59,7 +59,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   // Save the verse nearest the reading viewport, without changing the explicit
   // selection/highlight or forcing scroll position updates while the user reads.
   useEffect(() => {
-    if (!ready || !surah) return;
+    if (!ready || !position) return;
     const verses = Array.from(document.querySelectorAll<HTMLElement>("[data-verse]"));
     if (!verses.length || typeof IntersectionObserver === "undefined") return;
     let pending: VersePosition | null = null;
