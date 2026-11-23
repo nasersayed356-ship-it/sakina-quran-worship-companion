@@ -1,0 +1,93 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it } from "vitest";
+import { IDBFactory } from "fake-indexeddb";
+import { createLocalBackup, LOCAL_BACKUP_FORMAT, LOCAL_BACKUP_VERSION } from "@/lib/backup";
+import { saveRecording, type RecordingMeta } from "@/lib/recordings-db";
+
+function memoryStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => void map.set(key, value),
+    removeItem: (key: string) => void map.delete(key),
+    clear: () => map.clear(),
+    key: () => null,
+    get length() { return map.size; },
+  } as Storage;
+}
+
+const recording: RecordingMeta = {
+  id: "backup-recording-1",
+  title: "تلاوة الفاتحة",
+  surah: 1,
+  surahName: "الفاتحة",
+  from: 1,
+  to: 7,
+  createdAt: "2026-11-23T10:00:00.000Z",
+  durationMs: 5000,
+  mimeType: "audio/webm",
+};
+
+describe("local backup export", () => {
+  let factory: IDBFactory;
+  beforeEach(() => {
+    factory = new IDBFactory();
+  });
+
+  it("exports allowlisted local data and recording bytes in a versioned JSON file", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    storage.setItem("unrelated.application.token", "must-not-export");
+    await saveRecording(recording, new Blob(["private-audio"], { type: "audio/webm" }), factory);
+
+    const blob = await createLocalBackup(storage, factory);
+    const backup = JSON.parse(await blob.text()) as {
+      format: string;
+      version: number;
+      localData: Record<string, unknown>;
+      recordings: Array<{ meta: RecordingMeta; audio: { type: string; size: number; base64: string } }>;
+    };
+
+    expect(blob.type).toContain("application/json");
+    expect(backup.format).toBe(LOCAL_BACKUP_FORMAT);
+    expect(backup.version).toBe(LOCAL_BACKUP_VERSION);
+    expect(backup.localData["sakina.settings.v1"]).toEqual({ theme: "dark" });
+    expect(backup.localData["unrelated.application.token"]).toBeUndefined();
+    expect(backup.recordings).toHaveLength(1);
+    expect(backup.recordings[0]?.meta.id).toBe(recording.id);
+    expect(backup.recordings[0]?.audio.size).toBe(new Blob(["private-audio"]).size);
+    expect(atob(backup.recordings[0]!.audio.base64)).toBe("private-audio");
+  });
+
+  it("refuses to create an apparently complete backup when stored JSON is corrupt", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.quran.reading.v1", "{broken");
+    await expect(createLocalBackup(storage, factory)).rejects.toThrow("لم تُنشأ نسخة احتياطية ناقصة");
+  });
+
+  it("refuses invalid Quran bookmarks instead of exporting corrupt positions", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.quran.reading.v1", JSON.stringify({
+      last: { surah: 1, ayah: 999 },
+      bookmarks: [],
+    }));
+    await expect(createLocalBackup(storage, factory)).rejects.toThrow("موضع القراءة المحفوظ");
+  });
+
+  it("refuses metadata without its corresponding audio payload", async () => {
+    await saveRecording(recording, new Blob(["audio"], { type: "audio/webm" }), factory);
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open("sakina.memorization.v1", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("audio", "readwrite");
+      tx.objectStore("audio").delete(recording.id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    await expect(createLocalBackup(memoryStorage(), factory)).rejects.toThrow("تفتقد ملفها الصوتي");
+  });
+});
