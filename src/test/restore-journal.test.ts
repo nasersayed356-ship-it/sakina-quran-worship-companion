@@ -111,6 +111,14 @@ function failFirstRecordingWrite(factory: IDBFactory): IDBFactory {
 async function createOrphanJournalAudio(factory: IDBFactory): Promise<void> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const request = factory.open("sakina.restore-journal.v1", 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains("snapshot")) {
+        request.result.createObjectStore("snapshot", { keyPath: "id" });
+      }
+      if (!request.result.objectStoreNames.contains("audio")) {
+        request.result.createObjectStore("audio");
+      }
+    };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
