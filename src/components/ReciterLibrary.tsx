@@ -10,8 +10,8 @@ import { searchSurahs, type QuranData } from "@/lib/quran";
 
 export function AudioSourceNote() {
   return <footer className="space-y-2 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
-    <p>المصدر: <a className="underline" href="https://www.mp3quran.net/ar" target="_blank" rel="noreferrer">المكتبة الصوتية للقرآن الكريم</a> · رواية حفص عن عاصم · تلاوات مرتلة.</p>
-    <p>البث من المصدر مباشرة بإذن استخدام مواده وروابطه المنشور في <a className="underline" href="https://www.mp3quran.net/eng/privacy" target="_blank" rel="noreferrer">سياسة الموقع</a>. يلزم اتصال بالإنترنت؛ لا تُنزّل الملفات ولا تُحفظ للاستماع دون اتصال.</p>
+    <p>المصدر: <a className="underline" href="https://www.mp3quran.net/ar" target="_blank" rel="noopener noreferrer">المكتبة الصوتية للقرآن الكريم</a> · رواية حفص عن عاصم · تلاوات مرتلة.</p>
+    <p>البث من المصدر مباشرة بإذن استخدام مواده وروابطه المنشور في <a className="underline" href="https://www.mp3quran.net/eng/privacy" target="_blank" rel="noopener noreferrer">سياسة الموقع</a>. يلزم اتصال بالإنترنت؛ لا تُنزّل الملفات ولا تُحفظ للاستماع دون اتصال.</p>
     <p>الاستماع للسورة كاملة دون مزامنة مع الآيات. استمرار الصوت عند قفل الهاتف يعتمد على المتصفح والنظام.</p>
   </footer>;
 }
