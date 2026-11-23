@@ -44,7 +44,7 @@ The first export format should be explicitly versioned and identify the app:
 - `format`: stable product identifier, e.g. `sakina-local-backup`
 - `version`: integer schema version (initially 1)
 - `createdAt`: ISO timestamp
-- `localData`: only the seven allowlisted app-owned localStorage keys above,
+- `localData`: only the six allowlisted app-owned localStorage keys above,
   represented as validated structured values rather than arbitrary storage dumps
 - `recordings`: metadata plus audio payload for each recording, linked by the
   same unique ID; preserve MIME type and creation metadata
@@ -81,13 +81,15 @@ single-file export. Do not claim a backup is complete if a recording was skipped
    and update all references consistently.
 9. Keep all processing client-side. No network request may carry backup contents.
 
-## Implementation sequence
+## Implementation status (2026-11-23)
 
-- Phase A: inventory and fix the recording-library initialization issue.
-- Phase B: implement and test complete export, including audio integrity and
-  size handling; export must be downloaded directly by the browser.
-- Phase C: implement preview-only import parsing and schema validation.
-- Phase D: implement restore only after a tested partial-failure recovery
-  strategy is in place, with explicit user confirmation and clear reporting.
+- Phase A is complete: the recording-library initialization issue is fixed.
+- Phase B is complete: `src/lib/backup.ts` exports the six allowlisted localStorage keys and all paired recording metadata/audio. It validates the current Quran dataset, rejects missing/orphaned recording pairs, and caps aggregate audio at 32 MiB.
+- Phase C is complete: `previewLocalBackupFile` parses a selected JSON file and validates format/version, all six local-data schemas, Quran ranges, unique recording IDs, MIME agreement, canonical Base64 encoding, decoded audio sizes, and the 32 MiB audio limit. The settings page displays a local-only preview. This operation performs no writes.
+- Phase D is intentionally not implemented. The preview must not be described as a restore, and the UI offers no restore/overwrite action.
+
+## Remaining restore design gate
+
+A safe restore needs a crash-recoverable journal spanning localStorage and IndexedDB. A single IndexedDB transaction can atomically replace the metadata/audio pair, but localStorage cannot join that transaction. A rollback performed only in the same page session is insufficient because a tab close, browser crash, quota failure, or device shutdown can interrupt between the two stores. Before enabling restore, design and test a durable journal/recovery protocol, including how it is initialized before any app feature reads local data, how existing audio blobs are preserved without putting them in localStorage, how retries are idempotent, and how recovery handles unavailable/quota-limited storage. Duplicate recording IDs must be resolved explicitly; silent overwrite is prohibited.
 
 No publishing, merge to `main`, or live-site changes are part of these phases.
