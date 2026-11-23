@@ -111,3 +111,31 @@ export function recordingFileName(title: string, mimeType: string): string {
 export function hasRecordingPayload(blob: Pick<Blob, "size">): boolean {
   return Number.isFinite(blob.size) && blob.size > 0;
 }
+
+
+export type StoragePersistenceResult = "granted" | "denied" | "unsupported" | "error";
+
+/** Request browser protection against automatic eviction; this never uploads local data. */
+export async function requestStoragePersistence(
+  storage?: Pick<StorageManager, "persist" | "persisted">,
+): Promise<StoragePersistenceResult> {
+  if (!storage || typeof storage.persist !== "function" || typeof storage.persisted !== "function") return "unsupported";
+  try {
+    if (await storage.persisted()) return "granted";
+    return (await storage.persist()) ? "granted" : "denied";
+  } catch {
+    return "error";
+  }
+}
+
+/** Read the current protection state without prompting or changing browser settings. */
+export async function readStoragePersistence(
+  storage?: Pick<StorageManager, "persisted">,
+): Promise<StoragePersistenceResult> {
+  if (!storage || typeof storage.persisted !== "function") return "unsupported";
+  try {
+    return (await storage.persisted()) ? "granted" : "denied";
+  } catch {
+    return "error";
+  }
+}
