@@ -1,9 +1,17 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
-import { withLocalDataWriteLock } from "@/lib/local-data-lock";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { withLocalDataRestoreLock, withLocalDataWriteLock } from "@/lib/local-data-lock";
+import { saveAdhkarProgress } from "@/lib/adhkar";
+import { saveReviewList } from "@/lib/memorization";
+import { emptyReading, saveReading } from "@/lib/quran-storage";
+import { defaultSettings, saveSettings } from "@/lib/settings";
+import { saveKhatma, saveTasbih } from "@/lib/worship";
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("local data write coordination", () => {
   it("serializes non-browser write operations through the shared in-process queue", async () => {
+    vi.stubGlobal("navigator", undefined);
     const events: string[] = [];
     let releaseFirst!: () => void;
     const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
@@ -26,11 +34,55 @@ describe("local data write coordination", () => {
   });
 
   it("releases the queue after a failed write so later writes can proceed", async () => {
+    vi.stubGlobal("navigator", undefined);
     await expect(withLocalDataWriteLock(async () => {
       throw new Error("simulated write failure");
     })).rejects.toThrow("simulated write failure");
 
     const result = await withLocalDataWriteLock(() => "next write completed");
     expect(result).toBe("next write completed");
+  });
+
+  it("routes all six localStorage writers and restore through one exclusive browser lock", async () => {
+    let tail: Promise<void> = Promise.resolve();
+    let active = 0;
+    let maximumActive = 0;
+    const requests: Array<{ name: string; mode: string }> = [];
+    const locks = {
+      request: (name: string, options: { mode: string }, callback: () => unknown) => {
+        requests.push({ name, mode: options.mode });
+        const run = tail.then(async () => {
+          active += 1;
+          maximumActive = Math.max(maximumActive, active);
+          try { return await callback(); }
+          finally { active -= 1; }
+        });
+        tail = run.then(() => undefined, () => undefined);
+        return run;
+      },
+    };
+    vi.stubGlobal("navigator", { locks });
+
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+      removeItem: (key: string) => { values.delete(key); },
+    };
+    const writes = await Promise.all([
+      saveReading(storage, emptyReading),
+      saveSettings(storage, defaultSettings),
+      saveReviewList(storage, []),
+      saveKhatma(storage, { days: 30, start: "2026-11-23", done: [] }),
+      saveTasbih(storage, { subhan: 1 }),
+      saveAdhkarProgress(storage, "2026-11-23", {}),
+    ]);
+    const restored = await withLocalDataRestoreLock(async () => "restore completed");
+
+    expect(writes).toEqual([true, true, true, true, true, true]);
+    expect(restored).toBe("restore completed");
+    expect(requests).toHaveLength(7);
+    expect(requests.every((request) => request.name === "sakina-local-restore-v1" && request.mode === "exclusive")).toBe(true);
+    expect(maximumActive).toBe(1);
   });
 });

@@ -87,29 +87,29 @@ describe("reader actions", () => {
 });
 
 describe("device-local reader persistence", () => {
-  it("restores bookmarks and last position after storage round-trip and removes bookmarks", () => {
+  it("restores bookmarks and last position after storage round-trip and removes bookmarks", async () => {
     const values = new Map<string,string>();
     const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key,value); } };
     const p = { surah: 2, ayah: 255 };
     const state = toggleBookmark({ ...emptyReading, last: p }, p);
-    expect(saveReading(storage,state)).toBe(true);
+    expect(await saveReading(storage,state)).toBe(true);
     expect(loadReading(storage)).toEqual({ last: p, bookmarks: [p] });
-    expect(saveReading(storage,toggleBookmark(loadReading(storage),p))).toBe(true);
+    expect(await saveReading(storage,toggleBookmark(loadReading(storage),p))).toBe(true);
     expect(loadReading(storage).bookmarks).toEqual([]);
   });
-  it("handles corrupt data and unavailable storage honestly", () => {
+  it("handles corrupt data and unavailable storage honestly", async () => {
     expect(loadReading({ getItem: () => "bad-json" })).toEqual(emptyReading);
     expect(loadReading({ getItem: () => JSON.stringify({ last: { surah: 115, ayah: 1 }, bookmarks: [] }) })).toEqual(emptyReading);
-    expect(saveReading({ setItem: () => { throw new Error("quota"); } }, emptyReading)).toBe(false);
+    expect(await saveReading({ setItem: () => { throw new Error("quota"); } }, emptyReading)).toBe(false);
     expect(READING_STORAGE_KEY).toBe("sakina.quran.reading.v1");
   });
-  it("notifies same-tab listeners only after a successful reading save", () => {
+  it("notifies same-tab listeners only after a successful reading save", async () => {
     const listener = vi.fn();
     window.addEventListener(LOCAL_DATA_CHANGED_EVENT, listener);
     try {
-      expect(saveReading({ setItem: () => undefined }, { last: { surah: 1, ayah: 1 }, bookmarks: [] })).toBe(true);
+      expect(await saveReading({ setItem: () => undefined }, { last: { surah: 1, ayah: 1 }, bookmarks: [] })).toBe(true);
       expect(listener).toHaveBeenCalledTimes(1);
-      expect(saveReading({ setItem: () => { throw new Error("quota"); } }, emptyReading)).toBe(false);
+      expect(await saveReading({ setItem: () => { throw new Error("quota"); } }, emptyReading)).toBe(false);
       expect(listener).toHaveBeenCalledTimes(1);
     } finally {
       window.removeEventListener(LOCAL_DATA_CHANGED_EVENT, listener);

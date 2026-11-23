@@ -7,9 +7,9 @@ function memoryStorage() {
 }
 
 describe("settings persistence", () => {
-  it("round-trips saved settings", () => {
+  it("round-trips saved settings", async () => {
     const s = memoryStorage();
-    saveSettings(s, { ...defaultSettings, theme: "dark", calculationMethod: "Egyptian" });
+    expect(await saveSettings(s, { ...defaultSettings, theme: "dark", calculationMethod: "Egyptian" })).toBe(true);
     const loaded = loadSettings(s);
     expect(loaded.theme).toBe("dark");
     expect(loaded.calculationMethod).toBe("Egyptian");
@@ -21,9 +21,9 @@ describe("settings persistence", () => {
     expect(loadSettings(s)).toEqual(defaultSettings);
   });
 
-  it("handles storage access and quota failures without throwing", () => {
+  it("handles storage access and quota failures without throwing", async () => {
     expect(loadSettings({ getItem: () => { throw new Error("storage blocked"); } })).toEqual(defaultSettings);
-    expect(saveSettings({ setItem: () => { throw new Error("quota"); } }, defaultSettings)).toBe(false);
+    expect(await saveSettings({ setItem: () => { throw new Error("quota"); } }, defaultSettings)).toBe(false);
   });
 
   it("keeps valid fields and resets invalid ones individually", () => {
