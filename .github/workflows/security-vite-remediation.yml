@@ -1,9 +1,6 @@
 name: Security remediation — Vite
 
 on:
-  push:
-    branches:
-      - sakina-security-audit
   workflow_dispatch:
 
 permissions:
