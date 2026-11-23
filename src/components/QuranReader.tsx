@@ -64,7 +64,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     if (!verses.length || typeof IntersectionObserver === "undefined") return;
     let pending: VersePosition | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const persistVisible = () => {
+    const persistVisible = (updateUi = true) => {
       if (!pending) return;
       const next: ReadingState = { ...readingRef.current, last: pending };
       pending = null;
@@ -72,9 +72,11 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
       try { saved = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
       if (saved) {
         readingRef.current = next;
-        setReading(next);
-        setStorageError(false);
-      } else {
+        if (updateUi) {
+          setReading(next);
+          setStorageError(false);
+        }
+      } else if (updateUi) {
         setStorageError(true);
       }
     };
@@ -96,7 +98,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     return () => {
       observer.disconnect();
       if (timer) clearTimeout(timer);
-      persistVisible();
+      persistVisible(false);
     };
   }, [ready, position?.surah]);
 
