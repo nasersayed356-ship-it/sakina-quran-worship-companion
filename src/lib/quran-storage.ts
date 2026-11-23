@@ -7,7 +7,7 @@ export const positionSchema = z.object({
   ayah: z.number().int().min(1).max(286),
 });
 export type VersePosition = z.infer<typeof positionSchema>;
-const readingSchema = z.object({
+export const readingSchema = z.object({
   last: positionSchema.nullable().default(null),
   bookmarks: z.array(positionSchema).max(6236).default([]),
 });
