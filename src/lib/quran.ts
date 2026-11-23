@@ -1,5 +1,5 @@
 import { latinDigits } from "@/lib/numerals";
-import { z } from "zod";
+import { z } from "zod/v3";
 import type { VersePosition } from "./quran-storage";
 
 const surahSchema = z.object({

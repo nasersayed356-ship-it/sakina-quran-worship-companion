@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 /** Versioned key: bump the suffix and add a migration when the shape changes. */
 export const SETTINGS_STORAGE_KEY = "sakina.settings.v1";

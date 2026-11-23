@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export const READING_STORAGE_KEY = "sakina.quran.reading.v1";
 export const positionSchema = z.object({

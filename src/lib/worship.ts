@@ -1,5 +1,5 @@
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes, Qibla, SunnahTimes, type CalculationParameters } from "adhan";
-import { z } from "zod";
+import { z } from "zod/v3";
 import type { Settings } from "@/lib/settings";
 
 type Loc = NonNullable<Settings["location"]>;

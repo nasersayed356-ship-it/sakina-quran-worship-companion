@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 import type { QuranData } from "./quran";
 
 export const REVIEW_STORAGE_KEY = "sakina.memorization.review.v1";
