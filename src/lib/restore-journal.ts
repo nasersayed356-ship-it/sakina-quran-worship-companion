@@ -121,10 +121,16 @@ export async function prepareLocalRestoreJournal(
     const db = await openJournal(factory);
   try {
     if (db.objectStoreNames.contains(JOURNAL_STORE)) {
-      const checkTx = db.transaction(JOURNAL_STORE, "readonly");
-      const existing = await requestValue(checkTx.objectStore(JOURNAL_STORE).get("active"));
+      const checkTx = db.transaction([JOURNAL_STORE, JOURNAL_AUDIO_STORE], "readonly");
+      const [existing, orphanAudioKeys] = await Promise.all([
+        requestValue(checkTx.objectStore(JOURNAL_STORE).get("active")),
+        requestValue<IDBValidKey[]>(checkTx.objectStore(JOURNAL_AUDIO_STORE).getAllKeys()),
+      ]);
       await transactionDone(checkTx);
       if (existing) throw new Error("يوجد سجل استرداد سابق؛ يجب استرداده قبل بدء عملية جديدة.");
+      if (orphanAudioKeys.length > 0) {
+        throw new Error("توجد ملفات صوتية يتيمة من سجل سابق؛ أُوقف إنشاء سجل جديد حتى لا تختلط بيانات الحماية.");
+      }
     }
     const tx = db.transaction([JOURNAL_STORE, JOURNAL_AUDIO_STORE], "readwrite");
     const done = transactionDone(tx);
