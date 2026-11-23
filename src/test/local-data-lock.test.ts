@@ -94,7 +94,7 @@ describe("local data write coordination", () => {
   });
   it("keeps normal writes available but fails closed for restore without Web Locks", async () => {
     vi.stubGlobal("navigator", undefined);
-    vi.stubGlobal("window", {});
+    vi.stubGlobal("window", { dispatchEvent: () => true });
     const storage = { setItem: () => undefined };
     expect(await saveReading(storage, emptyReading)).toBe(true);
     await expect(withLocalDataRestoreLock(async () => undefined)).rejects.toThrow("لا يدعم قفل الاستعادة الآمن");
