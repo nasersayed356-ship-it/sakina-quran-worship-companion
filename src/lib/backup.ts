@@ -3,7 +3,7 @@ import quranJson from "@/data/quran/quran.json";
 import { VERIFIED_ADHKAR } from "@/lib/adhkar";
 import { recordingMetaSchema, reviewListSchema } from "@/lib/memorization";
 import { readingSchema } from "@/lib/quran-storage";
-import { validateQuran, validPosition } from "@/lib/quran";
+import { validateQuran, validPosition, validRange } from "@/lib/quran";
 import { SETTINGS_STORAGE_KEY, settingsSchema } from "@/lib/settings";
 import { khatmaSchema, tasbihSchema } from "@/lib/worship";
 
@@ -97,6 +97,11 @@ function bytesToBase64(bytes: Uint8Array): string {
 function openRecordingDb(factory: IDBFactory): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = factory.open("sakina.memorization.v1", 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("audio")) db.createObjectStore("audio");
+    };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error("تعذّر فتح مكتبة التسجيلات."));
   });
@@ -139,6 +144,11 @@ export async function createLocalBackup(
   const localData = validateLocalData(storage);
   const rows = await readRecordingRows(factory);
   const metadata = rows.meta.map((item) => recordingMetaSchema.parse(item));
+  for (const meta of metadata) {
+    if (!validRange(quran, { surah: meta.surah, from: meta.from, to: meta.to })) {
+      throw new Error(`بيانات نطاق التسجيل «${meta.title}» لا تطابق عدد آيات السورة.`);
+    }
+  }
   const metadataById = new Map(metadata.map((item) => [item.id, item]));
   const audioById = new Map(rows.audioKeys.map((key, index) => [String(key), rows.audio[index]]));
   if (metadataById.size !== metadata.length || audioById.size !== rows.audioKeys.length) throw new Error("توجد معرفات تسجيل مكررة؛ أُوقفت النسخة الاحتياطية لحماية بياناتك.");
