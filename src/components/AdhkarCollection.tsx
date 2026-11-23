@@ -107,7 +107,7 @@ export function AdhkarCollection() {
           <Button variant={period === "evening" ? "default" : "outline"} aria-pressed={period === "evening"} onClick={() => setPeriod("evening")}>أذكار المساء</Button>
         </div>
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          أتممت {completed.toLocaleString("ar-EG-u-nu-arab")} من {VERIFIED_ADHKAR.length.toLocaleString("ar-EG-u-nu-arab")} أذكار
+          تابعت {completed.toLocaleString("ar-EG-u-nu-arab")} من {VERIFIED_ADHKAR.length.toLocaleString("ar-EG-u-nu-arab")} أذكار
         </p>
       </div>
 
@@ -126,7 +126,7 @@ export function AdhkarCollection() {
             <article key={item.id} className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h2 className="font-semibold">{item.title}</h2>
-                {done && <span className="inline-flex items-center gap-1 rounded-full bg-emerald/10 px-2 py-1 text-xs text-emerald"><Check className="size-4" />اكتمل</span>}
+                {done && <span className="inline-flex items-center gap-1 rounded-full bg-emerald/10 px-2 py-1 text-xs text-emerald"><Check className="size-4" />{item.repeatNote ? "تمت المتابعة" : "اكتمل"}</span>}
               </div>
               {item.quranSurahs ? (
                 <div className="space-y-4">
@@ -153,8 +153,12 @@ export function AdhkarCollection() {
                   <a href={item.referenceUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-4">عرض الحديث والتخريج</a>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="min-w-16 text-center text-lg font-semibold tabular-nums" aria-live="polite">{count.toLocaleString("ar-EG-u-nu-arab")} / {item.repeat.toLocaleString("ar-EG-u-nu-arab")}</span>
-                  <Button onClick={() => increment(item.id, item.repeat)} disabled={done} aria-label={`زيادة عداد ${item.title}`}>تسبيح</Button>
+                  {item.repeatNote ? (
+                    <span className="min-w-24 text-center text-sm font-medium" aria-live="polite">{done ? "تمت المتابعة" : "لم تُسجل بعد"}</span>
+                  ) : (
+                    <span className="min-w-16 text-center text-lg font-semibold tabular-nums" aria-live="polite">{count.toLocaleString("ar-EG-u-nu-arab")} / {item.repeat.toLocaleString("ar-EG-u-nu-arab")}</span>
+                  )}
+                  <Button onClick={() => increment(item.id, item.repeat)} disabled={done} aria-label={item.repeatNote ? `تسجيل متابعة ${item.title}` : `احتساب مرة من ${item.title}`}>{item.repeatNote ? "تسجيل المتابعة" : "احتساب مرة"}</Button>
                   <Button variant="ghost" size="icon" onClick={() => reset(item.id)} aria-label={`إعادة عداد ${item.title}`} title="إعادة العداد"><RotateCcw /></Button>
                 </div>
               </div>
