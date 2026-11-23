@@ -48,6 +48,66 @@ async function mutateJournal(
   }
 }
 
+function failFirstRecordingWrite(factory: IDBFactory): IDBFactory {
+  return {
+    open(name: string, version?: number) {
+      const request = factory.open(name, version);
+      return new Proxy(request, {
+        get(target, property) {
+          if (property === "result" && name === "sakina.memorization.v1") {
+            const database = target.result;
+            return new Proxy(database, {
+              get(db, dbProperty) {
+                if (dbProperty === "transaction") {
+                  return (storeNames: string | string[], mode?: IDBTransactionMode) => {
+                    const tx = db.transaction(storeNames, mode);
+                    if (mode !== "readwrite" || !Array.isArray(storeNames) ||
+                        !storeNames.includes("meta") || !storeNames.includes("audio")) return tx;
+                    return new Proxy(tx, {
+                      get(transaction, txProperty) {
+                        if (txProperty === "objectStore") {
+                          return (storeName: string) => {
+                            const store = transaction.objectStore(storeName);
+                            return new Proxy(store, {
+                              get(objectStore, storeProperty) {
+                                const value = Reflect.get(objectStore, storeProperty, objectStore);
+                                if (storeProperty === "clear" && typeof value === "function") {
+                                  return (...args: unknown[]) => {
+                                    Reflect.apply(value, objectStore, args);
+                                    transaction.abort();
+                                    throw new Error("simulated IndexedDB transaction abort");
+                                  };
+                                }
+                                return typeof value === "function" ? value.bind(objectStore) : value;
+                              },
+                            });
+                          };
+                        }
+                        const value = Reflect.get(transaction, txProperty, transaction);
+                        return typeof value === "function" ? value.bind(transaction) : value;
+                      },
+                    });
+                  };
+                }
+                const value = Reflect.get(db, dbProperty, db);
+                return typeof value === "function" ? value.bind(db) : value;
+              },
+            });
+          }
+          const value = Reflect.get(target, property, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    },
+    deleteDatabase(name: string) {
+      return factory.deleteDatabase(name);
+    },
+    cmp(first: IDBValidKey, second: IDBValidKey) {
+      return factory.cmp(first, second);
+    },
+  } as IDBFactory;
+}
+
 async function removeRecordingAudio(factory: IDBFactory, id: string): Promise<void> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const request = factory.open("sakina.memorization.v1", 1);
@@ -208,6 +268,27 @@ describe("crash-recoverable local restore journal", () => {
     await removeRecordingAudio(factory, original.id);
 
     await expect(prepareLocalRestoreJournal(storage, factory)).rejects.toThrow("تطابق كامل");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
+  });
+
+  it("retains the rollback journal after an IndexedDB transaction abort and retries successfully", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await saveRecording(original, new Blob(["original-audio"], { type: "audio/webm" }), factory);
+    await prepareLocalRestoreJournal(storage, factory);
+
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
+    await saveRecording(replacement, new Blob(["replacement-audio"], { type: "audio/webm" }), factory);
+
+    await expect(recoverPendingLocalRestore(storage, failFirstRecordingWrite(factory)))
+      .rejects.toThrow("simulated IndexedDB transaction abort");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
+
+    await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
+    expect(storage.getItem("sakina.settings.v1")).toContain('"dark"');
+    await expect(listRecordings(factory)).resolves.toEqual([original]);
+    const restoredAudio = await getRecordingAudio(original.id, factory);
+    expect(await restoredAudio?.text()).toBe("original-audio");
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
   });
 
