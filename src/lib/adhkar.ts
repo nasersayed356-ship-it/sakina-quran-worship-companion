@@ -3,8 +3,9 @@ export type AdhkarPeriod = "morning" | "evening";
 export type VerifiedDhikr = {
   id: string;
   title: string;
-  morningText: string;
-  eveningText: string;
+  morningText?: string;
+  eveningText?: string;
+  quranSurahs?: number[];
   repeat: number;
   source: string;
   grading: string;
@@ -63,6 +64,15 @@ export const VERIFIED_ADHKAR: VerifiedDhikr[] = [
     grading: "صحيح",
     referenceUrl: "https://sunnah.com/muslim:2723",
     repeatNote: "لم يرد في هذه الرواية عدد تكرار محدد؛ يظهر العداد مرة واحدة لتنظيم المتابعة فقط، وليس تحديدًا لعدد تعبدي.",
+  },
+  {
+    id: "al-ikhlas-al-falaq-an-nas",
+    title: "سور الإخلاص والفلق والناس",
+    quranSurahs: [112, 113, 114],
+    repeat: 3,
+    source: "جامع الترمذي، حديث 3575؛ رياض الصالحين، حديث 1456",
+    grading: "حسن صحيح عند الترمذي",
+    referenceUrl: "https://sunnah.com/tirmidhi:3575",
   },
 ];
 
