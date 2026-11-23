@@ -65,6 +65,26 @@ describe("local backup export", () => {
     await expect(createLocalBackup(storage, factory)).rejects.toThrow("لم تُنشأ نسخة احتياطية ناقصة");
   });
 
+  it("refuses an export when allowlisted local data changes during capture", async () => {
+    const backing = memoryStorage();
+    backing.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    let settingsReads = 0;
+    const changingStorage = {
+      getItem(key: string) {
+        if (key === "sakina.settings.v1") {
+          settingsReads += 1;
+          return settingsReads === 1
+            ? JSON.stringify({ theme: "dark" })
+            : JSON.stringify({ theme: "light" });
+        }
+        return backing.getItem(key);
+      },
+    };
+
+    await expect(createLocalBackup(changingStorage, factory))
+      .rejects.toThrow("تغيّرت بيانات سكينة أثناء إنشاء النسخة");
+  });
+
   it("refuses invalid Quran bookmarks instead of exporting corrupt positions", async () => {
     const storage = memoryStorage();
     storage.setItem("sakina.quran.reading.v1", JSON.stringify({
