@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "@/data/quran/quran.json";
-import { khatmaPortions, loadKhatma, nextPrayer, prayerTimes, qiblaBearing, saveKhatma } from "@/lib/worship";
+import { khatmaPortions, loadKhatma, nextPrayer, normalizeHeading, prayerTimes, qiblaBearing, saveKhatma } from "@/lib/worship";
 
 const makkah = { latitude: 21.4225, longitude: 39.8262 };
 const cairo = { latitude: 30.0444, longitude: 31.2357 };
@@ -16,6 +16,14 @@ describe("Worship calculations", () => {
     const n = nextPrayer(cairo, new Date(t.isha.getTime() + 60000), s);
     expect(n.key).toBe("fajr");
     expect(n.time > t.isha).toBe(true);
+  });
+  it("normalizes finite compass headings and rejects invalid readings", () => {
+    expect(normalizeHeading(0)).toBe(0);
+    expect(normalizeHeading(360)).toBe(0);
+    expect(normalizeHeading(-10)).toBe(350);
+    expect(normalizeHeading(725)).toBe(5);
+    expect(normalizeHeading(Number.NaN)).toBeNull();
+    expect(normalizeHeading(Number.POSITIVE_INFINITY)).toBeNull();
   });
   it("points Cairo's Qibla roughly south-east (~136°)", () => {
     expect(qiblaBearing(cairo)).toBeGreaterThan(134);
