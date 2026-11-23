@@ -6,6 +6,8 @@ import {
   formatDuration,
   hasRecordingPayload,
   recordingFileName,
+  readStoragePersistence,
+  requestStoragePersistence,
   loadReviewList,
   REVIEW_STORAGE_KEY,
   recordingMetaSchema,
@@ -167,5 +169,31 @@ describe("review list persistence", () => {
     expect(next[0]?.status).toBe("reviewed");
     expect(next[1]?.status).toBe("reviewed");
     expect(setReviewStatus([item], "v1", "needs-review")[0]?.status).toBe("needs-review");
+  });
+});
+
+
+describe("browser storage protection", () => {
+  it("reads an existing persistent-storage grant without requesting it", async () => {
+    const persist = () => Promise.resolve(true);
+    const storage = { persisted: () => Promise.resolve(true), persist };
+    expect(await readStoragePersistence(storage)).toBe("granted");
+  });
+
+  it("requests persistence only when it has not already been granted", async () => {
+    const persist = () => Promise.resolve(true);
+    const storage = { persisted: () => Promise.resolve(false), persist };
+    expect(await requestStoragePersistence(storage)).toBe("granted");
+  });
+
+  it("reports a browser denial and unsupported APIs honestly", async () => {
+    expect(await requestStoragePersistence({ persisted: () => Promise.resolve(false), persist: () => Promise.resolve(false) })).toBe("denied");
+    expect(await requestStoragePersistence(undefined)).toBe("unsupported");
+    expect(await readStoragePersistence(undefined)).toBe("unsupported");
+  });
+
+  it("contains browser storage API failures", async () => {
+    expect(await requestStoragePersistence({ persisted: () => Promise.reject(new Error("blocked")), persist: () => Promise.resolve(true) })).toBe("error");
+    expect(await readStoragePersistence({ persisted: () => Promise.reject(new Error("blocked")) })).toBe("error");
   });
 });
