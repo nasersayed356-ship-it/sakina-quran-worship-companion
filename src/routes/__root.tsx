@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -17,6 +17,7 @@ import { SettingsProvider } from "@/hooks/use-settings";
 import { Toaster } from "@/components/ui/sonner";
 import { RecitationProvider } from "@/components/RecitationPlayer";
 import { Button } from "@/components/ui/button";
+import { recoverPendingLocalRestore } from "@/lib/restore-journal";
 
 function NotFoundComponent() {
   return (
@@ -112,6 +113,54 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const [recoveryAttempt, setRecoveryAttempt] = useState(0);
+  const [recoveryState, setRecoveryState] = useState<"checking" | "ready" | "blocked">("checking");
+  const [recoveryError, setRecoveryError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setRecoveryState("checking");
+    setRecoveryError("");
+
+    recoverPendingLocalRestore()
+      .then(() => {
+        if (active) setRecoveryState("ready");
+      })
+      .catch((error: unknown) => {
+        console.error("Local restore recovery is required before app startup.", error);
+        if (active) {
+          setRecoveryError(error instanceof Error ? error.message : "تعذّر التحقق من سجل الاسترداد المحلي.");
+          setRecoveryState("blocked");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [recoveryAttempt]);
+
+  if (recoveryState !== "ready") {
+    return (
+      <div dir="rtl" className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+          <h1 className="text-xl font-semibold text-foreground">حماية بيانات سكينة</h1>
+          {recoveryState === "checking" ? (
+            <p className="mt-3 text-sm text-muted-foreground">جارٍ التحقق من سلامة البيانات المحلية قبل فتح التطبيق…</p>
+          ) : (
+            <>
+              <p className="mt-3 text-sm text-destructive">توقف فتح التطبيق مؤقتًا حتى لا تُحمّل بيانات قد تكون غير مكتملة.</p>
+              <p className="mt-3 break-words text-sm text-muted-foreground">{recoveryError}</p>
+              <p className="mt-2 text-xs text-muted-foreground">إذا كانت هناك نافذة أخرى لسكينة مفتوحة، أغلقها ثم أعد المحاولة.</p>
+              <Button className="mt-5 w-full" onClick={() => setRecoveryAttempt((attempt) => attempt + 1)}>
+                إعادة محاولة فحص البيانات
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
