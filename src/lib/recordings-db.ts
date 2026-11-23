@@ -1,4 +1,5 @@
 import { recordingMetaSchema, type RecordingMeta } from "./memorization";
+import { withLocalDataWriteLock } from "./local-data-lock";
 
 /**
  * Binary audio lives in IndexedDB (not localStorage): recordings stay on this
@@ -71,15 +72,17 @@ export async function listRecordings(factory?: IDBFactory): Promise<RecordingMet
 
 export async function saveRecording(meta: RecordingMeta, audio: Blob, factory?: IDBFactory): Promise<void> {
   const parsed = recordingMetaSchema.parse(meta);
-  const db = await openDb(factory);
-  try {
-    const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
-    tx.objectStore(META_STORE).put(parsed);
-    tx.objectStore(AUDIO_STORE).put(audio, parsed.id);
-    await txDone(tx);
-  } finally {
-    db.close();
-  }
+  await withLocalDataWriteLock(async () => {
+    const db = await openDb(factory);
+    try {
+      const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
+      tx.objectStore(META_STORE).put(parsed);
+      tx.objectStore(AUDIO_STORE).put(audio, parsed.id);
+      await txDone(tx);
+    } finally {
+      db.close();
+    }
+  });
 }
 
 export async function getRecordingAudio(id: string, factory?: IDBFactory): Promise<Blob | null> {
@@ -96,24 +99,28 @@ export async function getRecordingAudio(id: string, factory?: IDBFactory): Promi
 
 export async function updateRecordingMeta(meta: RecordingMeta, factory?: IDBFactory): Promise<void> {
   const parsed = recordingMetaSchema.parse(meta);
-  const db = await openDb(factory);
-  try {
-    const tx = db.transaction(META_STORE, "readwrite");
-    tx.objectStore(META_STORE).put(parsed);
-    await txDone(tx);
-  } finally {
-    db.close();
-  }
+  await withLocalDataWriteLock(async () => {
+    const db = await openDb(factory);
+    try {
+      const tx = db.transaction(META_STORE, "readwrite");
+      tx.objectStore(META_STORE).put(parsed);
+      await txDone(tx);
+    } finally {
+      db.close();
+    }
+  });
 }
 
 export async function deleteRecording(id: string, factory?: IDBFactory): Promise<void> {
-  const db = await openDb(factory);
-  try {
-    const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
-    tx.objectStore(META_STORE).delete(id);
-    tx.objectStore(AUDIO_STORE).delete(id);
-    await txDone(tx);
-  } finally {
-    db.close();
-  }
+  await withLocalDataWriteLock(async () => {
+    const db = await openDb(factory);
+    try {
+      const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
+      tx.objectStore(META_STORE).delete(id);
+      tx.objectStore(AUDIO_STORE).delete(id);
+      await txDone(tx);
+    } finally {
+      db.close();
+    }
+  });
 }
