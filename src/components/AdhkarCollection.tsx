@@ -25,10 +25,13 @@ function readProgress(date: string): Record<string, number> {
     const parsed = JSON.parse(raw) as SavedProgress;
     if (parsed.date !== date || !parsed.counts || typeof parsed.counts !== "object") return {};
     return Object.fromEntries(
-      VERIFIED_ADHKAR.map((item) => {
-        const value = parsed.counts[item.id];
-        return [item.id, Number.isInteger(value) ? Math.max(0, Math.min(item.repeat, value)) : 0];
-      }),
+      VERIFIED_ADHKAR.flatMap((item) =>
+        (["morning", "evening"] as const).map((period) => {
+          const key = `${period}:${item.id}`;
+          const value = parsed.counts[key];
+          return [key, Number.isInteger(value) ? Math.max(0, Math.min(item.repeat, value)) : 0];
+        }),
+      ),
     );
   } catch {
     return {};
