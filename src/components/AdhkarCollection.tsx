@@ -121,7 +121,7 @@ export function AdhkarCollection() {
           const count = counts[`${period}:${item.id}`] ?? 0;
           const done = count >= item.repeat;
           const text = period === "morning" ? item.morningText : item.eveningText;
-          const quranSurahs = item.quranSurahs?.map((id) => quranData?.surahs[id - 1]).filter((surah) => Boolean(surah));
+          const quranSurahs = item.quranSurahs?.flatMap((id) => { const surah = quranData?.surahs[id - 1]; return surah ? [surah] : []; });
           return (
             <article key={item.id} className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -137,7 +137,7 @@ export function AdhkarCollection() {
                       <h3 className="text-sm font-semibold text-primary">{surah.name}</h3>
                       <p dir="rtl" lang="ar" className="font-quran text-lg leading-[2.2] text-foreground">
                         {surah.bismillah && <span>{surah.bismillah} </span>}
-                        {surah.verses.map((verse) => verse.text).join(" ۞ ")}
+                        {surah.verses.map((verse) => <span key={verse.id}>{verse.text} <span aria-label={`الآية ${verse.id}`}>﴿{verse.id}﴾</span>{" "}</span>)}
                       </p>
                     </section>
                   ))}
