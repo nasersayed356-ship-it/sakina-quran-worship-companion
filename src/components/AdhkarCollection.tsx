@@ -1,14 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { VERIFIED_ADHKAR, type AdhkarPeriod } from "@/lib/adhkar";
-
-type SavedProgress = {
-  date: string;
-  counts: Record<string, number>;
-};
-
-const STORAGE_KEY = "sakina.adhkar.progress.v1";
+import { loadAdhkarProgress, saveAdhkarProgress, VERIFIED_ADHKAR, type AdhkarPeriod } from "@/lib/adhkar";
 
 function localDateKey() {
   const now = new Date();
@@ -18,25 +11,6 @@ function localDateKey() {
   return `${year}-${month}-${day}`;
 }
 
-function readProgress(date: string): Record<string, number> {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as SavedProgress;
-    if (parsed.date !== date || !parsed.counts || typeof parsed.counts !== "object") return {};
-    return Object.fromEntries(
-      VERIFIED_ADHKAR.flatMap((item) =>
-        (["morning", "evening"] as const).map((period) => {
-          const key = `${period}:${item.id}`;
-          const value = parsed.counts[key];
-          return [key, Number.isInteger(value) ? Math.max(0, Math.min(item.repeat, value)) : 0];
-        }),
-      ),
-    );
-  } catch {
-    return {};
-  }
-}
 
 export function AdhkarCollection() {
   const [period, setPeriod] = useState<AdhkarPeriod>("morning");
@@ -49,7 +23,7 @@ export function AdhkarCollection() {
     const today = localDateKey();
     setDate(today);
     try {
-      setCounts(readProgress(today));
+      setCounts(loadAdhkarProgress(window.localStorage, today));
     } catch {
       setStorageAvailable(false);
     }
@@ -59,7 +33,7 @@ export function AdhkarCollection() {
   useEffect(() => {
     if (!hydrated || !date) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ date, counts }));
+      if (!saveAdhkarProgress(window.localStorage, date, counts)) throw new Error("Storage unavailable");
       setStorageAvailable(true);
     } catch {
       setStorageAvailable(false);
