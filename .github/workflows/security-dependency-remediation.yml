@@ -1,16 +1,10 @@
 name: Security dependency remediation
 
 on:
-  push:
-    branches:
-      - sakina-security-audit
-    paths:
-      - package.json
-      - .github/workflows/security-dependency-remediation.yml
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: sakina-dependency-remediation
@@ -75,14 +69,11 @@ jobs:
           bun audit
           bun audit --prod
 
-      - name: Commit regenerated lockfile on audit branch
+      - name: Report proposed local changes without committing or pushing
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet -- bun.lock src; then
-            git add bun.lock src
-            git commit -m "security: migrate schemas and lock patched dependencies"
-            git push origin HEAD:sakina-security-audit
+          echo "This workflow is verification-only. No repository files will be committed or pushed."
+          if git diff --quiet -- bun.lock src; then
+            echo "No local dependency-resolution changes were produced."
           else
-            echo "Lockfile already matches package.json overrides."
+            git --no-pager diff --stat -- bun.lock src
           fi
