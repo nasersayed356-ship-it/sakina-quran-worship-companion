@@ -149,7 +149,8 @@ export function AdhkarCollection() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                 <div className="min-w-0 text-xs leading-6 text-muted-foreground">
                   <p>{item.source}</p>
-                  <p>الحكم: {item.grading}</p>\n                  <p>{item.repeatNote ?? `عدد التكرار الوارد: ${item.repeat.toLocaleString("ar-EG-u-nu-arab")}`}</p>
+                  <p>الحكم: {item.grading}</p>
+                  <p>{item.repeatNote ?? `عدد التكرار الوارد: ${item.repeat.toLocaleString("ar-EG-u-nu-arab")}`}</p>
                   <a href={item.referenceUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-4">عرض الحديث والتخريج</a>
                 </div>
                 <div className="flex items-center gap-2">
