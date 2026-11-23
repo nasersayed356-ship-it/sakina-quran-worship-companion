@@ -145,7 +145,7 @@ export async function recoverPendingLocalRestore(
     throw new Error("يوجد استرداد غير مكتمل، لكن المتصفح لا يدعم قفل النوافذ المطلوب لإتمامه بأمان. افتح سكينة بمتصفح حديث يدعم Web Locks.");
   }
 
-  return withRestoreLock(async () => {
+  return withLocalDataRestoreLock(async () => {
   const journal = await openJournal(factory);
   let snapshot: Snapshot | undefined;
   let audioKeys: IDBValidKey[] = [];
