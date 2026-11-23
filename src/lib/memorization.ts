@@ -90,8 +90,8 @@ export function setReviewStatus(items: ReviewItem[], id: string, status: ReviewI
 
 export function recordingFileName(title: string, mimeType: string): string {
   const base = title
-    .replace(/[\\u0000-\\u001f<>:"/\\\\|?*]/g, "-")
-    .replace(/\\s+/g, " ")
+    .replace(/[\u0000-\u001f<>:"/\\|?*]/g, "-")
+    .replace(/\s+/g, " ")
     .trim()
     .slice(0, 80) || "sakina-recording";
   const normalized = mimeType.toLowerCase().split(";")[0]?.trim();
