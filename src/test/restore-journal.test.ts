@@ -108,6 +108,26 @@ function failFirstRecordingWrite(factory: IDBFactory): IDBFactory {
   } as IDBFactory;
 }
 
+async function createOrphanJournalAudio(factory: IDBFactory): Promise<void> {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = factory.open("sakina.restore-journal.v1", 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    const tx = db.transaction("audio", "readwrite");
+    const done = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    tx.objectStore("audio").put(new Blob(["orphan"], { type: "audio/webm" }), "orphan-audio-id");
+    await done;
+  } finally {
+    db.close();
+  }
+}
+
 async function removeRecordingAudio(factory: IDBFactory, id: string): Promise<void> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const request = factory.open("sakina.memorization.v1", 1);
@@ -260,6 +280,13 @@ describe("crash-recoverable local restore journal", () => {
     await expect(recoverPendingLocalRestore(storage, factory)).rejects.toThrow("ملف صوتي تالف");
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
     await expect(listRecordings(factory)).resolves.toEqual([original]);
+  });
+
+  it("refuses to overwrite orphaned audio left in an old journal database", async () => {
+    await createOrphanJournalAudio(factory);
+
+    await expect(prepareLocalRestoreJournal(memoryStorage(), factory)).rejects.toThrow("ملفات صوتية يتيمة");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
   });
 
   it("does not create a rollback journal from already incomplete recordings", async () => {
