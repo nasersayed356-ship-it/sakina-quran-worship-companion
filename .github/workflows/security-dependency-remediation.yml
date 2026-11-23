@@ -44,7 +44,7 @@ jobs:
               if (entry.isDirectory()) walk(full);
               else if (extensions.has(path.extname(entry.name))) {
                 const before = fs.readFileSync(full, 'utf8');
-                const after = before.replace(/(["'])zod\\1/g, '"zod/v3"');
+                const after = before.replaceAll('from "zod"', 'from "zod/v3"').replaceAll("from 'zod'", 'from "zod/v3"');
                 if (after !== before) {
                   fs.writeFileSync(full, after);
                   changed++;
@@ -76,8 +76,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if ! git diff --quiet -- bun.lock; then
-            git add bun.lock
-            git commit -m "security: lock patched transitive dependencies"
+            git add bun.lock src
+            git commit -m "security: migrate schemas and lock patched dependencies"
             git push origin HEAD:sakina-security-audit
           else
             echo "Lockfile already matches package.json overrides."
