@@ -76,15 +76,19 @@ export function loadReviewList(storage: Pick<Storage, "getItem">): ReviewItem[] 
 }
 
 export async function saveReviewList(storage: Pick<Storage, "setItem">, items: ReviewItem[]): Promise<boolean> {
-  return withLocalDataWriteLock(() => {
-    try {
-      storage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviewListSchema.parse(items)));
-      notifyLocalDataChanged();
-      return true;
-    } catch {
-      return false;
-    }
-  });
+  try {
+    return await withLocalDataWriteLock(() => {
+      try {
+        storage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviewListSchema.parse(items)));
+        notifyLocalDataChanged();
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
 }
 
 export function setReviewStatus(items: ReviewItem[], id: string, status: ReviewItem["status"]): ReviewItem[] {

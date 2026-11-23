@@ -112,9 +112,10 @@ export async function saveAdhkarProgress(
   date: string,
   counts: Record<string, number>,
 ): Promise<boolean> {
-  return withLocalDataWriteLock(() => {
-    try {
-      const safeCounts = Object.fromEntries(
+  try {
+    return await withLocalDataWriteLock(() => {
+      try {
+        const safeCounts = Object.fromEntries(
         VERIFIED_ADHKAR.flatMap((item) =>
           (["morning", "evening"] as const).map((period) => {
             const key = `${period}:${item.id}`;
@@ -123,11 +124,14 @@ export async function saveAdhkarProgress(
           }),
         ),
       );
-      storage.setItem(ADHKAR_PROGRESS_STORAGE_KEY, JSON.stringify({ date, counts: safeCounts }));
-      notifyLocalDataChanged();
-      return true;
-    } catch {
-      return false;
-    }
-  });
+        storage.setItem(ADHKAR_PROGRESS_STORAGE_KEY, JSON.stringify({ date, counts: safeCounts }));
+        notifyLocalDataChanged();
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
 }

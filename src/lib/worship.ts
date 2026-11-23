@@ -71,9 +71,11 @@ export function loadKhatma(storage: Pick<Storage, "getItem">): KhatmaPlan | null
   try { const r = khatmaSchema.safeParse(JSON.parse(storage.getItem(KHATMA_KEY) ?? "null")); return r.success ? r.data : null; } catch { return null; }
 }
 export async function saveKhatma(storage: Pick<Storage, "setItem" | "removeItem">, plan: KhatmaPlan | null): Promise<boolean> {
-  return withLocalDataWriteLock(() => {
-    try { if (plan) storage.setItem(KHATMA_KEY, JSON.stringify(khatmaSchema.parse(plan))); else storage.removeItem(KHATMA_KEY); notifyLocalDataChanged(); return true; } catch { return false; }
-  });
+  try {
+    return await withLocalDataWriteLock(() => {
+      try { if (plan) storage.setItem(KHATMA_KEY, JSON.stringify(khatmaSchema.parse(plan))); else storage.removeItem(KHATMA_KEY); notifyLocalDataChanged(); return true; } catch { return false; }
+    });
+  } catch { return false; }
 }
 
 // ---- Tasbih counters ----
@@ -83,9 +85,11 @@ export function loadTasbih(storage: Pick<Storage, "getItem">): Record<string, nu
   try { const r = tasbihSchema.safeParse(JSON.parse(storage.getItem(TASBIH_KEY) ?? "{}")); return r.success ? r.data : {}; } catch { return {}; }
 }
 export async function saveTasbih(storage: Pick<Storage, "setItem">, counts: Record<string, number>): Promise<boolean> {
-  return withLocalDataWriteLock(() => {
-    try { storage.setItem(TASBIH_KEY, JSON.stringify(tasbihSchema.parse(counts))); notifyLocalDataChanged(); return true; } catch { return false; }
-  });
+  try {
+    return await withLocalDataWriteLock(() => {
+      try { storage.setItem(TASBIH_KEY, JSON.stringify(tasbihSchema.parse(counts))); notifyLocalDataChanged(); return true; } catch { return false; }
+    });
+  } catch { return false; }
 }
 
 /** Day index of a khatma plan for `today` (local dates), or null if not started / finished period. */

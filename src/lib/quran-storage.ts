@@ -27,15 +27,19 @@ export function loadReading(storage: Pick<Storage, "getItem">): ReadingState {
 }
 
 export async function saveReading(storage: Pick<Storage, "setItem">, state: ReadingState): Promise<boolean> {
-  return withLocalDataWriteLock(() => {
-    try {
-      storage.setItem(READING_STORAGE_KEY, JSON.stringify(readingSchema.parse(state)));
-      notifyLocalDataChanged();
-      return true;
-    } catch {
-      return false;
-    }
-  });
+  try {
+    return await withLocalDataWriteLock(() => {
+      try {
+        storage.setItem(READING_STORAGE_KEY, JSON.stringify(readingSchema.parse(state)));
+        notifyLocalDataChanged();
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
 }
 
 export function verseKey(position: VersePosition) {
