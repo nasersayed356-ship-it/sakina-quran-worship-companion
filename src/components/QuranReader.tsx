@@ -68,7 +68,9 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
       if (!pending) return;
       const next: ReadingState = { ...readingRef.current, last: pending };
       pending = null;
-      if (saveReading(window.localStorage, next)) {
+      let saved = false;
+      try { saved = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
+      if (saved) {
         readingRef.current = next;
         setReading(next);
         setStorageError(false);
@@ -96,7 +98,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
       if (timer) clearTimeout(timer);
       persistVisible();
     };
-  }, [ready, surah?.id]);
+  }, [ready, position?.surah]);
 
   const persist = (next: ReadingState) => {
     let ok = false;
