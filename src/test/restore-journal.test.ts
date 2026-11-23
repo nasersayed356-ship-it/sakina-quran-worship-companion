@@ -206,6 +206,29 @@ describe("crash-recoverable local restore journal", () => {
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
   });
 
+  it("keeps the journal when post-restore read-back verification detects changed local data", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await prepareLocalRestoreJournal(storage, factory);
+
+    const tamperingStorage = {
+      getItem: storage.getItem.bind(storage),
+      removeItem: storage.removeItem.bind(storage),
+      setItem: (key: string, value: string) => {
+        storage.setItem(key, key === "sakina.settings.v1" ? JSON.stringify({ theme: "corrupted" }) : value);
+      },
+    } as unknown as Storage;
+
+    await expect(recoverPendingLocalRestore(tamperingStorage, factory))
+      .rejects.toThrow("فشل التحقق من بيانات الاستعادة");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
+    expect(storage.getItem("sakina.settings.v1")).toContain("corrupted");
+
+    await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
+    expect(storage.getItem("sakina.settings.v1")).toContain("dark");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
+  });
+
   it("keeps the journal when rollback storage writes fail and can retry safely", async () => {
     const storage = memoryStorage();
     storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
