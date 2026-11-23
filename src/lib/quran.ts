@@ -9,7 +9,7 @@ const surahSchema = z.object({
   revelation: z.enum(["Meccan", "Medinan"]),
   count: z.number().int().min(1).max(286),
   bismillah: z.string().optional(),
-  verses: z.array(z.object({ id: z.number().int().positive(), text: z.string().min(1) })),
+  verses: z.array(z.object({ id: z.number().int().positive(), text: z.string().min(1) })).max(286),
 });
 export type Surah = z.infer<typeof surahSchema>;
 export type QuranData = { surahs: Surah[] };
