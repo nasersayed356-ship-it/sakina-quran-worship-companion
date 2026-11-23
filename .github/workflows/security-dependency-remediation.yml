@@ -75,7 +75,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet -- bun.lock; then
+          if ! git diff --quiet -- bun.lock src; then
             git add bun.lock src
             git commit -m "security: migrate schemas and lock patched dependencies"
             git push origin HEAD:sakina-security-audit
