@@ -76,6 +76,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     [surahId, from, to],
   );
   const rangeOk = validRange(data, range);
+  const rangeLocked = testActive || recorder === "recording" || recorder === "requesting" || pending !== null;
   useEffect(() => {
     if (!pending) { setPendingUrl(""); return; }
     const url = URL.createObjectURL(pending.blob);
@@ -350,6 +351,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             <select
               className="flex h-9 w-48 rounded-md border border-input bg-background px-3 text-sm"
               aria-label="اختيار السورة"
+              disabled={rangeLocked}
               value={surahId}
               onChange={(e) => {
                 setSurahId(Number(e.target.value));
@@ -366,11 +368,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           </label>
           <label className="space-y-1 text-xs">
             من آية
-            <NumericInput className="w-20" aria-label="من آية" value={from} onValueChange={setFrom} />
+            <NumericInput className="w-20" aria-label="من آية" disabled={rangeLocked} value={from} onValueChange={setFrom} />
           </label>
           <label className="space-y-1 text-xs">
             إلى آية
-            <NumericInput className="w-20" aria-label="إلى آية" value={to} onValueChange={setTo} />
+            <NumericInput className="w-20" aria-label="إلى آية" disabled={rangeLocked} value={to} onValueChange={setTo} />
           </label>
           {!testActive && (
             <Button variant="outline" onClick={() => setShowText(!showText)} disabled={!rangeOk}>
@@ -432,9 +434,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         )}
         <div className="flex flex-wrap items-center gap-3">
           {recorder !== "recording" ? (
-            <Button onClick={startRecording} disabled={recorder === "requesting" || recorder === "unsupported" || !rangeOk}>
+            <Button onClick={startRecording} disabled={recorder === "requesting" || recorder === "unsupported" || !rangeOk || pending !== null}>
               <Mic />
-              {recorder === "requesting" ? "جارٍ طلب الإذن…" : pending ? "تسجيل مرة أخرى" : "بدء التسجيل"}
+              {recorder === "requesting" ? "جارٍ طلب الإذن…" : pending ? "احفظ أو تجاهل التسجيل أولًا" : "بدء التسجيل"}
             </Button>
           ) : (
             <Button variant="destructive" onClick={stopRecording}>
