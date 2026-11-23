@@ -69,3 +69,12 @@ Do not enable or expose actual backup restoration yet. All identified normal loc
 ## Scope and privacy
 
 This coordination work concerns only the existing allowlisted SAKINA local data. It must not include bundled Quran text, remote audio streams/cache, browser permissions, authentication tokens, secrets, or unrelated localStorage keys. Backups and recordings remain on-device; no network upload is part of this design.
+
+
+## Follow-up implementation — post-restore verification
+
+- `recoverPendingLocalRestore` now rereads all six allowlisted localStorage values plus the complete recording metadata/audio stores after writing the rollback snapshot.
+- It compares local values, metadata, recording keys, Blob size/type, and exact audio bytes against the validated journal snapshot.
+- The rollback journal is deleted only after all comparisons succeed. Any mismatch throws and retains the journal for a safe retry.
+- A regression test deliberately alters a localStorage value during recovery, verifies that recovery refuses to delete the journal, then verifies a clean retry succeeds.
+- This verification was added on the audit branch; the follow-up CI run is required to validate the final branch head.
