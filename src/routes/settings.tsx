@@ -48,7 +48,9 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function SettingsPage() {
   const { settings, update, reset } = useSettings();
   const [locating, setLocating] = useState(false);
-  const [exportingBackup, setExportingBackup] = useState(false);\n  const [checkingBackup, setCheckingBackup] = useState(false);\n  const [backupPreview, setBackupPreview] = useState<LocalBackupPreview | null>(null);
+  const [exportingBackup, setExportingBackup] = useState(false);
+  const [checkingBackup, setCheckingBackup] = useState(false);
+  const [backupPreview, setBackupPreview] = useState<LocalBackupPreview | null>(null);
   const navigate = useNavigate();
 
   const locate = () => {
@@ -251,6 +253,55 @@ function SettingsPage() {
           <Download className="me-2 h-4 w-4" />
           {exportingBackup ? "جارٍ إنشاء النسخة…" : "تنزيل نسخة احتياطية"}
         </Button>
+      </Card>
+
+
+      <Card title="فحص نسخة احتياطية قبل الاستعادة">
+        <p className="text-sm text-muted-foreground">
+          اختر ملف نسخة سكينة لقراءة محتوياته والتحقق من سلامته فقط. لن تُعدّل هذه الخطوة أي بيانات محفوظة على الجهاز، ولن تستبدل شيئًا.
+        </p>
+        <input
+          type="file"
+          accept=".json,application/json"
+          aria-label="اختيار ملف نسخة سكينة الاحتياطية"
+          disabled={checkingBackup}
+          className="block w-full text-sm file:me-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-medium file:text-primary-foreground"
+          onChange={async (event: ChangeEvent<HTMLInputElement>) => {
+            const file = event.target.files?.[0];
+            setBackupPreview(null);
+            if (!file) return;
+            setCheckingBackup(true);
+            try {
+              const preview = await previewLocalBackupFile(file);
+              setBackupPreview(preview);
+              toast.success("اجتاز الملف فحص البنية والبيانات؛ لم تتم استعادة أي شيء");
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : "تعذّر فحص ملف النسخة");
+            } finally {
+              setCheckingBackup(false);
+              event.target.value = "";
+            }
+          }}
+        />
+        {checkingBackup && <p className="text-sm text-muted-foreground" role="status">جارٍ فحص الملف محليًا…</p>}
+        {backupPreview && (
+          <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-4 text-sm" aria-live="polite">
+            <p className="font-semibold">نتيجة الفحص: الملف صالح مبدئيًا للاستعادة</p>
+            <p>تاريخ إنشاء النسخة: {new Date(backupPreview.createdAt).toLocaleString("ar-EG")}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <p>العلامات المرجعية: {arabicDigits(backupPreview.bookmarks)}</p>
+              <p>عناصر المراجعة: {arabicDigits(backupPreview.reviewItems)}</p>
+              <p>أيام الختمة المنجزة: {arabicDigits(backupPreview.completedKhatmaDays)}</p>
+              <p>عدادات التسبيح: {arabicDigits(backupPreview.tasbihCounters)}</p>
+              <p>متابعات الأذكار: {arabicDigits(backupPreview.adhkarCounters)}</p>
+              <p>التسجيلات الصوتية: {arabicDigits(backupPreview.recordings)}</p>
+            </div>
+            <p>حجم الصوتيات: {arabicDigits((backupPreview.totalAudioBytes / (1024 * 1024)).toFixed(2))} ميجابايت</p>
+            <p className="text-xs text-muted-foreground">
+              هذا فحص ومعاينة فقط. لم تُكتب البيانات ولم تُستعد التسجيلات. ستظل الاستعادة معطلة حتى اكتمال آلية حماية البيانات الحالية واختبار التعارضات والاسترجاع عند الفشل.
+            </p>
+          </div>
+        )}
       </Card>
 
       <Button
