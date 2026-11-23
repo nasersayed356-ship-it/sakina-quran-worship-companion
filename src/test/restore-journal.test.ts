@@ -87,6 +87,47 @@ describe("crash-recoverable local restore journal", () => {
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
   });
 
+
+  it("recovers after interruption between allowlisted localStorage writes", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.quran.reading.v1", JSON.stringify({ last: { surah: 1, ayah: 2 }, bookmarks: [] }));
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await saveRecording(original, new Blob(["original-audio"], { type: "audio/webm" }), factory);
+    await prepareLocalRestoreJournal(storage, factory);
+
+    storage.setItem("sakina.quran.reading.v1", JSON.stringify({ last: { surah: 2, ayah: 1 }, bookmarks: [] }));
+    let writes = 0;
+    const interruptedStorage = {
+      getItem: storage.getItem.bind(storage),
+      removeItem: storage.removeItem.bind(storage),
+      setItem: (key: string, value: string) => {
+        writes += 1;
+        if (writes === 2) throw new Error("simulated tab termination");
+        storage.setItem(key, value);
+      },
+    } as unknown as Storage;
+
+    await expect(recoverPendingLocalRestore(interruptedStorage, factory)).rejects.toThrow("simulated tab termination");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
+    await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
+    expect(storage.getItem("sakina.quran.reading.v1")).toContain('"surah":1');
+    expect(storage.getItem("sakina.settings.v1")).toContain('"dark"');
+    await expect(listRecordings(factory)).resolves.toEqual([original]);
+  });
+
+  it("serializes concurrent recovery attempts so only one consumes the journal", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await prepareLocalRestoreJournal(storage, factory);
+    const results = await Promise.all([
+      recoverPendingLocalRestore(storage, factory),
+      recoverPendingLocalRestore(storage, factory),
+    ]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(results.filter((value) => !value)).toHaveLength(1);
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
+  });
+
   it("returns false when no restore journal exists", async () => {
     await expect(recoverPendingLocalRestore(memoryStorage(), factory)).resolves.toBe(false);
   });
