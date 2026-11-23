@@ -59,7 +59,7 @@ describe("adhkar progress persistence", () => {
       counts: { "morning:subhan-allah-wa-bihamdih": 500 },
     }));
     expect(loadAdhkarProgress(store, "2026-11-23")).toEqual({});
-    expect(saveAdhkarProgress(store, "2026-11-23", { "morning:subhan-allah-wa-bihamdih": 500 }));
+    expect(saveAdhkarProgress(store, "2026-11-23", { "morning:subhan-allah-wa-bihamdih": 500 })).toBe(true);
     expect(loadAdhkarProgress(store, "2026-11-23")["morning:subhan-allah-wa-bihamdih"]).toBe(100);
   });
 });
