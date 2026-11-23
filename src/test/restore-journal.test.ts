@@ -37,7 +37,11 @@ async function mutateJournal(
       tx.onabort = () => reject(tx.error);
     });
     const request = tx.objectStore("snapshot").get("active");
-    request.onsuccess = () => mutate(request.result as Record<string, unknown>, tx.objectStore("audio"));
+    request.onsuccess = () => {
+      const snapshot = request.result as Record<string, unknown>;
+      mutate(snapshot, tx.objectStore("audio"));
+      tx.objectStore("snapshot").put(snapshot);
+    };
     await done;
   } finally {
     db.close();
