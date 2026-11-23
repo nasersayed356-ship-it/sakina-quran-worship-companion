@@ -65,36 +65,32 @@ ChartContainer.displayName = "Chart";
 const isSafeChartKey = (key: string) => /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key);
 
 const isSafeCssColor = (value: string) =>
-  /^(#[\da-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklab|oklch)\([\d\s.,%+\-/]+\)|[a-zA-Z]{1,20})$/.test(value.trim());
+  /^(#[\\da-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklab|oklch)\\([\\d\\s.,%+\\-/]+\\)|[a-zA-Z]{1,20})$/.test(value.trim());
 
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "");
-  const colorConfig = Object.entries(config).filter(([key, item]) =>
-    isSafeChartKey(key) && (item.theme || item.color),
+  const colorConfig = Object.entries(config).filter(
+    ([key, item]) => isSafeChartKey(key) && (item.theme || item.color),
   );
 
   if (!colorConfig.length) {
     return null;
   }
 
-  return (
-    <style>{Object.entries(THEMES)
-          .map(
-            ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
-  })
-  .join("\n")}
-}
-`,
-          )
-          .join("\n"),
-      }}
-    />
-  );
+  const css = Object.entries(THEMES)
+    .map(([theme, prefix]) => {
+      const declarations = colorConfig
+        .map(([key, itemConfig]) => {
+          const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
+          return color && isSafeCssColor(color) ? `  --color-${key}: ${color};` : null;
+        })
+        .filter(Boolean)
+        .join("\\n");
+      return `${prefix} [data-chart="${safeId}"] {\\n${declarations}\\n}`;
+    })
+    .join("\\n");
+
+  return <style>{css}</style>;
 };
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
