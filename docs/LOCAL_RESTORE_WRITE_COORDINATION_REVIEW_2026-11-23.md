@@ -2,56 +2,60 @@
 Date: 2026-11-23
 Branch: sakina-security-audit
 Initial review HEAD: a446d6c9b6b929ea483181de7d1b924edd66a06f
-Follow-up implementation: shared exclusive lock for recording writes and restore journal
+Follow-up implementation: shared exclusive Web Lock for all allowlisted localStorage and recording writes
 
 ## Decision
 
-Do not enable or expose actual backup restoration yet. The rollback journal protects against interruption during a restore, but the current exclusive Web Lock is acquired only by journal preparation/recovery. Normal application writes do not participate in that lock. Therefore another tab, or even the same tab while asynchronous restore work is in progress, can write user data while restore is replacing it.
+Do not enable or expose actual backup restoration yet. All identified normal localStorage and IndexedDB writer APIs now participate in the same exclusive Web Lock as restore journal preparation/recovery. Automated tests exercise every writer API against a serialized lock-manager test double, including a restore request queued while a writer holds the lock. This is not yet a real browser multi-tab test, and the complete restore failure-injection and post-restore verification sequence is not implemented. Preview-only import remains the correct product behavior.
 
-The current preview-only import remains the correct product behavior until a complete write-coordination design is implemented and tested.
+## Allowlisted local data and coordinated write paths
 
-## Allowlisted local data and normal write paths
-
-| Data | Storage | Current writer |
+| Data | Storage | Coordinated writer |
 |---|---|---|
-| Quran reading position and bookmarks | localStorage `sakina.quran.reading.v1` | `saveReading` in `src/lib/quran-storage.ts`; called from QuranReader and FavoriteVerses |
-| Settings | localStorage `sakina.settings.v1` | `saveSettings` in `src/lib/settings.ts`; automatically called by SettingsProvider effect in `src/hooks/use-settings.tsx` |
-| Memorization review list and notes | localStorage `sakina.memorization.review.v1` | `saveReviewList` in `src/lib/memorization.ts` |
-| Khatma plan/progress | localStorage `sakina.khatma.v1` | `saveKhatma` in `src/lib/worship.ts` |
-| Tasbih counters | localStorage `sakina.tasbih.v1` | `saveTasbih` in `src/lib/worship.ts` |
-| Adhkar progress | localStorage `sakina.adhkar.progress.v1` | `saveAdhkarProgress` in `src/lib/adhkar.ts`; called from AdhkarCollection |
+| Quran reading position and bookmarks | localStorage `sakina.quran.reading.v1` | Async `saveReading` in `src/lib/quran-storage.ts`; QuranReader and FavoriteVerses await it |
+| Settings | localStorage `sakina.settings.v1` | Async `saveSettings` in `src/lib/settings.ts`; SettingsProvider handles completion and errors |
+| Memorization review list and notes | localStorage `sakina.memorization.review.v1` | Async `saveReviewList` in `src/lib/memorization.ts`; MemorizationStudio awaits it |
+| Khatma plan/progress | localStorage `sakina.khatma.v1` | Async `saveKhatma` in `src/lib/worship.ts`; KhatmaView awaits it |
+| Tasbih counters | localStorage `sakina.tasbih.v1` | Async `saveTasbih` in `src/lib/worship.ts`; TasbihView handles completion |
+| Adhkar progress | localStorage `sakina.adhkar.progress.v1` | Async `saveAdhkarProgress` in `src/lib/adhkar.ts`; AdhkarCollection handles completion |
 | Recording metadata and audio | IndexedDB `sakina.memorization.v1`, stores `meta` and `audio` | `saveRecording`, `updateRecordingMeta`, and `deleteRecording` in `src/lib/recordings-db.ts` |
 
-## Why the existing lock is insufficient
+## Coordination contract
 
-- `withRestoreLock` in `src/lib/restore-journal.ts` requests an exclusive lock named `sakina-local-restore-v1`.
-- Journal preparation and recovery use that lock.
-- The six normal localStorage writer functions above remain synchronous and do not request the coordination lock.
-- Recording writes (`saveRecording`, `updateRecordingMeta`, `deleteRecording`) now acquire the shared exclusive lock through `withLocalDataWriteLock` before opening IndexedDB and hold it through transaction completion.
-- Restore journal preparation/recovery now acquire that exact same lock through `withLocalDataRestoreLock`.
-- The single exclusive lock is intentionally conservative: recording writes serialize with each other as well as with restore. A future shared/exclusive read-write lock can improve throughput only after cross-tab behavior is tested.
-- A lock used only by restore code cannot prevent writers that never request it from racing with restore.
-- The backup export's double-read consistency check is a conservative detection mechanism, not a cross-tab lock or an atomic snapshot.
-- The same-tab custom event `sakina:local-data-changed` is notification only; it does not serialize writes and does not coordinate other tabs.
+- `src/lib/local-data-lock.ts` defines the shared lock name `sakina-local-restore-v1`.
+- Every normal localStorage writer API above calls `withLocalDataWriteLock` in exclusive mode. They return `Promise<boolean>`; validation, storage, or lock-acquisition failures are reported as `false` rather than becoming unhandled rejections.
+- Recording writes call `withLocalDataWriteLock` before opening IndexedDB and hold the lock through transaction completion.
+- Restore journal preparation/recovery use `withLocalDataRestoreLock` with the same lock name and exclusive mode.
+- The single exclusive lock is intentionally conservative: writers serialize with one another as well as with restore. A shared/exclusive read-write lock is deferred until browser contention behavior is proven.
+- In browsers without Web Locks, ordinary writes may continue, but restore/recovery fails closed with an explanatory error. The in-process queue is used only outside the browser and is never treated as cross-tab protection.
+- The same-tab custom event `sakina:local-data-changed` is notification only; it is not a lock and does not coordinate tabs.
+- Backup export's double-read consistency check detects some concurrent changes but is not an atomic snapshot.
 
-## Required design before enabling restore
+## Verification completed
 
-1. The shared lock contract is now implemented in `src/lib/local-data-lock.ts`; normal recording writes and restore journal operations use the same lock name and exclusive mode.
-2. Migrate all six allowlisted localStorage writer APIs to the same lock. This requires converting their save functions to async and updating every caller to await completion and surface failures.
-3. Audit for direct writes to allowlisted keys and recording stores; no write path may bypass the coordinated APIs.
-4. Keep reads gated or otherwise prove they cannot observe a partially restored dataset.
-5. In browsers without Web Locks, normal writes may continue but restore/recovery must remain unavailable with a clear explanation. Never use an in-process queue as a cross-tab substitute.
-6. Add real browser multi-tab tests: a writer must block behind restore; restore must wait for an active writer; a failed writer must release the lock; a failed restore must retain a recoverable journal.
-7. Add failure-injection tests for each boundary: after journal persistence, during each localStorage key write, during IndexedDB clear/put, after data writes but before journal deletion, and during recovery retry.
-8. Re-read the complete resulting dataset after restore and compare it with the validated backup before deleting the rollback journal.
-9. Do not silently overwrite recording ID conflicts. The UI must explain that restore is a full replacement of the allowlisted local dataset and require explicit confirmation, or a separately designed merge must remap every colliding ID and all references safely.
+- Updated all six allowlisted localStorage writer APIs to acquire the shared lock.
+- Updated the application call sites to await asynchronous persistence and handle failure.
+- Recording save, rename, and delete remain coordinated with the same lock.
+- Added tests for all six localStorage writer APIs, all three recording writer APIs, and a restore request using one simulated exclusive lock manager. The contention test holds the first writer while restore and the remaining writers queue, then verifies no overlapping critical sections.
+- Added tests for lock-queue release after failure, lock-acquisition rejection, and the browser-without-Web-Locks policy.
+- The simulated lock-manager test validates our participation contract; it does not replace an actual multi-tab browser test.
+
+## Required before enabling restore
+
+1. Audit every source path for direct writes to the six allowlisted localStorage keys or recording stores; all such writes must route through the coordinated APIs.
+2. Run real browser multi-tab tests in supported browsers: normal writer blocks behind restore; restore waits for an active writer; multiple writers serialize; a failed operation releases the lock.
+3. Complete failure-injection tests after journal persistence, during each localStorage write, during IndexedDB clear/put, after data replacement but before journal deletion, and during recovery retry.
+4. Keep application startup gated until pending recovery finishes; prove no reader or writer can access a partially restored dataset.
+5. Re-read the complete resulting dataset after restore and compare it with the validated backup before deleting the rollback journal.
+6. Do not silently overwrite recording ID conflicts. The UI must explain that restore is a full replacement of the allowlisted local dataset and require explicit confirmation, or a separately designed merge must remap every colliding ID and all references safely.
+7. Verify the full suite and production build on the exact final commit, then perform manual/browser-level verification before considering restore enablement.
 
 ## Safe next implementation sequence
 
-- Next refactor localStorage writes behind coordinated APIs, preserving validation and UI error behavior.
-- Add tests for IndexedDB writer lock participation and the browser Web Locks contract (including multi-tab contention).
-- Only after all writers participate should the actual import/restore transaction be implemented with explicit full-replacement confirmation.
-- Keep restore preview-only until the entire sequence passes CI and browser-level verification.
+- Keep restore preview-only.
+- Complete the direct-write audit and browser multi-tab/failure-injection suite.
+- Only then implement the actual restore transaction with explicit full-replacement confirmation and verified rollback.
+- Do not merge, publish, or change live service settings as part of this branch work.
 
 ## Scope and privacy
 
