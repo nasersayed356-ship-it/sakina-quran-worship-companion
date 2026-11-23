@@ -4,6 +4,7 @@ import { IDBFactory } from "fake-indexeddb";
 import {
   defaultRecordingTitle,
   formatDuration,
+  hasRecordingPayload,
   recordingFileName,
   loadReviewList,
   REVIEW_STORAGE_KEY,
@@ -67,6 +68,11 @@ describe("recording metadata", () => {
   it("formats duration in minutes and seconds, unknown when missing", () => {
     expect(formatDuration(65_000)).toContain("١");
     expect(formatDuration(null)).toBe("غير معروفة");
+  });
+  it("rejects empty audio payloads after interrupted microphone recordings", () => {
+    expect(hasRecordingPayload(new Blob([]))).toBe(false);
+    expect(hasRecordingPayload(new Blob(["audio"]))).toBe(true);
+    expect(hasRecordingPayload({ size: Number.NaN })).toBe(false);
   });
   it("creates safe export filenames for supported browser audio formats", () => {
     expect(recordingFileName("تلاوة الفاتحة/1:7", "audio/webm;codecs=opus")).toBe("تلاوة الفاتحة-1-7.webm");
