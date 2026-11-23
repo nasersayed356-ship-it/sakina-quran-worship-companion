@@ -44,6 +44,26 @@ async function mutateJournal(
   }
 }
 
+async function removeRecordingAudio(factory: IDBFactory, id: string): Promise<void> {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = factory.open("sakina.memorization.v1", 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    const tx = db.transaction("audio", "readwrite");
+    const done = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    tx.objectStore("audio").delete(id);
+    await done;
+  } finally {
+    db.close();
+  }
+}
+
 const original: RecordingMeta = {
   id: "journal-recording-original",
   title: "التسجيل الأصلي",
@@ -176,6 +196,15 @@ describe("crash-recoverable local restore journal", () => {
     await expect(recoverPendingLocalRestore(storage, factory)).rejects.toThrow("ملف صوتي تالف");
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
     await expect(listRecordings(factory)).resolves.toEqual([original]);
+  });
+
+  it("does not create a rollback journal from already incomplete recordings", async () => {
+    const storage = memoryStorage();
+    await saveRecording(original, new Blob(["original-audio"], { type: "audio/webm" }), factory);
+    await removeRecordingAudio(factory, original.id);
+
+    await expect(prepareLocalRestoreJournal(storage, factory)).rejects.toThrow("تطابق كامل");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
   });
 
   it("returns false when no restore journal exists", async () => {
