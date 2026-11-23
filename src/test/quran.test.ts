@@ -53,6 +53,9 @@ describe("official Quran source integrity", () => {
     expect(() => validateQuran({ surahs: raw.surahs.slice(1) })).toThrow();
     const broken = structuredClone(raw); if (broken.surahs[0]?.verses[0]) broken.surahs[0].verses[0].id = 2;
     expect(() => validateQuran(broken)).toThrow();
+    const oversized = structuredClone(raw);
+    oversized.surahs[0]!.verses = Array.from({ length: 287 }, (_, i) => ({ id: i + 1, text: "test" }));
+    expect(() => validateQuran(oversized)).toThrow();
   });
 });
 
