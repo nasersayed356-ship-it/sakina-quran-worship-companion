@@ -21,7 +21,7 @@ export function renderErrorPage(): string {
       <h1>تعذّر تحميل الصفحة</h1>
       <p>حدث خطأ غير متوقع. أعد تحميل الصفحة أو ارجع إلى الرئيسية.</p>
       <div class="actions">
-        <button class="primary" onclick="location.reload()">إعادة المحاولة</button>
+        <a class="primary" href="">إعادة تحميل الصفحة</a>
         <a class="secondary" href="/">الرئيسية</a>
       </div>
     </div>
