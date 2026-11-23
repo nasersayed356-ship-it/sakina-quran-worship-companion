@@ -137,6 +137,17 @@ export async function recoverPendingLocalRestore(
   storage: Pick<Storage, "setItem" | "removeItem"> = window.localStorage,
   factory: IDBFactory = indexedDB,
 ): Promise<boolean> {
+  // Most launches have no pending restore. Older browsers without Web Locks
+  // must still be able to open normally when there is nothing to recover.
+  if (typeof window !== "undefined" && !(navigator.locks?.request)) {
+    const pending = await hasPendingLocalRestoreJournal(factory);
+    if (!pending) {
+      await deleteJournalDatabase(factory);
+      return false;
+    }
+    throw new Error("يوجد استرداد غير مكتمل، لكن المتصفح لا يدعم قفل النوافذ المطلوب لإتمامه بأمان. افتح سكينة بمتصفح حديث يدعم Web Locks.");
+  }
+
   return withRestoreLock(async () => {
   const journal = await openJournal(factory);
   let snapshot: Snapshot | undefined;
