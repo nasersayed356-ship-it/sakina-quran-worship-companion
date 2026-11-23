@@ -53,3 +53,53 @@ export const VERIFIED_ADHKAR: VerifiedDhikr[] = [
     referenceUrl: "https://dorar.net/h/Mk8kvN4p/osoul",
   },
 ];
+
+export const ADHKAR_PROGRESS_STORAGE_KEY = "sakina.adhkar.progress.v1";
+
+export function loadAdhkarProgress(
+  storage: Pick<Storage, "getItem">,
+  date: string,
+): Record<string, number> {
+  try {
+    const raw = storage.getItem(ADHKAR_PROGRESS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return {};
+    const record = parsed as { date?: unknown; counts?: unknown };
+    if (record.date !== date || !record.counts || typeof record.counts !== "object") return {};
+    const saved = record.counts as Record<string, unknown>;
+    return Object.fromEntries(
+      VERIFIED_ADHKAR.flatMap((item) =>
+        (["morning", "evening"] as const).map((period) => {
+          const key = `${period}:${item.id}`;
+          const value = saved[key];
+          return [key, Number.isInteger(value) ? Math.max(0, Math.min(item.repeat, value as number)) : 0];
+        }),
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+export function saveAdhkarProgress(
+  storage: Pick<Storage, "setItem">,
+  date: string,
+  counts: Record<string, number>,
+): boolean {
+  try {
+    const safeCounts = Object.fromEntries(
+      VERIFIED_ADHKAR.flatMap((item) =>
+        (["morning", "evening"] as const).map((period) => {
+          const key = `${period}:${item.id}`;
+          const value = counts[key];
+          return [key, Number.isInteger(value) ? Math.max(0, Math.min(item.repeat, value)) : 0];
+        }),
+      ),
+    );
+    storage.setItem(ADHKAR_PROGRESS_STORAGE_KEY, JSON.stringify({ date, counts: safeCounts }));
+    return true;
+  } catch {
+    return false;
+  }
+}
