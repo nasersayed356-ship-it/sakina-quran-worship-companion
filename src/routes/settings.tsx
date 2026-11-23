@@ -294,7 +294,8 @@ function SettingsPage() {
               <p>أيام الختمة المنجزة: {arabicDigits(backupPreview.completedKhatmaDays)}</p>
               <p>عدادات التسبيح: {arabicDigits(backupPreview.tasbihCounters)}</p>
               <p>متابعات الأذكار: {arabicDigits(backupPreview.adhkarCounters)}</p>
-              <p>التسجيلات الصوتية: {arabicDigits(backupPreview.recordings)}</p>
+              <p>التسجيلات الصوتية في النسخة: {arabicDigits(backupPreview.recordings)}</p>
+              <p>معرّفات تسجيل متعارضة مع الجهاز الحالي: {arabicDigits(backupPreview.existingRecordingConflicts)}</p>
             </div>
             <p>حجم الصوتيات: {arabicDigits((backupPreview.totalAudioBytes / (1024 * 1024)).toFixed(2))} ميجابايت</p>
             <p className="text-xs text-muted-foreground">
