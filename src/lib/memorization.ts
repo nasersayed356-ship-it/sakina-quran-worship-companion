@@ -89,6 +89,7 @@ export function setReviewStatus(items: ReviewItem[], id: string, status: ReviewI
 }
 
 export function recordingFileName(title: string, mimeType: string): string {
+  // eslint-disable-next-line no-control-regex -- Remove control characters from user-provided export filenames.
   const base = title
     .replace(/[\u0000-\u001f<>:"/\\|?*]/g, "-")
     .replace(/\s+/g, " ")
