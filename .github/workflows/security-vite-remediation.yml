@@ -1,0 +1,76 @@
+name: Security remediation — Vite
+
+on:
+  push:
+    branches:
+      - sakina-security-audit
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sakina-security-audit-vite
+  cancel-in-progress: false
+
+jobs:
+  patch-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out audit branch
+        uses: actions/checkout@v4
+        with:
+          ref: sakina-security-audit
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Remove the stale Rolldown override
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = 'package.json';
+          const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+          if (pkg.overrides) {
+            delete pkg.overrides.rolldown;
+            if (Object.keys(pkg.overrides).length === 0) delete pkg.overrides;
+          }
+          fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
+          NODE
+
+      - name: Upgrade Vite to the latest verified patched release
+        run: bun add --dev vite@8.3.8
+
+      - name: Verify resolved Vite and Rolldown
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const vite = JSON.parse(fs.readFileSync('node_modules/vite/package.json', 'utf8'));
+          const rolldown = JSON.parse(fs.readFileSync('node_modules/rolldown/package.json', 'utf8'));
+          console.log('Vite:', vite.version);
+          console.log('Rolldown:', rolldown.version);
+          if (vite.version !== '8.3.8') throw new Error('Unexpected Vite version');
+          const [major, minor, patch] = rolldown.version.split('.').map(Number);
+          const fixed = major > 1 || (major === 1 && (minor > 2 || (minor === 2 && patch >= 18)));
+          if (!fixed) throw new Error('Rolldown is below the patched 1.2.18 line');
+          NODE
+
+      - name: Run automated tests
+        run: bun run test
+
+      - name: Build production bundle
+        run: bun run build
+
+      - name: Commit verified dependency remediation to audit branch
+        run: |
+          if ! git diff --quiet -- package.json bun.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json bun.lock
+            git commit -m "security: upgrade Vite and patched Rolldown"
+            git push origin HEAD:sakina-security-audit
+          else
+            echo "Dependency files already match the verified remediation."
+          fi
