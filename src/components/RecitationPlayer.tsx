@@ -17,6 +17,7 @@ export function useRecitations() {
 export function RecitationProvider({ children }: { children: ReactNode }) {
   const [track, setTrack] = useState<Track | null>(null);
   const ref = useRef<HTMLAudioElement>(null);
+  const playAttempt = useRef(0);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -29,16 +30,25 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const begin = () => {
     const audio = ref.current;
     if (!audio) return;
+    const attempt = ++playAttempt.current;
     setError(false); setLoading(true);
-    void audio.play().catch(() => { setLoading(false); setError(true); });
+    void audio.play().catch(() => {
+      // A rejected play() from an older track must not overwrite the current track's state.
+      if (attempt === playAttempt.current && ref.current === audio) { setLoading(false); setError(true); }
+    });
   };
   useEffect(() => {
     const audio = ref.current;
     if (!audio || !track) return;
-    audio.pause(); setPlaying(false); setTime(0); setDuration(0); setError(false);
+    ++playAttempt.current;
+    audio.pause(); setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false);
     const url = audioUrl(track.reciter, track.surah);
     if (!url) { setError(true); return; }
     audio.src = url; audio.load(); begin();
+    return () => {
+      ++playAttempt.current;
+      audio.pause();
+    };
   }, [track]);
   const play = (next: Track) => {
     if (track?.reciter.id === next.reciter.id && track.surah === next.surah) begin(); else setTrack(next);
@@ -50,7 +60,15 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   };
   return <PlayerContext.Provider value={{ track, play }}>
     <div className={track ? "has-recitation" : undefined}>{children}</div>
-    <audio ref={ref} preload="none" data-recitation-audio onPlay={(e) => { pauseOtherAudio(e.currentTarget); setPlaying(true); }} onPlaying={() => setLoading(false)} onWaiting={() => setLoading(true)} onPause={() => { setPlaying(false); setLoading(false); }} onEnded={() => { setPlaying(false); setLoading(false); }} onError={() => { setError(true); setLoading(false); setPlaying(false); }} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} />
+    <audio key={track ? `${track.reciter.id}:${track.surah}` : "idle"} ref={ref} preload="none" data-recitation-audio
+      onPlay={(e) => { if (ref.current !== e.currentTarget) return; pauseOtherAudio(e.currentTarget); setPlaying(true); }}
+      onPlaying={(e) => { if (ref.current === e.currentTarget) setLoading(false); }}
+      onWaiting={(e) => { if (ref.current === e.currentTarget) setLoading(true); }}
+      onPause={(e) => { if (ref.current === e.currentTarget) { setPlaying(false); setLoading(false); } }}
+      onEnded={(e) => { if (ref.current === e.currentTarget) { setPlaying(false); setLoading(false); } }}
+      onError={(e) => { if (ref.current === e.currentTarget) { setError(true); setLoading(false); setPlaying(false); } }}
+      onTimeUpdate={(e) => { if (ref.current === e.currentTarget) setTime(e.currentTarget.currentTime); }}
+      onLoadedMetadata={(e) => { if (ref.current === e.currentTarget) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }} />
     {track && <section className="recitation-dock border-t border-border bg-card text-card-foreground" aria-label="مشغل التلاوات">
       <div className="mx-auto grid max-w-5xl gap-2 px-4 py-3">
         <div className="flex items-center gap-2">
