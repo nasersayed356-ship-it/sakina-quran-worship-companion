@@ -277,12 +277,6 @@ function validateJournalSnapshot(
   return candidate as Snapshot;
 }
 
-function indexedDbKeyEqual(a: IDBValidKey, b: IDBValidKey): boolean {
-  if (typeof a !== typeof b) return false;
-  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, index) => indexedDbKeyEqual(item, b[index]!));
-  return a === b;
-}
 
 function deleteJournalDatabase(factory: IDBFactory): Promise<void> {
   return new Promise((resolve, reject) => {
