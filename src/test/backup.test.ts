@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
-import { createLocalBackup, LOCAL_BACKUP_FORMAT, LOCAL_BACKUP_VERSION } from "@/lib/backup";
+import { createLocalBackup, previewLocalBackupFile, LOCAL_BACKUP_FORMAT, LOCAL_BACKUP_VERSION } from "@/lib/backup";
 import { saveRecording, type RecordingMeta } from "@/lib/recordings-db";
 
 function memoryStorage(): Storage {
@@ -89,5 +89,71 @@ describe("local backup export", () => {
     });
     db.close();
     await expect(createLocalBackup(memoryStorage(), factory)).rejects.toThrow("تفتقد ملفها الصوتي");
+  });
+});
+
+
+describe("read-only local backup preview", () => {
+  let factory: IDBFactory;
+  beforeEach(() => {
+    factory = new IDBFactory();
+  });
+
+  it("validates a backup and reports counts without changing browser storage", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.quran.reading.v1", JSON.stringify({
+      last: { surah: 1, ayah: 7 },
+      bookmarks: [{ surah: 1, ayah: 2 }],
+    }));
+    await saveRecording(recording, new Blob(["private-audio"], { type: "audio/webm" }), factory);
+    const blob = await createLocalBackup(storage, factory);
+    const before = storage.getItem("sakina.quran.reading.v1");
+    const preview = await previewLocalBackupFile({
+      size: blob.size,
+      text: () => blob.text(),
+    });
+
+    expect(preview.bookmarks).toBe(1);
+    expect(preview.recordings).toBe(1);
+    expect(preview.totalAudioBytes).toBe(new Blob(["private-audio"]).size);
+    expect(storage.getItem("sakina.quran.reading.v1")).toBe(before);
+  });
+
+  it("rejects unsupported versions and malformed audio without writing anything", async () => {
+    const blob = new Blob([JSON.stringify({
+      format: LOCAL_BACKUP_FORMAT,
+      version: LOCAL_BACKUP_VERSION + 1,
+      createdAt: "2026-11-23T10:00:00.000Z",
+      localData: {
+        "sakina.quran.reading.v1": null,
+        "sakina.settings.v1": null,
+        "sakina.memorization.review.v1": null,
+        "sakina.khatma.v1": null,
+        "sakina.tasbih.v1": null,
+        "sakina.adhkar.progress.v1": null,
+      },
+      recordings: [],
+    })], { type: "application/json" });
+    await expect(previewLocalBackupFile({ size: blob.size, text: () => blob.text() }))
+      .rejects.toThrow("إصدار النسخة الاحتياطية غير مدعوم");
+  });
+
+  it("rejects duplicate recording IDs and incorrect decoded audio lengths", async () => {
+    const storage = memoryStorage();
+    await saveRecording(recording, new Blob(["audio"], { type: "audio/webm" }), factory);
+    const blob = await createLocalBackup(storage, factory);
+    const value = JSON.parse(await blob.text()) as Record<string, unknown>;
+    const rows = value.recordings as Array<Record<string, unknown>>;
+    rows.push(rows[0]!);
+    const duplicate = new Blob([JSON.stringify(value)]);
+    await expect(previewLocalBackupFile({ size: duplicate.size, text: () => duplicate.text() }))
+      .rejects.toThrow("معرفات تسجيل مكررة");
+
+    rows.pop();
+    const audio = rows[0]!.audio as Record<string, unknown>;
+    audio.size = Number(audio.size) + 1;
+    const malformed = new Blob([JSON.stringify(value)]);
+    await expect(previewLocalBackupFile({ size: malformed.size, text: () => malformed.text() }))
+      .rejects.toThrow("حجم أو ترميز أحد الملفات الصوتية غير متطابق");
   });
 });
