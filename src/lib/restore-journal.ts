@@ -1,9 +1,9 @@
+import { withLocalDataRestoreLock } from "@/lib/local-data-lock";
 const RECORDINGS_DB = "sakina.memorization.v1";
 const JOURNAL_DB = "sakina.restore-journal.v1";
 const JOURNAL_VERSION = 1;
 const JOURNAL_STORE = "snapshot";
 const JOURNAL_AUDIO_STORE = "audio";
-import { withLocalDataRestoreLock } from "@/lib/local-data-lock";
 
 const STORAGE_KEYS = [
   "sakina.quran.reading.v1",
