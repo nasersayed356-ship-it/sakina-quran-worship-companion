@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import raw from "@/data/quran/quran.json";
 import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validateQuran, validPosition } from "@/lib/quran";
 import { emptyReading, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark } from "@/lib/quran-storage";
+import { LOCAL_DATA_CHANGED_EVENT } from "@/lib/local-events";
 
 const data = validateQuran(raw);
 const xmlText = readFileSync("src/data/quran/quran-uthmani.xml", "utf8");
@@ -101,5 +102,17 @@ describe("device-local reader persistence", () => {
     expect(loadReading({ getItem: () => JSON.stringify({ last: { surah: 115, ayah: 1 }, bookmarks: [] }) })).toEqual(emptyReading);
     expect(saveReading({ setItem: () => { throw new Error("quota"); } }, emptyReading)).toBe(false);
     expect(READING_STORAGE_KEY).toBe("sakina.quran.reading.v1");
+  });
+  it("notifies same-tab listeners only after a successful reading save", () => {
+    const listener = vi.fn();
+    window.addEventListener(LOCAL_DATA_CHANGED_EVENT, listener);
+    try {
+      expect(saveReading({ setItem: () => undefined }, { last: { surah: 1, ayah: 1 }, bookmarks: [] })).toBe(true);
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(saveReading({ setItem: () => { throw new Error("quota"); } }, emptyReading)).toBe(false);
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(LOCAL_DATA_CHANGED_EVENT, listener);
+    }
   });
 });
