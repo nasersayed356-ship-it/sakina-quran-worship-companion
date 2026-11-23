@@ -209,6 +209,7 @@ export type LocalBackupPreview = {
   adhkarCounters: number;
   recordings: number;
   totalAudioBytes: number;
+  existingRecordingConflicts: number;
 };
 
 /**
@@ -217,6 +218,7 @@ export type LocalBackupPreview = {
  */
 export async function previewLocalBackupFile(
   file: Pick<File, "size" | "text">,
+  factory: IDBFactory = indexedDB,
 ): Promise<LocalBackupPreview> {
   const maxFileBytes = Math.ceil(MAX_BACKUP_AUDIO_BYTES * 1.5) + 2 * 1024 * 1024;
   if (!Number.isFinite(file.size) || file.size <= 0 || file.size > maxFileBytes) {
@@ -306,6 +308,9 @@ export async function previewLocalBackupFile(
     ? {}
     : tasbihSchema.parse(localData["sakina.tasbih.v1"]);
   const adhkar = localData["sakina.adhkar.progress.v1"] as { counts?: Record<string, number> } | null;
+  const existingRows = await readRecordingRows(factory);
+  const existingIds = new Set(existingRows.meta.map((item) => recordingMetaSchema.parse(item).id));
+  const existingRecordingConflicts = [...ids].filter((id) => existingIds.has(id)).length;
 
   return {
     createdAt: candidate.createdAt,
@@ -316,5 +321,6 @@ export async function previewLocalBackupFile(
     adhkarCounters: Object.keys(adhkar?.counts ?? {}).length,
     recordings: ids.size,
     totalAudioBytes,
+    existingRecordingConflicts,
   };
 }
