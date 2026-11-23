@@ -20,6 +20,30 @@ function memoryStorage(): Storage {
   } as Storage;
 }
 
+async function mutateJournal(
+  factory: IDBFactory,
+  mutate: (snapshot: Record<string, unknown>, audioStore: IDBObjectStore) => void,
+): Promise<void> {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = factory.open("sakina.restore-journal.v1", 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    const tx = db.transaction(["snapshot", "audio"], "readwrite");
+    const done = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    const request = tx.objectStore("snapshot").get("active");
+    request.onsuccess = () => mutate(request.result as Record<string, unknown>, tx.objectStore("audio"));
+    await done;
+  } finally {
+    db.close();
+  }
+}
+
 const original: RecordingMeta = {
   id: "journal-recording-original",
   title: "التسجيل الأصلي",
@@ -126,6 +150,32 @@ describe("crash-recoverable local restore journal", () => {
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(results.filter((value) => !value)).toHaveLength(1);
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
+  });
+
+  it("refuses a journal with missing allowlisted keys and preserves it for inspection", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await prepareLocalRestoreJournal(storage, factory);
+    await mutateJournal(factory, (snapshot) => {
+      delete (snapshot.localData as Record<string, unknown>)["sakina.settings.v1"];
+    });
+
+    await expect(recoverPendingLocalRestore(storage, factory)).rejects.toThrow("مفاتيح سجل الاسترداد");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
+    expect(storage.getItem("sakina.settings.v1")).toContain("dark");
+  });
+
+  it("refuses a non-Blob audio payload and keeps the recovery journal", async () => {
+    const storage = memoryStorage();
+    await saveRecording(original, new Blob(["original-audio"], { type: "audio/webm" }), factory);
+    await prepareLocalRestoreJournal(storage, factory);
+    await mutateJournal(factory, (_snapshot, audioStore) => {
+      audioStore.put("not-an-audio-blob", original.id);
+    });
+
+    await expect(recoverPendingLocalRestore(storage, factory)).rejects.toThrow("ملف صوتي تالف");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
+    await expect(listRecordings(factory)).resolves.toEqual([original]);
   });
 
   it("returns false when no restore journal exists", async () => {
