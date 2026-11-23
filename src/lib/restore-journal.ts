@@ -199,10 +199,8 @@ export async function recoverPendingLocalRestore(
 
   await deleteJournalDatabase(factory);
   return true;
-}
-
-
   });
+}
 function indexedDbKeyEqual(a: IDBValidKey, b: IDBValidKey): boolean {
   if (typeof a !== typeof b) return false;
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
