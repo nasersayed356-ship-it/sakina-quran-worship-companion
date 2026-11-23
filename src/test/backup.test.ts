@@ -68,7 +68,7 @@ describe("local backup export", () => {
   it("refuses invalid Quran bookmarks instead of exporting corrupt positions", async () => {
     const storage = memoryStorage();
     storage.setItem("sakina.quran.reading.v1", JSON.stringify({
-      last: { surah: 1, ayah: 999 },
+      last: { surah: 1, ayah: 8 },
       bookmarks: [],
     }));
     await expect(createLocalBackup(storage, factory)).rejects.toThrow("موضع القراءة المحفوظ");
