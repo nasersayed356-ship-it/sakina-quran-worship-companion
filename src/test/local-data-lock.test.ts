@@ -92,4 +92,18 @@ describe("local data write coordination", () => {
     expect(requests.every((request) => request.name === "sakina-local-restore-v1" && request.mode === "exclusive")).toBe(true);
     expect(maximumActive).toBe(1);
   });
+  it("keeps normal writes available but fails closed for restore without Web Locks", async () => {
+    vi.stubGlobal("navigator", undefined);
+    vi.stubGlobal("window", {});
+    const storage = { setItem: () => undefined };
+    expect(await saveReading(storage, emptyReading)).toBe(true);
+    await expect(withLocalDataRestoreLock(async () => undefined)).rejects.toThrow("لا يدعم قفل الاستعادة الآمن");
+  });
+
+  it("reports a denied browser lock as a failed local save without an unhandled rejection", async () => {
+    vi.stubGlobal("navigator", { locks: { request: () => Promise.reject(new Error("lock denied")) } });
+    const storage = { setItem: () => undefined };
+    expect(await saveReading(storage, emptyReading)).toBe(false);
+  });
+
 });
