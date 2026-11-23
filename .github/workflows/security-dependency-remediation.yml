@@ -30,6 +30,32 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
 
+      - name: Keep existing Zod v3 schema API through the official v3 compatibility entrypoint
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const root = 'src';
+          const extensions = new Set(['.ts', '.tsx', '.js', '.jsx']);
+          let changed = 0;
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(full);
+              else if (extensions.has(path.extname(entry.name))) {
+                const before = fs.readFileSync(full, 'utf8');
+                const after = before.replace(/(["'])zod\\1/g, '"zod/v3"');
+                if (after !== before) {
+                  fs.writeFileSync(full, after);
+                  changed++;
+                }
+              }
+            }
+          }
+          walk(root);
+          console.log('Updated Zod imports:', changed);
+          NODE
+
       - name: Resolve patched transitive dependencies
         run: bun install
 
