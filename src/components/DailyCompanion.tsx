@@ -7,6 +7,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { validateQuran } from "@/lib/quran";
 import { loadReading, type ReadingState } from "@/lib/quran-storage";
 import { loadReviewList, type ReviewItem } from "@/lib/memorization";
+import { LOCAL_DATA_CHANGED_EVENT } from "@/lib/local-events";
 import { formatCountdown, formatTime, khatmaDayIndex, khatmaPortions, loadKhatma, nextPrayer, PRAYER_NAMES, type KhatmaPlan } from "@/lib/worship";
 
 const quranQuery = { queryKey: ["quran", "tanzil-uthmani-1.1"], queryFn: async () => validateQuran((await import("@/data/quran/quran.json")).default), staleTime: Infinity };
@@ -30,10 +31,26 @@ export function DailyCompanion() {
   const { data } = useQuery(quranQuery);
 
   useEffect(() => {
-    setNow(new Date());
-    setLocal({ reading: loadReading(localStorage), khatma: loadKhatma(localStorage), review: loadReviewList(localStorage) });
+    const refresh = () => {
+      setNow(new Date());
+      try {
+        setLocal({ reading: loadReading(window.localStorage), khatma: loadKhatma(window.localStorage), review: loadReviewList(window.localStorage) });
+      } catch {
+        setLocal({ reading: { last: null, bookmarks: [] }, khatma: null, review: [] });
+      }
+    };
+    refresh();
     const id = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(id);
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    window.addEventListener(LOCAL_DATA_CHANGED_EVENT, refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener(LOCAL_DATA_CHANGED_EVENT, refresh);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   if (!now || !local) return <p role="status" className="text-sm text-muted-foreground">جارٍ تجهيز رفيقك اليومي…</p>;
