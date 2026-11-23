@@ -93,7 +93,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       setRecorder("unsupported");
     }
     if (!recordingsSupported()) setStorageOk(false);
-    else listRecordings().then(setLibrary).catch(() => setStorageOk(false));
+    else listRecordings().then((items) => { if (mountedRef.current) setLibrary(items); }).catch(() => { if (mountedRef.current) setStorageOk(false); });
     try {
       setReview(loadReviewList(window.localStorage));
     } catch {
@@ -179,9 +179,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const refreshLibrary = async () => {
     try {
-      setLibrary(await listRecordings());
+      const items = await listRecordings();
+      if (mountedRef.current) setLibrary(items);
     } catch {
-      setStorageOk(false);
+      if (mountedRef.current) setStorageOk(false);
     }
   };
 
@@ -200,11 +201,13 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     };
     try {
       await saveRecording(meta, pending.blob);
+      if (!mountedRef.current) return;
       setPending(null);
       setTitle("");
       await refreshLibrary();
       toast.success("حُفظ التسجيل على هذا الجهاز فقط");
     } catch (err) {
+      if (!mountedRef.current) return;
       if (err instanceof QuotaExceeded) toast.error("مساحة التخزين على الجهاز ممتلئة؛ احذف تسجيلات قديمة ثم أعد المحاولة");
       else toast.error("تعذّر حفظ التسجيل على الجهاز");
     }
@@ -212,17 +215,26 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const playRecording = async (id: string) => {
     if (audioUrls[id]) return;
-    const blob = await getRecordingAudio(id);
-    if (!blob) {
-      toast.error("تعذّر العثور على ملف التسجيل");
-      return;
+    try {
+      const blob = await getRecordingAudio(id);
+      if (!mountedRef.current) return;
+      if (!blob) {
+        toast.error("تعذّر العثور على ملف التسجيل");
+        return;
+      }
+      setAudioUrls((prev) => {
+        if (prev[id]) return prev;
+        return { ...prev, [id]: URL.createObjectURL(blob) };
+      });
+    } catch {
+      if (mountedRef.current) toast.error("تعذّر تحميل التسجيل من التخزين المحلي");
     }
-    setAudioUrls((prev) => ({ ...prev, [id]: URL.createObjectURL(blob) }));
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
     try {
       await deleteRecording(meta.id);
+      if (!mountedRef.current) return;
       const url = audioUrls[meta.id];
       if (url) URL.revokeObjectURL(url);
       setAudioUrls((prev) => {
@@ -243,6 +255,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     if (!next) return;
     try {
       await updateRecordingMeta({ ...meta, title: next });
+      if (!mountedRef.current) return;
       setEditingId(null);
       await refreshLibrary();
     } catch {
