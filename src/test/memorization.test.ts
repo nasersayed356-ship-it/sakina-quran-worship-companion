@@ -136,6 +136,8 @@ describe("review list persistence", () => {
     expect(saveReviewList(storage, [item])).toBe(true);
     expect(storage.getItem(REVIEW_STORAGE_KEY)).toContain("البقرة");
     expect(loadReviewList(storage)).toEqual([item]);
+    expect(saveReviewList(storage, [{ ...item, from: 258, to: 257 }])).toBe(false);
+    expect(loadReviewList(storage)).toEqual([item]);
   });
 
   it("returns empty list for missing or corrupt data", () => {
