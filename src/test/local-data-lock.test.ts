@@ -45,19 +45,26 @@ describe("local data write coordination", () => {
     expect(result).toBe("next write completed");
   });
 
-  it("routes all six localStorage writers and restore through one exclusive browser lock", async () => {
+  it("routes every localStorage and recording writer plus restore through one exclusive browser lock", async () => {
     let tail: Promise<void> = Promise.resolve();
     let active = 0;
     let maximumActive = 0;
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
     const requests: Array<{ name: string; mode: string }> = [];
     const locks = {
       request: (name: string, options: { mode: string }, callback: () => unknown) => {
         requests.push({ name, mode: options.mode });
+        const isFirst = requests.length === 1;
         const run = tail.then(async () => {
           active += 1;
           maximumActive = Math.max(maximumActive, active);
-          try { return await callback(); }
-          finally { active -= 1; }
+          try {
+            if (isFirst) await firstGate;
+            return await callback();
+          } finally {
+            active -= 1;
+          }
         });
         tail = run.then(() => undefined, () => undefined);
         return run;
@@ -71,24 +78,31 @@ describe("local data write coordination", () => {
       setItem: (key: string, value: string) => { values.set(key, value); },
       removeItem: (key: string) => { values.delete(key); },
     };
-    const writes = await Promise.all([
+    const factory = new IDBFactory();
+    const recording = { id: "lock-recording", title: "تسجيل اختبار", surah: 1, surahName: "الفاتحة", from: 1, to: 1, createdAt: "2026-11-23T10:00:00.000Z", durationMs: 1000, mimeType: "audio/webm" };
+    const tasks = [
       saveReading(storage, emptyReading),
+      withLocalDataRestoreLock(async () => "restore completed"),
       saveSettings(storage, defaultSettings),
       saveReviewList(storage, []),
       saveKhatma(storage, { days: 30, start: "2026-11-23", done: [] }),
       saveTasbih(storage, { subhan: 1 }),
       saveAdhkarProgress(storage, "2026-11-23", {}),
-    ]);
-    const factory = new IDBFactory();
-    const recording = { id: "lock-recording", title: "تسجيل اختبار", surah: 1, surahName: "الفاتحة", from: 1, to: 1, createdAt: "2026-11-23T10:00:00.000Z", durationMs: 1000, mimeType: "audio/webm" };
-    await saveRecording(recording, new Blob(["audio"], { type: "audio/webm" }), factory);
-    await updateRecordingMeta({ ...recording, title: "اسم محدّث" }, factory);
-    await deleteRecording(recording.id, factory);
-    const restored = await withLocalDataRestoreLock(async () => "restore completed");
+      saveRecording(recording, new Blob(["audio"], { type: "audio/webm" }), factory),
+      updateRecordingMeta({ ...recording, title: "اسم محدّث" }, factory),
+      deleteRecording(recording.id, factory),
+    ];
 
-    expect(writes).toEqual([true, true, true, true, true, true]);
-    expect(restored).toBe("restore completed");
+    await Promise.resolve();
     expect(requests).toHaveLength(10);
+    expect(active).toBe(1);
+    releaseFirst();
+    const results = await Promise.all(tasks);
+
+    expect(results[0]).toBe(true);
+    expect(results[1]).toBe("restore completed");
+    expect(results.slice(2, 7)).toEqual([true, true, true, true, true]);
+    expect(results.slice(7)).toEqual([undefined, undefined, undefined]);
     expect(requests.every((request) => request.name === "sakina-local-restore-v1" && request.mode === "exclusive")).toBe(true);
     expect(maximumActive).toBe(1);
   });
