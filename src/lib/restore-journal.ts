@@ -129,10 +129,9 @@ export async function prepareLocalRestoreJournal(
   } finally {
     db.close();
   }
+  });
 }
 
-
-  });
 /** Restores the pre-import snapshot. Safe to retry after interruption. */
 export async function recoverPendingLocalRestore(
   storage: Pick<Storage, "setItem" | "removeItem"> = window.localStorage,
