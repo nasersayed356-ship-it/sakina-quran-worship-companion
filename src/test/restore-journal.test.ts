@@ -108,6 +108,29 @@ function failFirstRecordingWrite(factory: IDBFactory): IDBFactory {
   } as IDBFactory;
 }
 
+function failJournalDeletionOnce(factory: IDBFactory): IDBFactory {
+  let shouldFail = true;
+  return {
+    open: factory.open.bind(factory),
+    deleteDatabase(name: string) {
+      if (name !== "sakina.restore-journal.v1" || !shouldFail) return factory.deleteDatabase(name);
+      shouldFail = false;
+      const failedRequest = {
+        error: new Error("simulated journal delete failure"),
+        set onsuccess(_handler: unknown) {},
+        set onblocked(_handler: unknown) {},
+        set onerror(handler: unknown) {
+          if (typeof handler === "function") {
+            queueMicrotask(() => (handler as (event: Event) => void)(new Event("error")));
+          }
+        },
+      };
+      return failedRequest as unknown as IDBOpenDBRequest;
+    },
+    cmp: factory.cmp.bind(factory),
+  } as IDBFactory;
+}
+
 async function createOrphanJournalAudio(factory: IDBFactory): Promise<void> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const request = factory.open("sakina.restore-journal.v1", 1);
@@ -353,4 +376,26 @@ describe("crash-recoverable local restore journal", () => {
   it("returns false when no restore journal exists", async () => {
     await expect(recoverPendingLocalRestore(memoryStorage(), factory)).resolves.toBe(false);
   });
+
+  it("retains the journal when deletion fails after verified replacement and retries safely", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await saveRecording(original, new Blob(["original-audio"], { type: "audio/webm" }), factory);
+    await prepareLocalRestoreJournal(storage, factory);
+
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
+    await saveRecording(replacement, new Blob(["replacement-audio"], { type: "audio/webm" }), factory);
+
+    await expect(recoverPendingLocalRestore(storage, failJournalDeletionOnce(factory)))
+      .rejects.toThrow("simulated journal delete failure");
+    expect(storage.getItem("sakina.settings.v1")).toContain('"dark"');
+    expect(await listRecordings(factory)).resolves.toEqual([original]);
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
+
+    await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
+    expect(await listRecordings(factory)).resolves.toEqual([original]);
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
+  });
+
+
 });
