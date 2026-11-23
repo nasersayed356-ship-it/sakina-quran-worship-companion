@@ -105,7 +105,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         if (mountedRef.current) setStorageProtection(result);
       });
     }
-    else listRecordings().then((items) => { if (mountedRef.current) setLibrary(items); }).catch(() => { if (mountedRef.current) setStorageOk(false); });
+    // Load the local recording library in browsers as well as non-browser test
+    // environments. Storage-persistence support is independent of IndexedDB.
+    void listRecordings()
+      .then((items) => {
+        if (mountedRef.current) setLibrary(items);
+      })
+      .catch(() => {
+        if (mountedRef.current) setStorageOk(false);
+      });
     try {
       setReview(loadReviewList(window.localStorage));
     } catch {
