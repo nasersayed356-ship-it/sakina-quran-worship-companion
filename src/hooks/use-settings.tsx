@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { defaultSettings, effectiveUiScale, loadSettings, saveSettings, type Settings } from "@/lib/settings";
 
 type Ctx = {
@@ -15,13 +16,25 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setSettings(loadSettings(window.localStorage));
-    setReady(true);
+    try {
+      setSettings(loadSettings(window.localStorage));
+    } catch {
+      setSettings(defaultSettings);
+      toast.error("تعذّر الوصول إلى الإعدادات المحفوظة على هذا الجهاز");
+    } finally {
+      setReady(true);
+    }
   }, []);
 
   useEffect(() => {
     if (!ready) return;
-    saveSettings(window.localStorage, settings);
+    try {
+      if (!saveSettings(window.localStorage, settings)) {
+        toast.error("تعذّر حفظ الإعدادات على هذا الجهاز؛ ستظل التغييرات مؤقتة");
+      }
+    } catch {
+      toast.error("تعذّر حفظ الإعدادات على هذا الجهاز؛ ستظل التغييرات مؤقتة");
+    }
     const root = document.documentElement;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () =>
