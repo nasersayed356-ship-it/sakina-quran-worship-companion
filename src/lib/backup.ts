@@ -6,6 +6,7 @@ import { readingSchema } from "@/lib/quran-storage";
 import { validateQuran, validPosition } from "@/lib/quran";
 import { SETTINGS_STORAGE_KEY, settingsSchema } from "@/lib/settings";
 import { khatmaSchema, tasbihSchema } from "@/lib/worship";
+import { withLocalDataWriteLock } from "@/lib/local-data-lock";
 
 export const LOCAL_BACKUP_FORMAT = "sakina-local-backup";
 export const LOCAL_BACKUP_VERSION = 1;
@@ -137,9 +138,9 @@ async function readRecordingRows(factory: IDBFactory): Promise<{ meta: unknown[]
 }
 
 /** Builds a complete, allowlisted, device-only backup. No network requests are made. */
-export async function createLocalBackup(
-  storage: Pick<Storage, "getItem"> = window.localStorage,
-  factory: IDBFactory = indexedDB,
+async function createLocalBackupUnlocked(
+  storage: Pick<Storage, "getItem">,
+  factory: IDBFactory,
 ): Promise<Blob> {
   const localData = validateLocalData(storage);
   const rows = await readRecordingRows(factory);
@@ -214,6 +215,14 @@ export async function createLocalBackup(
     recordings,
   };
   return new Blob([JSON.stringify(backup)], { type: "application/json;charset=utf-8" });
+}
+
+/** Builds a consistent device-only snapshot while excluding all coordinated writers and restore. */
+export async function createLocalBackup(
+  storage: Pick<Storage, "getItem"> = window.localStorage,
+  factory: IDBFactory = indexedDB,
+): Promise<Blob> {
+  return withLocalDataWriteLock(() => createLocalBackupUnlocked(storage, factory));
 }
 
 /** Starts a browser download after the user explicitly requests an export. */

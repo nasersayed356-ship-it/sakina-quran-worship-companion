@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import { createLocalBackup, previewLocalBackupFile, LOCAL_BACKUP_FORMAT, LOCAL_BACKUP_VERSION } from "@/lib/backup";
 import { saveRecording, type RecordingMeta } from "@/lib/recordings-db";
@@ -27,6 +27,8 @@ const recording: RecordingMeta = {
   durationMs: 5000,
   mimeType: "audio/webm",
 };
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("local backup export", () => {
   let factory: IDBFactory;
@@ -57,6 +59,39 @@ describe("local backup export", () => {
     expect(backup.recordings[0]?.meta.id).toBe(recording.id);
     expect(backup.recordings[0]?.audio.size).toBe(new Blob(["private-audio"]).size);
     expect(atob(backup.recordings[0]!.audio.base64)).toBe("private-audio");
+  });
+
+  it("holds the shared exclusive lock for the complete backup snapshot", async () => {
+    let inLock = false;
+    const requests: Array<{ name: string; mode: string }> = [];
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: async (name: string, options: { mode: string }, callback: () => Promise<unknown>) => {
+          requests.push({ name, mode: options.mode });
+          inLock = true;
+          try { return await callback(); }
+          finally { inLock = false; }
+        },
+      },
+    });
+    const storage = {
+      getItem() {
+        expect(inLock).toBe(true);
+        return null;
+      },
+    };
+
+    const blob = await createLocalBackup(storage, factory);
+    expect(blob.size).toBeGreaterThan(0);
+    expect(requests).toEqual([{ name: "sakina-local-restore-v1", mode: "exclusive" }]);
+    expect(inLock).toBe(false);
+  });
+
+  it("fails closed when the browser refuses the backup snapshot lock", async () => {
+    vi.stubGlobal("navigator", {
+      locks: { request: async () => { throw new Error("lock denied"); } },
+    });
+    await expect(createLocalBackup(memoryStorage(), factory)).rejects.toThrow("lock denied");
   });
 
   it("refuses to create an apparently complete backup when stored JSON is corrupt", async () => {
