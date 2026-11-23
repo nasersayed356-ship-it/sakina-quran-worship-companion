@@ -1,3 +1,4 @@
+import { notifyLocalDataChanged } from "@/lib/local-events";
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes, Qibla, SunnahTimes, type CalculationParameters } from "adhan";
 import { z } from "zod/v3";
 import type { Settings } from "@/lib/settings";
@@ -69,7 +70,7 @@ export function loadKhatma(storage: Pick<Storage, "getItem">): KhatmaPlan | null
   try { const r = khatmaSchema.safeParse(JSON.parse(storage.getItem(KHATMA_KEY) ?? "null")); return r.success ? r.data : null; } catch { return null; }
 }
 export function saveKhatma(storage: Pick<Storage, "setItem" | "removeItem">, plan: KhatmaPlan | null) {
-  try { if (plan) storage.setItem(KHATMA_KEY, JSON.stringify(khatmaSchema.parse(plan))); else storage.removeItem(KHATMA_KEY); return true; } catch { return false; }
+  try { if (plan) storage.setItem(KHATMA_KEY, JSON.stringify(khatmaSchema.parse(plan))); else storage.removeItem(KHATMA_KEY); notifyLocalDataChanged(); return true; } catch { return false; }
 }
 
 // ---- Tasbih counters ----
@@ -79,7 +80,7 @@ export function loadTasbih(storage: Pick<Storage, "getItem">): Record<string, nu
   try { const r = tasbihSchema.safeParse(JSON.parse(storage.getItem(TASBIH_KEY) ?? "{}")); return r.success ? r.data : {}; } catch { return {}; }
 }
 export function saveTasbih(storage: Pick<Storage, "setItem">, counts: Record<string, number>) {
-  try { storage.setItem(TASBIH_KEY, JSON.stringify(counts)); return true; } catch { return false; }
+  try { storage.setItem(TASBIH_KEY, JSON.stringify(counts)); notifyLocalDataChanged(); return true; } catch { return false; }
 }
 
 /** Day index of a khatma plan for `today` (local dates), or null if not started / finished period. */
