@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Download, Settings as SettingsIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type ChangeEvent } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useSettings } from "@/hooks/use-settings";
 import { arabicDigits } from "@/lib/numerals";
 import type { Settings } from "@/lib/settings";
-import { downloadLocalBackup } from "@/lib/backup";
+import { downloadLocalBackup, previewLocalBackupFile, type LocalBackupPreview } from "@/lib/backup";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -48,7 +48,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function SettingsPage() {
   const { settings, update, reset } = useSettings();
   const [locating, setLocating] = useState(false);
-  const [exportingBackup, setExportingBackup] = useState(false);
+  const [exportingBackup, setExportingBackup] = useState(false);\n  const [checkingBackup, setCheckingBackup] = useState(false);\n  const [backupPreview, setBackupPreview] = useState<LocalBackupPreview | null>(null);
   const navigate = useNavigate();
 
   const locate = () => {
