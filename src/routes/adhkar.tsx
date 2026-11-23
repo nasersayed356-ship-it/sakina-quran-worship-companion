@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Sparkles } from "lucide-react";
+import { AdhkarCollection } from "@/components/AdhkarCollection";
 import { PageHeader } from "@/components/PageHeader";
 import { TasbihView } from "@/components/Worship";
 
@@ -18,5 +19,5 @@ export const Route = createFileRoute("/adhkar")({
 });
 
 function AdhkarPage() {
-  return <div className="space-y-6"><PageHeader title="الأذكار" icon={Sparkles} status="partial" description="السبحة متوفرة الآن؛ أذكار الصباح والمساء تنتظر مصدرًا موثقًا مثل حصن المسلم." /><TasbihView /></div>;
+  return <div className="space-y-6"><PageHeader title="الأذكار" icon={Sparkles} status="partial" description="أذكار الصباح والمساء بنصوص منتقاة مع التخريج والعدّاد." /><AdhkarCollection /><TasbihView /></div>;
 }
