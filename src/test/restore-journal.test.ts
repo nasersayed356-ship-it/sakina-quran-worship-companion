@@ -389,11 +389,11 @@ describe("crash-recoverable local restore journal", () => {
     await expect(recoverPendingLocalRestore(storage, failJournalDeletionOnce(factory)))
       .rejects.toThrow("simulated journal delete failure");
     expect(storage.getItem("sakina.settings.v1")).toContain('"dark"');
-    expect(await listRecordings(factory)).resolves.toEqual([original]);
+    await expect(listRecordings(factory)).resolves.toEqual([original]);
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
 
     await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
-    expect(await listRecordings(factory)).resolves.toEqual([original]);
+    await expect(listRecordings(factory)).resolves.toEqual([original]);
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
   });
 
