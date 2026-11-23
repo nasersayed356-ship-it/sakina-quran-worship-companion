@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VERIFIED_ADHKAR } from "@/lib/adhkar";
+import { ADHKAR_PROGRESS_STORAGE_KEY, loadAdhkarProgress, saveAdhkarProgress, VERIFIED_ADHKAR } from "@/lib/adhkar";
 
 describe("verified adhkar catalogue", () => {
   it("contains only complete entries with source, grading and references", () => {
@@ -21,5 +21,45 @@ describe("verified adhkar catalogue", () => {
     expect(item?.morningText).toContain("أَصْبَحْنَا");
     expect(item?.eveningText).toContain("أَمْسَيْنَا");
     expect(item?.morningText).not.toBe(item?.eveningText);
+  });
+});
+
+describe("adhkar progress persistence", () => {
+  function storage(): Storage {
+    const values = new Map<string, string>();
+    return {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+      removeItem: (key: string) => { values.delete(key); },
+      clear: () => values.clear(),
+      key: () => null,
+      get length() { return values.size; },
+    } as Storage;
+  }
+
+  it("keeps morning and evening counters separate and restores them for the same local day", () => {
+    const store = storage();
+    const counts = {
+      "morning:sayyid-al-istighfar": 1,
+      "morning:subhan-allah-wa-bihamdih": 42,
+      "evening:subhan-allah-wa-bihamdih": 9,
+    };
+    expect(saveAdhkarProgress(store, "2026-11-23", counts)).toBe(true);
+    const restored = loadAdhkarProgress(store, "2026-11-23");
+    expect(restored["morning:subhan-allah-wa-bihamdih"]).toBe(42);
+    expect(restored["evening:subhan-allah-wa-bihamdih"]).toBe(9);
+    expect(restored["morning:sayyid-al-istighfar"]).toBe(0);
+    expect(store.getItem(ADHKAR_PROGRESS_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it("resets old dates and clamps corrupt or excessive counts to each dhikr limit", () => {
+    const store = storage();
+    store.setItem(ADHKAR_PROGRESS_STORAGE_KEY, JSON.stringify({
+      date: "2026-11-22",
+      counts: { "morning:subhan-allah-wa-bihamdih": 500 },
+    }));
+    expect(loadAdhkarProgress(store, "2026-11-23")).toEqual({});
+    expect(saveAdhkarProgress(store, "2026-11-23", { "morning:subhan-allah-wa-bihamdih": 500 }));
+    expect(loadAdhkarProgress(store, "2026-11-23")["morning:subhan-allah-wa-bihamdih"]).toBe(100);
   });
 });
