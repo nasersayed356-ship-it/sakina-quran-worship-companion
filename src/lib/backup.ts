@@ -1,9 +1,9 @@
 import { z } from "zod/v3";
 import quranJson from "@/data/quran/quran.json";
 import { VERIFIED_ADHKAR } from "@/lib/adhkar";
-import { recordingMetaSchema, reviewListSchema } from "@/lib/memorization";
+import { recordingMetaSchema, reviewListSchema, validRange } from "@/lib/memorization";
 import { readingSchema } from "@/lib/quran-storage";
-import { validateQuran, validPosition, validRange } from "@/lib/quran";
+import { validateQuran, validPosition } from "@/lib/quran";
 import { SETTINGS_STORAGE_KEY, settingsSchema } from "@/lib/settings";
 import { khatmaSchema, tasbihSchema } from "@/lib/worship";
 
