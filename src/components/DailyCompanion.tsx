@@ -134,7 +134,7 @@ export function DailyCompanion() {
           )}
         </Tile>
         <Tile icon={HandHeart} title="ذكر ودعاء اليوم">
-          <p className="text-muted-foreground">سيظهر هنا ذكر ودعاء يومي بعد اعتماد مصدر موثّق ومرخّص للأذكار، ولن نعرض نصًا غير موثّق.</p>
+          <p>ابدأ أذكار الصباح والمساء من مجموعة أولية موثقة، مع بيان المصدر والعدد والعدّاد. <Link to="/adhkar" className={linkCls}>افتح الأذكار</Link></p>
         </Tile>
       </div>
     </section>
