@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   defaultRecordingTitle,
+  readStoragePersistence,
+  requestStoragePersistence,
   formatDuration,
   hasRecordingPayload,
   recordingFileName,
@@ -37,6 +39,7 @@ import { arabicDigits } from "@/lib/numerals";
 const ar = (n: number) => n.toLocaleString("ar-EG-u-nu-arab");
 
 type RecorderStatus = "idle" | "requesting" | "recording" | "denied" | "unsupported" | "error";
+type StorageProtection = "checking" | "granted" | "denied" | "unsupported" | "error";
 
 export function MemorizationStudio({ data }: { data: QuranData }) {
   // Range selection
@@ -57,6 +60,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const startedAtRef = useRef(0);
   // Library
   const [storageOk, setStorageOk] = useState(true);
+  const [storageProtection, setStorageProtection] = useState<StorageProtection>("checking");
   const [library, setLibrary] = useState<RecordingMeta[]>([]);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
@@ -96,6 +100,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       setRecorder("unsupported");
     }
     if (!recordingsSupported()) setStorageOk(false);
+    if (typeof navigator !== "undefined") {
+      void readStoragePersistence(navigator.storage).then((result) => {
+        if (mountedRef.current) setStorageProtection(result);
+      });
+    }
     else listRecordings().then((items) => { if (mountedRef.current) setLibrary(items); }).catch(() => { if (mountedRef.current) setStorageOk(false); });
     try {
       setReview(loadReviewList(window.localStorage));
@@ -190,6 +199,21 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const stopRecording = () => {
     if (mediaRef.current?.state === "recording") mediaRef.current.stop();
+  };
+
+  const protectLocalStorage = async () => {
+    if (typeof navigator === "undefined") {
+      setStorageProtection("unsupported");
+      return;
+    }
+    setStorageProtection("checking");
+    const result = await requestStoragePersistence(navigator.storage);
+    if (!mountedRef.current) return;
+    setStorageProtection(result);
+    if (result === "granted") toast.success("تم تفعيل حماية التخزين من الإخلاء التلقائي لهذا الموقع");
+    else if (result === "denied") toast.error("لم يوافق المتصفح على حماية التخزين؛ احتفظ بنسخة احتياطية من تسجيلاتك");
+    else if (result === "unsupported") toast.error("المتصفح لا يدعم طلب حماية التخزين");
+    else toast.error("تعذّر التحقق من إعداد حماية التخزين");
   };
 
   const refreshLibrary = async () => {
@@ -513,6 +537,27 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             </Button>
           </div>
         )}
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-5" aria-label="حماية التخزين المحلي">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold">حماية بياناتك على هذا الجهاز</h2>
+          <Button variant="outline" size="sm" onClick={() => void protectLocalStorage()} disabled={storageProtection === "checking" || storageProtection === "granted" || storageProtection === "unsupported"}>
+            {storageProtection === "checking" ? "جارٍ التحقق…" : storageProtection === "granted" ? "الحماية مفعّلة" : "طلب حماية التخزين"}
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {storageProtection === "granted"
+            ? "المتصفح يؤكد تفعيل الحماية من الإخلاء التلقائي لبيانات هذا الموقع. قد تُحذف البيانات إذا مسحت بيانات الموقع يدويًا أو أزلت التطبيق."
+            : storageProtection === "denied"
+              ? "لم تُفعّل حماية التخزين بعد. يمكنك طلبها، لكن قرار القبول يعود إلى المتصفح. نزّل نسخة من تسجيلاتك المهمة بانتظام."
+              : storageProtection === "unsupported"
+                ? "هذا المتصفح لا يتيح واجهة طلب حماية التخزين. نزّل نسخة من تسجيلاتك المهمة بانتظام."
+                : storageProtection === "error"
+                  ? "تعذّر قراءة حالة حماية التخزين. لا تفترض أن بياناتك محمية؛ احتفظ بنسخة احتياطية من تسجيلاتك."
+                  : "جارٍ التحقق من حالة حماية التخزين لهذا الموقع."}
+        </p>
+        <p className="text-xs text-muted-foreground">هذه الحماية لا ترفع تسجيلاتك إلى أي خادم، ولا تمنع حذف بيانات الموقع يدويًا من إعدادات المتصفح.</p>
       </section>
 
       {/* Library */}
