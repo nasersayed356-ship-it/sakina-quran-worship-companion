@@ -31,4 +31,5 @@ jobs:
       - name: Run ESLint correctness rules
         # The existing repository has a large pre-existing Prettier-formatting backlog.
         # Keep lint useful without mass-reformatting unrelated application files.
-        run: bun run lint -- --rule="prettier/prettier: off"
+        run: |
+          bun run lint -- --rule='prettier/prettier: off'
