@@ -22,7 +22,7 @@ export function ReciterLibrary() {
   return <div className="space-y-6">
     <PageHeader title="القرّاء والتلاوات" icon={Headphones} status="ready" />
     <div className="relative"><Search className="absolute start-3 top-3 size-4 text-muted-foreground" /><Input aria-label="بحث عن قارئ" placeholder="بحث عن قارئ" className="ps-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-    {!list.length ? <p role="status" className="py-8 text-center text-muted-foreground">لا يوجد قارئ مطابق للبحث.</p> : <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">{r.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة · حفص عن عاصم</p></div></Link>)}</div>}
+    {!list.length ? <p role="status" className="py-8 text-center text-muted-foreground">لا يوجد قارئ مطابق للبحث.</p> : <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">قائمة محلية مبدئية · توافر الملفات غير متحقق</p></div></Link>)}</div>}
     <AudioSourceNote />
   </div>;
 }
@@ -33,7 +33,7 @@ export function ReciterDetail({ reciter, data }: { reciter: Reciter; data: Quran
   return <div className="space-y-6">
     <Button asChild variant="outline"><Link to="/audio"><Headphones />جميع القرّاء</Link></Button>
     <PageHeader title={reciter.name} icon={Headphones} status="ready" />
-    <p className="text-sm text-muted-foreground">حفص عن عاصم · مرتل · {reciter.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة</p>
+    <p className="text-sm text-muted-foreground">حفص عن عاصم · مرتل · قائمة محلية مبدئية؛ توافر الملفات غير متحقق</p>
     <Input aria-label="بحث عن سورة للقارئ" placeholder="بحث عن سورة" value={query} onChange={(e) => setQuery(e.target.value)} />
     {!surahs.length ? <p role="status">لا توجد سور مطابقة.</p> : <div className="divide-y divide-border">{surahs.map((s) => <div key={s.id} className="flex items-center gap-3 py-3">
       <span className="grid size-9 shrink-0 place-items-center rounded-md bg-secondary text-primary">{s.id.toLocaleString("ar-EG-u-nu-arab")}</span>
