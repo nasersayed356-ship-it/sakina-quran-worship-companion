@@ -70,6 +70,7 @@ describe("recording metadata", () => {
   it("rejects metadata with empty title or impossible surah", () => {
     expect(recordingMetaSchema.safeParse(meta({ title: "" })).success).toBe(false);
     expect(recordingMetaSchema.safeParse(meta({ surah: 200 })).success).toBe(false);
+    expect(recordingMetaSchema.safeParse(meta({ from: 5, to: 2 })).success).toBe(false);
   });
 });
 
