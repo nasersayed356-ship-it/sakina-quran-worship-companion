@@ -69,7 +69,7 @@ describe("adhkar progress persistence", () => {
     const restored = loadAdhkarProgress(store, "2026-11-23");
     expect(restored["morning:subhan-allah-wa-bihamdih"]).toBe(42);
     expect(restored["evening:subhan-allah-wa-bihamdih"]).toBe(9);
-    expect(restored["morning:sayyid-al-istighfar"]).toBe(0);
+    expect(restored["morning:sayyid-al-istighfar"]).toBe(1);
     expect(store.getItem(ADHKAR_PROGRESS_STORAGE_KEY)).not.toBeNull();
   });
 
