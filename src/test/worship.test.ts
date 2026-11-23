@@ -44,12 +44,12 @@ describe("Khatma plan", () => {
     expect(() => khatmaPortions(counts, 0)).toThrow();
     expect(() => khatmaPortions(counts, 366)).toThrow();
   });
-  it("persists progress and ignores corrupt data", () => {
+  it("persists progress and ignores corrupt data", async () => {
     const m = new Map<string, string>();
     const st = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
-    expect(saveKhatma(st, { days: 30, start: "2026-10-30", done: [0, 1] })).toBe(true);
+    expect(await saveKhatma(st, { days: 30, start: "2026-10-30", done: [0, 1] })).toBe(true);
     expect(loadKhatma(st)?.done).toEqual([0, 1]);
-    expect(saveKhatma(st, { days: 30, start: "2026-10-30", done: Array.from({ length: 366 }, (_, i) => i) })).toBe(false);
+    expect(await saveKhatma(st, { days: 30, start: "2026-10-30", done: Array.from({ length: 366 }, (_, i) => i) })).toBe(false);
     m.set("sakina.khatma.v1", "{bad");
     expect(loadKhatma(st)).toBeNull();
   });

@@ -145,12 +145,12 @@ describe("review list persistence", () => {
     status: "needs-review",
   };
 
-  it("round-trips through storage under the versioned key", () => {
+  it("round-trips through storage under the versioned key", async () => {
     const storage = memoryStorage();
-    expect(saveReviewList(storage, [item])).toBe(true);
+    expect(await saveReviewList(storage, [item])).toBe(true);
     expect(storage.getItem(REVIEW_STORAGE_KEY)).toContain("البقرة");
     expect(loadReviewList(storage)).toEqual([item]);
-    expect(saveReviewList(storage, [{ ...item, from: 258, to: 257 }])).toBe(false);
+    expect(await saveReviewList(storage, [{ ...item, from: 258, to: 257 }])).toBe(false);
     expect(loadReviewList(storage)).toEqual([item]);
   });
 

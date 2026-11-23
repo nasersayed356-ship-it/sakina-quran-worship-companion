@@ -141,14 +141,14 @@ export function TasbihView() {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => setCounts(loadTasbih(window.localStorage)), []);
-  const set = (next: Record<string, number>) => { setCounts(next); setError(!saveTasbih(window.localStorage, next)); };
+  const set = async (next: Record<string, number>) => { setCounts(next); setError(!await saveTasbih(window.localStorage, next)); };
   if (!counts) return null;
   return <div className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-3">{TASBIH.map((d) => { const c = counts[d.id] ?? 0; return <div key={d.id} className={card + " text-center space-y-2"}>
       <p className="font-display text-2xl">{d.text}</p>
-      <button type="button" aria-label={`تسبيح: ${d.text}`} onClick={() => set({ ...counts, [d.id]: c + 1 })} className={"mx-auto grid size-24 place-items-center rounded-full text-3xl tabular-nums " + (c >= d.target ? "bg-emerald text-emerald-foreground" : "bg-primary text-primary-foreground")}>{c.toLocaleString("ar-EG-u-nu-arab")}</button>
+      <button type="button" aria-label={`تسبيح: ${d.text}`} onClick={() => { void set({ ...counts, [d.id]: c + 1 }); }} className={"mx-auto grid size-24 place-items-center rounded-full text-3xl tabular-nums " + (c >= d.target ? "bg-emerald text-emerald-foreground" : "bg-primary text-primary-foreground")}>{c.toLocaleString("ar-EG-u-nu-arab")}</button>
       <p className="text-xs text-muted-foreground">{c >= d.target ? "اكتمل العدد" : `الهدف ${d.target.toLocaleString("ar-EG-u-nu-arab")}`}</p>
-      <Button variant="ghost" size="sm" aria-label={`تصفير عداد ${d.text}`} onClick={() => set({ ...counts, [d.id]: 0 })}><RotateCcw />تصفير</Button>
+      <Button variant="ghost" size="sm" aria-label={`تصفير عداد ${d.text}`} onClick={() => { void set({ ...counts, [d.id]: 0 }); }}><RotateCcw />تصفير</Button>
     </div>; })}</div>
     {error && <p role="alert" className="text-sm text-destructive">تعذّر حفظ العدّاد على الجهاز.</p>}
     <p className="text-xs leading-6 text-muted-foreground">التسبيح والتحميد والتكبير ثلاثًا وثلاثين دبر كل صلاة — صحيح مسلم (٥٩٧). يُحفظ العدد على هذا الجهاز فقط.</p>
@@ -161,11 +161,11 @@ export function KhatmaView({ counts, names }: { counts: number[]; names: string[
   const [error, setError] = useState<string | null>(null);
   useEffect(() => setPlan(loadKhatma(window.localStorage)), []);
   const portions = useMemo(() => plan ? khatmaPortions(counts, plan.days) : [], [plan, counts]);
-  const persist = (p: KhatmaPlan | null) => { if (saveKhatma(window.localStorage, p)) { setPlan(p); setError(null); } else setError("تعذّر الحفظ على الجهاز."); };
+  const persist = async (p: KhatmaPlan | null) => { if (await saveKhatma(window.localStorage, p)) { setPlan(p); setError(null); } else setError("تعذّر الحفظ على الجهاز."); };
   if (plan === undefined) return null;
-  if (!plan) return <form className={card + " space-y-3"} onSubmit={(e) => { e.preventDefault(); const n = Number(days);
+  if (!plan) return <form className={card + " space-y-3"} onSubmit={async (e) => { e.preventDefault(); const n = Number(days);
     if (!Number.isInteger(n) || n < 1 || n > 365) return setError("أدخل عددًا صحيحًا من ١ إلى ٣٦٥.");
-    const d = new Date(); persist({ days: n, start: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, done: [] }); }}>
+    const d = new Date(); await persist({ days: n, start: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, done: [] }); }}>
     <label className="block text-sm font-medium" htmlFor="kd">أختم القرآن في (يوم)</label>
     <NumericInput id="kd" value={days} onValueChange={setDays} />
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -181,8 +181,8 @@ export function KhatmaView({ counts, names }: { counts: number[]; names: string[
     <ol className="divide-y divide-border rounded-lg border border-border bg-card">{portions.map((p, i) => { const done = plan.done.includes(i); return <li key={i} className={"flex flex-wrap items-center gap-2 p-3 " + (i === today ? "bg-secondary" : "")}>
       <span className="w-16 text-sm">اليوم {(i + 1).toLocaleString("ar-EG-u-nu-arab")}</span>
       <Link className="min-w-0 flex-1 text-sm text-primary underline" to="/quran" search={{ surah: p.from.surah, ayah: p.from.ayah }}>{ref(p.from)} ← {ref(p.to)}</Link>
-      <Button size="sm" variant={done ? "default" : "outline"} aria-pressed={done} onClick={() => persist({ ...plan, done: done ? plan.done.filter((x) => x !== i) : [...plan.done, i] })}>{done ? "تمّ ✓" : "تحديد كمنجز"}</Button>
+      <Button size="sm" variant={done ? "default" : "outline"} aria-pressed={done} onClick={() => { void persist({ ...plan, done: done ? plan.done.filter((x) => x !== i) : [...plan.done, i] }); }}>{done ? "تمّ ✓" : "تحديد كمنجز"}</Button>
     </li>; })}</ol>
-    <Button variant="outline" onClick={() => { if (window.confirm("حذف الخطة الحالية وتقدّمها؟")) persist(null); }}>حذف الخطة والبدء من جديد</Button>
+    <Button variant="outline" onClick={() => { if (window.confirm("حذف الخطة الحالية وتقدّمها؟")) void persist(null); }}>حذف الخطة والبدء من جديد</Button>
   </div>;
 }

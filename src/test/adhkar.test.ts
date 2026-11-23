@@ -58,14 +58,14 @@ describe("adhkar progress persistence", () => {
     } as Storage;
   }
 
-  it("keeps morning and evening counters separate and restores them for the same local day", () => {
+  it("keeps morning and evening counters separate and restores them for the same local day", async () => {
     const store = storage();
     const counts = {
       "morning:sayyid-al-istighfar": 1,
       "morning:subhan-allah-wa-bihamdih": 42,
       "evening:subhan-allah-wa-bihamdih": 9,
     };
-    expect(saveAdhkarProgress(store, "2026-11-23", counts)).toBe(true);
+    expect(await saveAdhkarProgress(store, "2026-11-23", counts)).toBe(true);
     const restored = loadAdhkarProgress(store, "2026-11-23");
     expect(restored["morning:subhan-allah-wa-bihamdih"]).toBe(42);
     expect(restored["evening:subhan-allah-wa-bihamdih"]).toBe(9);
@@ -73,14 +73,14 @@ describe("adhkar progress persistence", () => {
     expect(store.getItem(ADHKAR_PROGRESS_STORAGE_KEY)).not.toBeNull();
   });
 
-  it("resets old dates and clamps corrupt or excessive counts to each dhikr limit", () => {
+  it("resets old dates and clamps corrupt or excessive counts to each dhikr limit", async () => {
     const store = storage();
     store.setItem(ADHKAR_PROGRESS_STORAGE_KEY, JSON.stringify({
       date: "2026-11-22",
       counts: { "morning:subhan-allah-wa-bihamdih": 500 },
     }));
     expect(loadAdhkarProgress(store, "2026-11-23")).toEqual({});
-    expect(saveAdhkarProgress(store, "2026-11-23", { "morning:subhan-allah-wa-bihamdih": 500 })).toBe(true);
+    expect(await saveAdhkarProgress(store, "2026-11-23", { "morning:subhan-allah-wa-bihamdih": 500 })).toBe(true);
     expect(loadAdhkarProgress(store, "2026-11-23")["morning:subhan-allah-wa-bihamdih"]).toBe(100);
   });
 });

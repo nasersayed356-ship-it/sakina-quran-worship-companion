@@ -336,9 +336,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     }
   };
 
-  const persistReview = (items: ReviewItem[]): boolean => {
+  const persistReview = async (items: ReviewItem[]): Promise<boolean> => {
     try {
-      if (!saveReviewList(window.localStorage, items)) {
+      if (!await saveReviewList(window.localStorage, items)) {
         toast.error("تعذّر حفظ قائمة المراجعة على الجهاز");
         return false;
       }
@@ -350,9 +350,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     }
   };
 
-  const addToReview = () => {
+  const addToReview = async () => {
     if (!rangeOk || !surah) return;
-    const saved = persistReview([
+    const saved = await persistReview([
       {
         id: crypto.randomUUID(),
         surah: surah.id,

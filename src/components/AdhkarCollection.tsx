@@ -49,12 +49,13 @@ export function AdhkarCollection() {
 
   useEffect(() => {
     if (!hydrated || !date) return;
-    try {
-      if (!saveAdhkarProgress(window.localStorage, date, counts)) throw new Error("Storage unavailable");
-      setStorageAvailable(true);
-    } catch {
-      setStorageAvailable(false);
-    }
+    let active = true;
+    void saveAdhkarProgress(window.localStorage, date, counts).then((saved) => {
+      if (active) setStorageAvailable(saved);
+    }).catch(() => {
+      if (active) setStorageAvailable(false);
+    });
+    return () => { active = false; };
   }, [counts, date, hydrated]);
 
   useEffect(() => {
