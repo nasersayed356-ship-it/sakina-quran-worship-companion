@@ -3,6 +3,23 @@ const JOURNAL_DB = "sakina.restore-journal.v1";
 const JOURNAL_VERSION = 1;
 const JOURNAL_STORE = "snapshot";
 const JOURNAL_AUDIO_STORE = "audio";
+const RESTORE_LOCK_NAME = "sakina-local-restore-v1";
+let inProcessRestoreLock: Promise<void> = Promise.resolve();
+
+async function withRestoreLock<T>(operation: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== "undefined" && navigator.locks?.request) {
+    return navigator.locks.request(RESTORE_LOCK_NAME, { mode: "exclusive" }, operation);
+  }
+  if (typeof window !== "undefined") {
+    throw new Error("متصفحك لا يدعم قفل الاستعادة الآمن بين النوافذ. حدّث المتصفح قبل متابعة استعادة البيانات.");
+  }
+  const previous = inProcessRestoreLock;
+  let release!: () => void;
+  inProcessRestoreLock = new Promise<void>((resolve) => { release = resolve; });
+  await previous;
+  try { return await operation(); } finally { release(); }
+}
+
 const STORAGE_KEYS = [
   "sakina.quran.reading.v1",
   "sakina.settings.v1",
@@ -93,6 +110,7 @@ export async function prepareLocalRestoreJournal(
   storage: Pick<Storage, "getItem"> = window.localStorage,
   factory: IDBFactory = indexedDB,
 ): Promise<void> {
+  return withRestoreLock(async () => {
   const snapshot = await readCurrentSnapshot(storage, factory);
   const db = await openJournal(factory);
   try {
@@ -113,11 +131,14 @@ export async function prepareLocalRestoreJournal(
   }
 }
 
+
+  });
 /** Restores the pre-import snapshot. Safe to retry after interruption. */
 export async function recoverPendingLocalRestore(
   storage: Pick<Storage, "setItem" | "removeItem"> = window.localStorage,
   factory: IDBFactory = indexedDB,
 ): Promise<boolean> {
+  return withRestoreLock(async () => {
   const journal = await openJournal(factory);
   let snapshot: Snapshot | undefined;
   let audioKeys: IDBValidKey[] = [];
@@ -181,6 +202,8 @@ export async function recoverPendingLocalRestore(
   return true;
 }
 
+
+  });
 function indexedDbKeyEqual(a: IDBValidKey, b: IDBValidKey): boolean {
   if (typeof a !== typeof b) return false;
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
