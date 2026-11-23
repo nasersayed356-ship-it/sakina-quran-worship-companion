@@ -204,10 +204,68 @@ export async function recoverPendingLocalRestore(
     recordings.close();
   }
 
+  // Verify the entire restored allowlist and every recording byte before
+  // destroying the rollback journal. Any mismatch leaves the journal intact
+  // so startup can retry recovery rather than exposing a partial dataset.
+  const restored = await readCurrentSnapshot(storage, factory);
+  validateJournalSnapshot(
+    restored.snapshot,
+    restored.snapshot.audioKeys,
+    restored.audio.map((row) => row.value),
+  );
+  await assertRestoredSnapshotMatches(snapshot, audioKeys, audioValues, restored);
+
   await deleteJournalDatabase(factory);
   return true;
   });
 }
+
+async function assertRestoredSnapshotMatches(
+  expected: Snapshot,
+  expectedAudioKeys: IDBValidKey[],
+  expectedAudioValues: unknown[],
+  actual: { snapshot: Snapshot; audio: Array<{ key: IDBValidKey; value: unknown }> },
+): Promise<void> {
+  const sameJson = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
+  if (!sameJson(expected.localData, actual.snapshot.localData) ||
+      !sameJson(expected.metadata, actual.snapshot.metadata)) {
+    throw new Error("فشل التحقق من بيانات الاستعادة بعد الكتابة؛ احتُفظ بسجل الحماية لإعادة المحاولة.");
+  }
+
+  const expectedRows = expectedAudioKeys.map((key, index) => ({
+    key: String(key),
+    value: expectedAudioValues[index],
+  })).sort((a, b) => a.key.localeCompare(b.key));
+  const actualRows = actual.audio.map((row) => ({
+    key: String(row.key),
+    value: row.value,
+  })).sort((a, b) => a.key.localeCompare(b.key));
+
+  if (expectedRows.length !== actualRows.length) {
+    throw new Error("عدد الملفات الصوتية بعد الاستعادة غير مطابق؛ احتُفظ بسجل الحماية.");
+  }
+  for (let index = 0; index < expectedRows.length; index += 1) {
+    const expectedRow = expectedRows[index]!;
+    const actualRow = actualRows[index]!;
+    const expectedBlob = expectedRow.value;
+    const actualBlob = actualRow.value;
+    if (expectedRow.key !== actualRow.key ||
+        !(expectedBlob instanceof Blob) || !(actualBlob instanceof Blob) ||
+        expectedBlob.size !== actualBlob.size || expectedBlob.type !== actualBlob.type) {
+      throw new Error("بيانات أحد التسجيلات بعد الاستعادة غير مطابقة؛ احتُفظ بسجل الحماية.");
+    }
+    const [expectedBytes, actualBytes] = await Promise.all([
+      expectedBlob.arrayBuffer(),
+      actualBlob.arrayBuffer(),
+    ]);
+    const left = new Uint8Array(expectedBytes);
+    const right = new Uint8Array(actualBytes);
+    if (left.length !== right.length || left.some((byte, byteIndex) => byte !== right[byteIndex])) {
+      throw new Error("محتوى أحد التسجيلات بعد الاستعادة غير مطابق؛ احتُفظ بسجل الحماية.");
+    }
+  }
+}
+
 function validateJournalSnapshot(
   value: unknown,
   audioKeys: IDBValidKey[],
