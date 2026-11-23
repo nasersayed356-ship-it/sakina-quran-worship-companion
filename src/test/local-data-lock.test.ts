@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { IDBFactory } from "fake-indexeddb";
 import { withLocalDataRestoreLock, withLocalDataWriteLock } from "@/lib/local-data-lock";
 import { saveAdhkarProgress } from "@/lib/adhkar";
 import { saveReviewList } from "@/lib/memorization";
 import { emptyReading, saveReading } from "@/lib/quran-storage";
 import { defaultSettings, saveSettings } from "@/lib/settings";
 import { saveKhatma, saveTasbih } from "@/lib/worship";
+import { deleteRecording, saveRecording, updateRecordingMeta } from "@/lib/recordings-db";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -77,11 +79,16 @@ describe("local data write coordination", () => {
       saveTasbih(storage, { subhan: 1 }),
       saveAdhkarProgress(storage, "2026-11-23", {}),
     ]);
+    const factory = new IDBFactory();
+    const recording = { id: "lock-recording", title: "تسجيل اختبار", surah: 1, surahName: "الفاتحة", from: 1, to: 1, createdAt: "2026-11-23T10:00:00.000Z", durationMs: 1000, mimeType: "audio/webm" };
+    await saveRecording(recording, new Blob(["audio"], { type: "audio/webm" }), factory);
+    await updateRecordingMeta({ ...recording, title: "اسم محدّث" }, factory);
+    await deleteRecording(recording.id, factory);
     const restored = await withLocalDataRestoreLock(async () => "restore completed");
 
     expect(writes).toEqual([true, true, true, true, true, true]);
     expect(restored).toBe("restore completed");
-    expect(requests).toHaveLength(7);
+    expect(requests).toHaveLength(10);
     expect(requests.every((request) => request.name === "sakina-local-restore-v1" && request.mode === "exclusive")).toBe(true);
     expect(maximumActive).toBe(1);
   });
