@@ -86,7 +86,7 @@ single-file export. Do not claim a backup is complete if a recording was skipped
 - Phase A is complete: the recording-library initialization issue is fixed.
 - Phase B is complete: `src/lib/backup.ts` exports the six allowlisted localStorage keys and all paired recording metadata/audio. It validates the current Quran dataset, rejects missing/orphaned recording pairs, and caps aggregate audio at 32 MiB.
 - Phase C is complete: `previewLocalBackupFile` parses a selected JSON file and validates format/version, all six local-data schemas, Quran ranges, unique recording IDs, MIME agreement, canonical Base64 encoding, decoded audio sizes, and the 32 MiB audio limit. The settings page displays a local-only preview. This operation performs no writes.
-- Phase D is intentionally not implemented. The preview must not be described as a restore, and the UI offers no restore/overwrite action.
+- Phase D is not enabled in the UI. A separate crash-recovery journal foundation now snapshots the six localStorage values plus the exact prior IndexedDB metadata/audio rows into a separate local IndexedDB database, and can retry rollback after interruption. Automated tests verify full restoration, preservation of unrelated keys, retry after a localStorage write failure, and the no-journal path. This foundation is not yet connected to an import/restore action or the startup gate.
 
 ## Remaining restore design gate
 
