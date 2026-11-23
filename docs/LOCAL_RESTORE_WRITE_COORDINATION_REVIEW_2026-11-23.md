@@ -45,7 +45,7 @@ Do not enable or expose actual backup restoration yet. All identified normal loc
 
 - Audit lint: successful.
 - Security verification: successful on the latest implementation HEAD.
-- Automated tests: 13 test files, 111 tests passed on test commit `371fff77b3be6067b520f96f5d47e66ce00d0ffb`; subsequent commits through `ef13ea767ef1f741b4b6cfb3625386d731028de6` changed documentation only.
+- Automated tests: 13 test files, 112 tests passed on test commit `d68c3382b2fb6f3e9dcbd837bc494bd0506a1f9b` (including the journal-deletion failure/retry regression); production build and dependency audits passed on the same commit.
 - Production build: successful.
 - These CI checks do not constitute a real multi-tab browser test.
 
@@ -93,13 +93,23 @@ Findings:
 
 ## Remaining failure-injection and browser gates
 
-Existing automated tests cover interruption during localStorage recovery writes, an IndexedDB transaction abort during replacement, retry, malformed/missing journal fields, orphaned journal audio, invalid audio payloads, incomplete source recordings, and post-write read-back mismatch with journal retention.
+Existing automated tests cover interruption during localStorage recovery writes, an IndexedDB transaction abort during replacement, retry, malformed/missing journal fields, orphaned journal audio, invalid audio payloads, incomplete source recordings, post-write read-back mismatch with journal retention, and a simulated journal-database deletion failure after verified replacement followed by a successful retry.
 
 Still not independently verified:
 - Real browser Web Locks contention across separate tabs.
 - A browser process/tab termination at each persistence boundary.
 - Explicit failure of IndexedDB `clear` and individual `put` requests (the existing abort test verifies transaction rollback after a write request is issued, not every request-level failure mode).
-- A simulated failure while deleting the journal database after successful replacement/read-back, followed by retry.
+- Explicit request-level failure of each IndexedDB `clear` and `put` operation remains untested separately; the existing transaction-abort test and the new journal-deletion failure/retry test cover transaction rollback and the post-verification deletion boundary.
 - End-to-end startup-gate behavior in a real browser with an actual pending journal.
 
 Restore therefore remains preview-only and must not be enabled. The next test session should use an isolated browser profile and disposable test data, first verifying browser family/version and Web Locks support, then exercising two-tab contention and the outstanding failure points. No production storage, merge, publish, rollback, or live configuration changes are authorized.
+
+
+## Latest regression test result — 2026-11-23
+
+- Added a failure-injection test that lets recovery replace the local data and pass full read-back verification, then forces deletion of the rollback journal to fail.
+- The test verifies the journal remains available, the original data has been restored, and a second recovery attempt completes and removes the journal.
+- The first CI attempt exposed an assertion misuse in the new test (112 total, 111 passed). The assertion was corrected in commit `d68c3382b2fb6f3e9dcbd837bc494bd0506a1f9b`.
+- CI for that exact commit succeeded: 13/13 test files, 112/112 tests, production build, dependency audits, and audit lint.
+- Security verification run: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45235524193
+- Audit lint run: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45235524199
