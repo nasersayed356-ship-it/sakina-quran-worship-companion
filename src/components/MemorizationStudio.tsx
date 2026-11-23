@@ -264,9 +264,12 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const persistReview = (items: ReviewItem[]) => {
-    setReview(items);
     try {
-      if (!saveReviewList(window.localStorage, items)) toast.error("تعذّر حفظ قائمة المراجعة على الجهاز");
+      if (!saveReviewList(window.localStorage, items)) {
+        toast.error("تعذّر حفظ قائمة المراجعة على الجهاز");
+        return;
+      }
+      setReview(items);
     } catch {
       toast.error("تعذّر حفظ قائمة المراجعة على الجهاز");
     }
