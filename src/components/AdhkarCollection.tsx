@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { validateQuran, type QuranData } from "@/lib/quran";
 import { Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { loadAdhkarProgress, saveAdhkarProgress, VERIFIED_ADHKAR, type AdhkarPeriod } from "@/lib/adhkar";
@@ -18,6 +19,8 @@ export function AdhkarCollection() {
   const [date, setDate] = useState("");
   const [hydrated, setHydrated] = useState(false);
   const [storageAvailable, setStorageAvailable] = useState(true);
+  const [quranData, setQuranData] = useState<QuranData | null>(null);
+  const [quranLoadFailed, setQuranLoadFailed] = useState(false);
 
   useEffect(() => {
     const today = localDateKey();
@@ -28,6 +31,20 @@ export function AdhkarCollection() {
       setStorageAvailable(false);
     }
     setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void import("@/data/quran/quran.json")
+      .then((module) => {
+        if (active) setQuranData(validateQuran(module.default));
+      })
+      .catch(() => {
+        if (active) setQuranLoadFailed(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -104,13 +121,31 @@ export function AdhkarCollection() {
           const count = counts[`${period}:${item.id}`] ?? 0;
           const done = count >= item.repeat;
           const text = period === "morning" ? item.morningText : item.eveningText;
+          const quranSurahs = item.quranSurahs?.map((id) => quranData?.surahs[id - 1]).filter((surah) => Boolean(surah));
           return (
             <article key={item.id} className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h2 className="font-semibold">{item.title}</h2>
                 {done && <span className="inline-flex items-center gap-1 rounded-full bg-emerald/10 px-2 py-1 text-xs text-emerald"><Check className="size-4" />اكتمل</span>}
               </div>
-              <p dir="rtl" lang="ar" className="font-quran text-lg leading-[2.2] text-foreground">{text}</p>
+              {item.quranSurahs ? (
+                <div className="space-y-4">
+                  {!quranData && !quranLoadFailed && <p role="status" className="text-sm text-muted-foreground">جارٍ تحميل نص السور من مصدر المصحف المعتمد…</p>}
+                  {quranLoadFailed && <p role="alert" className="text-sm text-destructive">تعذّر تحميل نص المصحف؛ لم يُعرض نص بديل.</p>}
+                  {quranSurahs?.map((surah) => (
+                    <section key={surah.id} className="space-y-2">
+                      <h3 className="text-sm font-semibold text-primary">{surah.name}</h3>
+                      <p dir="rtl" lang="ar" className="font-quran text-lg leading-[2.2] text-foreground">
+                        {surah.bismillah && <span>{surah.bismillah} </span>}
+                        {surah.verses.map((verse) => verse.text).join(" ۞ ")}
+                      </p>
+                    </section>
+                  ))}
+                  <p className="text-xs text-muted-foreground">النص من بيانات المصحف المعتمدة داخل سكينة دون إعادة كتابة أو تعديل.</p>
+                </div>
+              ) : (
+                <p dir="rtl" lang="ar" className="font-quran text-lg leading-[2.2] text-foreground">{text}</p>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                 <div className="min-w-0 text-xs leading-6 text-muted-foreground">
                   <p>{item.source}</p>
