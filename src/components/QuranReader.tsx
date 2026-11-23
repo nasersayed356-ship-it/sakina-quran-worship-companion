@@ -56,6 +56,48 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     return () => cancelAnimationFrame(frame);
   }, [position]);
 
+  // Save the verse nearest the reading viewport, without changing the explicit
+  // selection/highlight or forcing scroll position updates while the user reads.
+  useEffect(() => {
+    if (!ready || !surah) return;
+    const verses = Array.from(document.querySelectorAll<HTMLElement>("[data-verse]"));
+    if (!verses.length || typeof IntersectionObserver === "undefined") return;
+    let pending: VersePosition | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const persistVisible = () => {
+      if (!pending) return;
+      const next: ReadingState = { ...readingRef.current, last: pending };
+      pending = null;
+      if (saveReading(window.localStorage, next)) {
+        readingRef.current = next;
+        setReading(next);
+        setStorageError(false);
+      } else {
+        setStorageError(true);
+      }
+    };
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => {
+          const center = window.innerHeight / 2;
+          return Math.abs(a.boundingClientRect.top - center) - Math.abs(b.boundingClientRect.top - center);
+        })[0];
+      const key = visible?.target.getAttribute("data-verse");
+      const match = key?.match(/^(\\d+):(\\d+)$/);
+      if (!match) return;
+      pending = { surah: Number(match[1]), ayah: Number(match[2]) };
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(persistVisible, 700);
+    }, { root: null, rootMargin: "-35% 0px -45% 0px", threshold: 0 });
+    verses.forEach((verse) => observer.observe(verse));
+    return () => {
+      observer.disconnect();
+      if (timer) clearTimeout(timer);
+      persistVisible();
+    };
+  }, [ready, surah?.id]);
+
   const persist = (next: ReadingState) => {
     let ok = false;
     try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
@@ -165,7 +207,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
         })}</div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
           <Button variant="outline" disabled={!position || !adjacentVerse(data, position, -1)} onClick={() => { if (position) { const p = adjacentVerse(data, position, -1); if (p) open(p); } }}><ArrowRight />الآية السابقة</Button>
-          <span className="text-xs text-muted-foreground">موضع القراءة: {ar(position?.ayah ?? 1)}</span>
+          <span className="text-xs text-muted-foreground">موضع القراءة المحفوظ: {ar(reading.last?.surah === surah.id ? reading.last.ayah : position?.ayah ?? 1)}</span>
           <Button variant="outline" disabled={!position || !adjacentVerse(data, position, 1)} onClick={() => { if (position) { const p = adjacentVerse(data, position, 1); if (p) open(p); } }}>الآية التالية<ArrowLeft /></Button>
         </div>
       </section>}
