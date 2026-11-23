@@ -41,6 +41,7 @@ describe("Khatma plan", () => {
     const st = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
     expect(saveKhatma(st, { days: 30, start: "2026-10-30", done: [0, 1] })).toBe(true);
     expect(loadKhatma(st)?.done).toEqual([0, 1]);
+    expect(saveKhatma(st, { days: 30, start: "2026-10-30", done: Array.from({ length: 366 }, (_, i) => i) })).toBe(false);
     m.set("sakina.khatma.v1", "{bad");
     expect(loadKhatma(st)).toBeNull();
   });
