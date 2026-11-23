@@ -26,7 +26,7 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
       onEnded={(e) => { if (ref.current === e.currentTarget) setPlaying(false); }}
       onTimeUpdate={(e) => { if (ref.current === e.currentTarget) setTime(e.currentTarget.currentTime); }}
       onLoadedMetadata={(e) => { if (ref.current === e.currentTarget) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }}
-      onError={(e) => { if (ref.current === e.currentTarget) setError(true); }} />
+      onError={(e) => { if (ref.current === e.currentTarget) { setError(true); setPlaying(false); } }} />
     <div className="flex items-center gap-3">
       <Button variant="outline" size="icon" title={playing ? "إيقاف مؤقت" : "تشغيل"} aria-label={playing ? "إيقاف التسجيل مؤقتًا" : "تشغيل التسجيل"} onClick={() => {
         const audio = ref.current;
