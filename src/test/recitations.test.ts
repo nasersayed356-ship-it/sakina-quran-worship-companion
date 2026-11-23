@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { RECITERS, audioUrl, nextAvailableSurah, reciterById, searchReciters } from "@/lib/recitations";
 
-describe("Verified recitation catalog", () => {
-  it("contains all ten requested reciters with actual official server paths", () => {
+describe("Recitation configuration", () => {
+  it("contains the configured reciters and constructs the configured Sudais URL", () => {
     expect(RECITERS.map((r) => r.id)).toEqual(["sudais", "shuraim", "maher", "afasy", "abdulbasit", "minshawi", "husary", "mustafa-ismail", "shatri", "fares", "tablawi", "banna", "naina", "ajmi", "saad-ghamdi", "qatami", "yasser-dosari", "hazza"]);
     const r = reciterById("sudais");
     if (!r) throw new Error("Missing reciter");
@@ -25,7 +25,7 @@ describe("Verified recitation catalog", () => {
     expect(nextAvailableSurah({ ...r, surahs: [1, 3] }, 2, 1)).toBeNull();
     expect(nextAvailableSurah({ ...r, surahs: [1, 3] }, 2, -1)).toBeNull();
   });
-  it("lists only the 91 surahs the catalog publishes for Hazza al-Balushi", () => {
+  it("preserves the 91-entry local Hazza list without asserting live source coverage", () => {
     const r = reciterById("hazza");
     if (!r) throw new Error("Missing reciter");
     expect(r.surahs.length).toBe(91);
