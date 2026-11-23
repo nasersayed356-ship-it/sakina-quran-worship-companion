@@ -50,3 +50,12 @@
 - MDN — Using the Notifications API: https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API/Using_the_Notifications_API
 - MDN — PushManager: https://developer.mozilla.org/en-US/docs/Web/API/PushManager
 - MDN — Periodic Background Synchronization (Limited availability): https://developer.mozilla.org/en-US/docs/Web/API/Web_Periodic_Background_Synchronization_API
+
+## 5. حماية البيانات المحلية من الإخلاء التلقائي — تحديث 23 نوفمبر 2026
+- تسجيلات المستخدم وبيانات المراجعة وموضع القراءة والعلامات محفوظة محليًا في IndexedDB أو localStorage، ولا تُرفع إلى الخادم.
+- التخزين المحلي في المتصفح يكون افتراضيًا من نوع best-effort؛ قد يزيله المتصفح عند ضغط مساحة التخزين أو وفق سياسة الإخلاء الخاصة به. حذف بيانات الموقع يدويًا يظل ممكنًا حتى عند منح التخزين صفة persistent.
+- أضيف إلى «رفيق الحفظ» فحص غير تفاعلي لحالة `navigator.storage.persisted()`، وطلب صريح من المستخدم عبر `navigator.storage.persist()` بزر مستقل. لا يُطلب الإذن تلقائيًا عند فتح الصفحة.
+- حالات الواجهة تميز بين الحماية المفعلة، والرفض، وعدم دعم المتصفح، وتعذر الفحص. لا تُعرض الحماية على أنها نسخة احتياطية أو ضمان ضد الحذف اليدوي.
+- لا ترسل واجهة Storage API أي تسجيلات أو بيانات إلى خادم؛ هي تطلب من المتصفح تغيير سياسة إخلاء بيانات الموقع محليًا.
+- يلزم لاحقًا إضافة تصدير/استيراد موثوق للنسخ الاحتياطية، واختبار استعادة البيانات بعد تحديث التطبيق وعلى أجهزة فعلية. تنزيل التسجيل الفردي الموجود حاليًا لا ينسخ تلقائيًا العلامات أو موضع القراءة أو قائمة المراجعة.
+- المرجع التقني: [MDN — Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria).
