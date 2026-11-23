@@ -83,3 +83,30 @@
 - الاطلاع على قيم ملفات البيئة أو تسجيل أي أسرار.
 
 **الخلاصة:** الخطوة التالية الصحيحة هي جمع origins وسلوك inline من بيئة اختبار، ثم إعداد سياسة Report-Only متوافقة. لا توجد سياسة CSP نهائية معتمدة أو جاهزة للتطبيق في هذه المرحلة.
+
+
+## 7. جرد موارد إضافي من الشيفرة — 23 نوفمبر 2026
+
+تمت مراجعة الملفات التالية مباشرة من فرع التدقيق: `src/routes/__root.tsx`, `src/lib/recitations.ts`, `src/components/RecitationPlayer.tsx`, `src/components/ArabicAudio.tsx`, `src/integrations/supabase/client.ts`, `src/integrations/supabase/previewAuthStorage.ts`, `src/server.ts`, `src/start.ts`, `vite.config.ts`, `public/manifest.webmanifest`, `src/lib/lovable-error-reporting.ts`, `src/lib/error-capture.ts`, `src/hooks/use-settings.tsx`, و`src/lib/recordings-db.ts`.
+
+### ما ثبت من هذه الملفات
+
+| CSP / browser surface | الدليل الساكن | ما يعنيه للاختبار |
+|---|---|---|
+| `style-src` | ملف الجذر يحمل stylesheet التطبيق وخط Google Fonts CSS من `fonts.googleapis.com`. | اختبر تحميل stylesheet والخطوط، وافحص inline styles التي قد يولدها إطار الواجهة قبل تحديد السياسة. |
+| `font-src` | اتصال مسبق بـ`fonts.gstatic.com` مع تحميل Google Fonts. | تحقق من origins الفعلية لملفات الخطوط في Network؛ لا تفترض أن كل الخطوط تأتي من المضيف نفسه. |
+| `media-src` | `audioUrl()` يبني ملفات MP3 من `https://cdn.mp3quran.net/audio/`; ومشغلا التلاوة والصوت يستخدمان عناصر `audio`. | اسمح بمصدر الوسائط بعد التحقق من طلبات التشغيل الفعلية والتحويلات/النطاقات النهائية. |
+| `connect-src` | عميل Supabase يستخدم عنوانًا من إعدادات البيئة، ويمرر طلباته عبر `fetch`. | يجب معرفة origin الفعلي من Network في بيئة الاختبار؛ لم تُقرأ قيم البيئة أو تُنسخ. |
+| `script-src` | غلاف SSR يستخدم TanStack `HeadContent` و`Scripts`، وإعداد Vite يمر عبر إعداد Lovable/TanStack. | يلزم فحص HTML النهائي وطلبات scripts وسلوك hydration؛ لا يمكن استنتاج nonce أو hashes من ملفات المصدر وحدها. |
+| `frame-ancestors` | تخزين جلسة المعاينة يستخدم `postMessage` مع نافذة الأب ويتحقق من origin معروف في الشيفرة. | هذه آلية اتصال للمعاينة وليست قائمة كاملة بمضيفي التضمين؛ اختبر المعاينة داخل المحرر قبل وضع قيود التأطير. |
+| التخزين المحلي | الإعدادات تستخدم `localStorage`، والتسجيلات الشخصية تستخدم IndexedDB وفق التعليق والمنطق في `recordings-db.ts`. | هذه واجهات تخزين محلية ولا تستلزم بذاتها origin إضافيًا في `connect-src`. |
+
+### حدود الجرد
+
+- `public/manifest.webmanifest` يعرّف اسم التطبيق ونطاقه وأيقوناته ووضع العرض؛ وجود manifest لا يثبت وحده تسجيل Service Worker.
+- لم يتم فحص كل مسارات التطبيق أو كل حزم الطرف الثالث أو طلبات الشبكة الحية؛ الجرد ليس allowlist نهائيًا.
+- لم يتم فحص HTML الناتج من SSR أو سجل Network/Console حي، ولا يمكن من الشيفرة وحدها معرفة كل الموارد التي تضيفها منصة الاستضافة أو محرر المعاينة.
+- لا ينبغي إدراج `lovable.dev` أو أي نطاق محرر في `connect-src` لمجرد وجود `postMessage`؛ يجب تحديد الـdirective المناسبة اعتمادًا على سلوك المتصفح الفعلي.
+- لم تُضف أي رؤوس أو سياسة إلى التطبيق أو إعدادات الاستضافة، ولم يُجر نشر.
+
+**قرار الجرد:** أصبحت لدينا مصادر مرشحة موثقة للخطوط والصوت وSupabase وSSR، لكن لا تزال بيانات Network وHTML النهائي ومكان ضبط الرؤوس شروطًا لازمة قبل كتابة CSP Report-Only قابلة للاختبار.
