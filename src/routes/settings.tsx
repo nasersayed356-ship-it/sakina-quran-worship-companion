@@ -57,7 +57,7 @@ function SettingsPage() {
     setLocating(true);
     try {
       navigator.geolocation.getCurrentPosition(
-      (pos) => {
+        (pos) => {
         update({
           location: {
             latitude: Number(pos.coords.latitude.toFixed(4)),
@@ -67,12 +67,12 @@ function SettingsPage() {
         });
         setLocating(false);
         toast.success("تم تحديث الموقع؛ يجري حفظه محليًا");
-      },
-      (err) => {
+        },
+        (err) => {
         setLocating(false);
         toast.error(err.code === err.PERMISSION_DENIED ? "تم رفض إذن الموقع" : "تعذّر تحديد الموقع");
-      },
-      { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 },
+        },
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 },
       );
     } catch {
       setLocating(false);
