@@ -87,3 +87,21 @@ export function saveReviewList(storage: Pick<Storage, "setItem">, items: ReviewI
 export function setReviewStatus(items: ReviewItem[], id: string, status: ReviewItem["status"]): ReviewItem[] {
   return items.map((item) => (item.id === id ? { ...item, status } : item));
 }
+
+export function recordingFileName(title: string, mimeType: string): string {
+  const base = title
+    .replace(/[\\u0000-\\u001f<>:"/\\\\|?*]/g, "-")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .slice(0, 80) || "sakina-recording";
+  const normalized = mimeType.toLowerCase().split(";")[0]?.trim();
+  const extension: Record<string, string> = {
+    "audio/webm": "webm",
+    "audio/mp4": "m4a",
+    "audio/ogg": "ogg",
+    "audio/wav": "wav",
+    "audio/x-wav": "wav",
+    "audio/mpeg": "mp3",
+  };
+  return `${base}.${extension[normalized ?? ""] ?? "audio"}`;
+}
