@@ -35,6 +35,12 @@ export function nightTimes(loc: Loc, date: Date, s: Pick<Settings, "calculationM
 
 export function qiblaBearing(loc: Loc) { return Qibla(new Coordinates(loc.latitude, loc.longitude)); }
 
+/** Normalize a compass heading to [0, 360); reject missing or invalid sensor values. */
+export function normalizeHeading(value: number): number | null {
+  if (!Number.isFinite(value)) return null;
+  return ((value % 360) + 360) % 360;
+}
+
 export function formatTime(d: Date) { return d.toLocaleTimeString("ar-EG-u-nu-arab", { hour: "numeric", minute: "2-digit" }); }
 export function formatCountdown(ms: number) {
   const m = Math.max(0, Math.floor(ms / 60000));
