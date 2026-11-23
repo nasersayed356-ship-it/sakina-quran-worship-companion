@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import {
   defaultRecordingTitle,
   formatDuration,
+  hasRecordingPayload,
   recordingFileName,
   loadReviewList,
   saveReviewList,
@@ -159,10 +160,16 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         const durationMs = Date.now() - startedAtRef.current;
         setElapsedMs(durationMs);
         const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
+        if (!hasRecordingPayload(blob)) {
+          setRecorder("error");
+          setTestRecorded(false);
+          toast.error("لم ينتج التسجيل ملفًا صوتيًا؛ تحقق من الميكروفون ثم أعد المحاولة");
+          return;
+        }
         setPending({ blob, durationMs, ...recordedPassage });
         setRecorder("idle");
         setTestRecorded(true);
-        setTitle((t) => t || defaultRecordingTitle(surah?.name ?? "", range.from, range.to));
+        setTitle((t) => t || defaultRecordingTitle(recordedPassage.surahName, recordedPassage.from, recordedPassage.to));
       };
       startedAtRef.current = Date.now();
       setElapsedMs(0);
