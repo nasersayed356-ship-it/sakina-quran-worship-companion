@@ -46,7 +46,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     window.addEventListener("online", sync);
     window.addEventListener("offline", sync);
     return () => { window.removeEventListener("online", sync); window.removeEventListener("offline", sync); };
-  }, [data]);
+  }, [data, focus?.surah, focus?.ayah]);
 
   useEffect(() => {
     if (!position) return;
