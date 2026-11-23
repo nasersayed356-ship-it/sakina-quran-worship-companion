@@ -55,7 +55,8 @@ function SettingsPage() {
       return;
     }
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
+    try {
+      navigator.geolocation.getCurrentPosition(
       (pos) => {
         update({
           location: {
@@ -65,14 +66,18 @@ function SettingsPage() {
           },
         });
         setLocating(false);
-        toast.success("تم حفظ الموقع على هذا الجهاز");
+        toast.success("تم تحديث الموقع؛ يجري حفظه محليًا");
       },
       (err) => {
         setLocating(false);
         toast.error(err.code === err.PERMISSION_DENIED ? "تم رفض إذن الموقع" : "تعذّر تحديد الموقع");
       },
-      { enableHighAccuracy: false, timeout: 15000 },
-    );
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 },
+      );
+    } catch {
+      setLocating(false);
+      toast.error("تعذّر بدء خدمة تحديد الموقع؛ تحقق من أذونات المتصفح والاتصال الآمن");
+    }
   };
 
   return (
