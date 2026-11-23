@@ -22,6 +22,8 @@ describe("Verified recitation catalog", () => {
     expect(nextAvailableSurah(r, 1, -1)).toBeNull();
     expect(nextAvailableSurah(r, 114, 1)).toBeNull();
     expect(nextAvailableSurah({ ...r, surahs: [1, 3] }, 1, 1)).toBe(3);
+    expect(nextAvailableSurah({ ...r, surahs: [1, 3] }, 2, 1)).toBeNull();
+    expect(nextAvailableSurah({ ...r, surahs: [1, 3] }, 2, -1)).toBeNull();
   });
   it("lists only the 91 surahs the catalog publishes for Hazza al-Balushi", () => {
     const r = reciterById("hazza");
