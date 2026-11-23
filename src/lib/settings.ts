@@ -1,4 +1,6 @@
 import { z } from "zod/v3";
+import { notifyLocalDataChanged } from "@/lib/local-events";
+import { withLocalDataWriteLock } from "@/lib/local-data-lock";
 
 /** Versioned key: bump the suffix and add a migration when the shape changes. */
 export const SETTINGS_STORAGE_KEY = "sakina.settings.v1";
@@ -52,14 +54,17 @@ export function loadSettings(storage: Pick<Storage, "getItem"> | undefined): Set
   }
 }
 
-export function saveSettings(storage: Pick<Storage, "setItem"> | undefined, settings: Settings) {
+export async function saveSettings(storage: Pick<Storage, "setItem"> | undefined, settings: Settings): Promise<boolean> {
   if (!storage) return false;
-  try {
-    storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settingsSchema.parse(settings)));
-    return true;
-  } catch {
-    return false;
-  }
+  return withLocalDataWriteLock(() => {
+    try {
+      storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settingsSchema.parse(settings)));
+      notifyLocalDataChanged();
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }
 
 /** Senior mode never shrinks text below 125%, but respects a larger chosen scale. */

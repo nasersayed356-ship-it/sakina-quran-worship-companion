@@ -1,3 +1,6 @@
+import { notifyLocalDataChanged } from "@/lib/local-events";
+import { withLocalDataWriteLock } from "@/lib/local-data-lock";
+
 export type AdhkarPeriod = "morning" | "evening";
 
 export type VerifiedDhikr = {
@@ -104,24 +107,27 @@ export function loadAdhkarProgress(
   }
 }
 
-export function saveAdhkarProgress(
+export async function saveAdhkarProgress(
   storage: Pick<Storage, "setItem">,
   date: string,
   counts: Record<string, number>,
-): boolean {
-  try {
-    const safeCounts = Object.fromEntries(
-      VERIFIED_ADHKAR.flatMap((item) =>
-        (["morning", "evening"] as const).map((period) => {
-          const key = `${period}:${item.id}`;
-          const value = counts[key];
-          return [key, typeof value === "number" && Number.isFinite(value) && Number.isInteger(value) ? Math.max(0, Math.min(item.repeat, value)) : 0];
-        }),
-      ),
-    );
-    storage.setItem(ADHKAR_PROGRESS_STORAGE_KEY, JSON.stringify({ date, counts: safeCounts }));
-    return true;
-  } catch {
-    return false;
-  }
+): Promise<boolean> {
+  return withLocalDataWriteLock(() => {
+    try {
+      const safeCounts = Object.fromEntries(
+        VERIFIED_ADHKAR.flatMap((item) =>
+          (["morning", "evening"] as const).map((period) => {
+            const key = `${period}:${item.id}`;
+            const value = counts[key];
+            return [key, typeof value === "number" && Number.isFinite(value) && Number.isInteger(value) ? Math.max(0, Math.min(item.repeat, value)) : 0];
+          }),
+        ),
+      );
+      storage.setItem(ADHKAR_PROGRESS_STORAGE_KEY, JSON.stringify({ date, counts: safeCounts }));
+      notifyLocalDataChanged();
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }

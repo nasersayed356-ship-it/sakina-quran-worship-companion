@@ -20,9 +20,9 @@ export function FavoriteVerses({ data }: { data: QuranData }) {
       return <article key={verseKey(p)} className="space-y-3 border-b border-border py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button asChild variant="outline"><Link to="/quran" search={{ surah: p.surah, ayah: p.ayah }}><BookOpen />{s.name} · الآية {p.ayah.toLocaleString("ar-EG-u-nu-arab")}</Link></Button>
-          <Button variant="ghost" size="icon" title="إزالة من المفضلة" aria-label={`إزالة ${verseKey(p)} من المفضلة`} onClick={() => {
+          <Button variant="ghost" size="icon" title="إزالة من المفضلة" aria-label={`إزالة ${verseKey(p)} من المفضلة`} onClick={async () => {
             const next = toggleBookmark(loadReading(window.localStorage), p);
-            if (saveReading(window.localStorage, next)) setReading(next);
+            if (await saveReading(window.localStorage, next)) setReading(next);
             else toast.error("تعذّر حفظ التغيير على الجهاز");
           }}><Trash2 /></Button>
         </div>

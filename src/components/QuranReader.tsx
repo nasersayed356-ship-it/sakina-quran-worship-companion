@@ -64,12 +64,12 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     if (!verses.length || typeof IntersectionObserver === "undefined") return;
     let pending: VersePosition | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const persistVisible = (updateUi = true) => {
+    const persistVisible = async (updateUi = true) => {
       if (!pending) return;
       const next: ReadingState = { ...readingRef.current, last: pending };
       pending = null;
-      let saved = false;
-      try { saved = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
+      readingRef.current = next;
+      const saved = await saveReading(window.localStorage, next);
       if (saved) {
         readingRef.current = next;
         if (updateUi) {
@@ -92,30 +92,29 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
       if (!match) return;
       pending = { surah: Number(match[1]), ayah: Number(match[2]) };
       if (timer) clearTimeout(timer);
-      timer = setTimeout(persistVisible, 700);
+      timer = setTimeout(() => { void persistVisible(); }, 700);
     }, { root: null, rootMargin: "-35% 0px -45% 0px", threshold: 0 });
     verses.forEach((verse) => observer.observe(verse));
     return () => {
       observer.disconnect();
       if (timer) clearTimeout(timer);
-      persistVisible(false);
+      void persistVisible(false);
     };
   }, [ready, position?.surah]);
 
-  const persist = (next: ReadingState) => {
-    let ok = false;
-    try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
-    setStorageError(!ok);
-    if (!ok) toast.error("تعذّر الحفظ على الجهاز؛ التغييرات متاحة لهذه الجلسة فقط");
+  const persist = async (next: ReadingState): Promise<boolean> => {
     readingRef.current = next;
     setReading(next);
+    const ok = await saveReading(window.localStorage, next);
+    setStorageError(!ok);
+    if (!ok) toast.error("تعذّر الحفظ على الجهاز؛ التغييرات متاحة لهذه الجلسة فقط");
     return ok;
   };
   const open = (p: VersePosition) => {
     if (!validPosition(data, p)) return;
     if (p.surah !== position?.surah) { setSelected([]); setFrom("1"); setTo("1"); }
     setPosition(p); setJump(String(p.ayah));
-    persist({ ...readingRef.current, last: p });
+    void persist({ ...readingRef.current, last: p });
   };
   const surah = position ? data.surahs[position.surah - 1] : undefined;
   const copy = async (ids: number[]) => {
@@ -131,9 +130,9 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     try { await navigator.share({ title: surah.name, text: formatVerses(surah, selected) }); }
     catch (e) { if (!(e instanceof Error && e.name === "AbortError")) toast.error("تعذّرت المشاركة"); }
   };
-  const mark = (p: VersePosition) => {
+  const mark = async (p: VersePosition) => {
     const removing = readingRef.current.bookmarks.some((b) => verseKey(b) === verseKey(p));
-    if (persist(toggleBookmark(readingRef.current, p))) toast.success(removing ? "أُزيلت العلامة" : "حُفظت العلامة على الجهاز");
+    if (await persist(toggleBookmark(readingRef.current, p))) toast.success(removing ? "أُزيلت العلامة" : "حُفظت العلامة على الجهاز");
   };
   const chooseRange = () => {
     const a = Number(from), b = Number(to);

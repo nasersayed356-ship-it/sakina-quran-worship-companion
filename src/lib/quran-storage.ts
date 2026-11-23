@@ -1,4 +1,5 @@
 import { notifyLocalDataChanged } from "@/lib/local-events";
+import { withLocalDataWriteLock } from "@/lib/local-data-lock";
 import { z } from "zod/v3";
 
 export const READING_STORAGE_KEY = "sakina.quran.reading.v1";
@@ -25,14 +26,16 @@ export function loadReading(storage: Pick<Storage, "getItem">): ReadingState {
   }
 }
 
-export function saveReading(storage: Pick<Storage, "setItem">, state: ReadingState): boolean {
-  try {
-    storage.setItem(READING_STORAGE_KEY, JSON.stringify(readingSchema.parse(state)));
-    notifyLocalDataChanged();
-    return true;
-  } catch {
-    return false;
-  }
+export async function saveReading(storage: Pick<Storage, "setItem">, state: ReadingState): Promise<boolean> {
+  return withLocalDataWriteLock(() => {
+    try {
+      storage.setItem(READING_STORAGE_KEY, JSON.stringify(readingSchema.parse(state)));
+      notifyLocalDataChanged();
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }
 
 export function verseKey(position: VersePosition) {

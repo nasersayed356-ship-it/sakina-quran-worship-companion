@@ -28,13 +28,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    try {
-      if (!saveSettings(window.localStorage, settings)) {
-        toast.error("تعذّر حفظ الإعدادات على هذا الجهاز؛ ستظل التغييرات مؤقتة");
-      }
-    } catch {
-      toast.error("تعذّر حفظ الإعدادات على هذا الجهاز؛ ستظل التغييرات مؤقتة");
-    }
+    let active = true;
+    void saveSettings(window.localStorage, settings).then((saved) => {
+      if (active && !saved) toast.error("تعذّر حفظ الإعدادات على هذا الجهاز؛ ستظل التغييرات مؤقتة");
+    }).catch(() => {
+      if (active) toast.error("تعذّر حفظ الإعدادات على هذا الجهاز؛ ستظل التغييرات مؤقتة");
+    });
     const root = document.documentElement;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () =>
@@ -44,7 +43,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.classList.toggle("senior", settings.seniorMode);
     root.style.setProperty("--quran-scale", String(settings.quranFontScale));
     mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
+    return () => { active = false; mq.removeEventListener("change", apply); };
   }, [settings, ready]);
 
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);

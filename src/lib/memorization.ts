@@ -1,4 +1,5 @@
 import { notifyLocalDataChanged } from "@/lib/local-events";
+import { withLocalDataWriteLock } from "@/lib/local-data-lock";
 import { z } from "zod/v3";
 import type { QuranData } from "./quran";
 
@@ -74,14 +75,16 @@ export function loadReviewList(storage: Pick<Storage, "getItem">): ReviewItem[] 
   }
 }
 
-export function saveReviewList(storage: Pick<Storage, "setItem">, items: ReviewItem[]): boolean {
-  try {
-    storage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviewListSchema.parse(items)));
-    notifyLocalDataChanged();
-    return true;
-  } catch {
-    return false;
-  }
+export async function saveReviewList(storage: Pick<Storage, "setItem">, items: ReviewItem[]): Promise<boolean> {
+  return withLocalDataWriteLock(() => {
+    try {
+      storage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviewListSchema.parse(items)));
+      notifyLocalDataChanged();
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }
 
 export function setReviewStatus(items: ReviewItem[], id: string, status: ReviewItem["status"]): ReviewItem[] {
