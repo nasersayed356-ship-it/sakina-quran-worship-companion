@@ -61,7 +61,7 @@ export const reviewItemSchema = z.object({
 });
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 
-const reviewListSchema = z.array(reviewItemSchema).max(2000);
+export const reviewListSchema = z.array(reviewItemSchema).max(2000);
 
 export function loadReviewList(storage: Pick<Storage, "getItem">): ReviewItem[] {
   try {
