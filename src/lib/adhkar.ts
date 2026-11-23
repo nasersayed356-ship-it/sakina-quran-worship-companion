@@ -93,7 +93,7 @@ export function saveAdhkarProgress(
         (["morning", "evening"] as const).map((period) => {
           const key = `${period}:${item.id}`;
           const value = counts[key];
-          return [key, Number.isInteger(value) ? Math.max(0, Math.min(item.repeat, value)) : 0];
+          return [key, typeof value === "number" && Number.isFinite(value) && Number.isInteger(value) ? Math.max(0, Math.min(item.repeat, value)) : 0];
         }),
       ),
     );
