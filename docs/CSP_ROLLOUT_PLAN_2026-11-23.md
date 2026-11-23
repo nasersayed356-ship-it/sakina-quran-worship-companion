@@ -110,3 +110,50 @@
 - لم تُضف أي رؤوس أو سياسة إلى التطبيق أو إعدادات الاستضافة، ولم يُجر نشر.
 
 **قرار الجرد:** أصبحت لدينا مصادر مرشحة موثقة للخطوط والصوت وSupabase وSSR، لكن لا تزال بيانات Network وHTML النهائي ومكان ضبط الرؤوس شروطًا لازمة قبل كتابة CSP Report-Only قابلة للاختبار.
+
+
+## 8. فحص قدرات المتصفح التي تؤثر في CSP والسياسات — متابعة 23 نوفمبر 2026
+
+تمت مراجعة `src/components/MemorizationStudio.tsx`, `src/components/Worship.tsx`, `src/lib/recordings-db.ts`, `src/lib/recitations.ts`, `src/routes/qibla.tsx`, `src/routes/prayer-times.tsx`, وملفات SSR ذات الصلة.
+
+### نتائج مؤكدة من الشيفرة
+
+1. **الميكروفون والتسجيل الصوتي**
+   - يستخدم استوديو الحفظ `navigator.mediaDevices.getUserMedia({ audio: true })` و`MediaRecorder`.
+   - التسجيلات تحفظ محليًا في IndexedDB، وتُنشأ روابط تشغيل محلية عبر `URL.createObjectURL(blob)`.
+   - لذلك يجب اختبار إذن الميكروفون في سياق HTTPS/المعاينة، ومراجعة سياسة `Permissions-Policy` إن أضيفت. لا تضف `microphone=()`؛ فهذا سيعطل التسجيل. عند الحاجة إلى تصريح صريح، قيّمه بما يوافق نطاق تشغيل التطبيق واحتياج iframe للمعاينة.
+   - يجب اختبار تشغيل التسجيلات المحلية تحت CSP مع `blob:` ضمن `media-src` إذا أظهر المتصفح أن ذلك مطلوب. لا تضف `blob:` إلى `script-src` لمجرد وجود تسجيلات صوتية.
+
+2. **اتجاه القبلة ومستشعر الحركة**
+   - `QiblaView` يستمع إلى `deviceorientationabsolute` أو `deviceorientation`، ويطلب `DeviceOrientationEvent.requestPermission()` عندما يوفره المتصفح.
+   - لم يظهر في الملف استخدام `navigator.geolocation` أو طلب موقع GPS؛ الصفحة تعتمد على إحداثيات محفوظة يدويًا في إعدادات التطبيق، وفق النص والمنطق المفحوص.
+   - اختبر إذن مستشعر الحركة على أجهزة فعلية، ولا تفترض أن `Permissions-Policy` موحد أو أن كل المتصفحات تعرض طلب الإذن بالطريقة نفسها.
+
+3. **مصادر الوسائط**
+   - توجد وسائط خارجية من `https://cdn.mp3quran.net`، ووسائط محلية من `blob:`.
+   - المرشح للاختبار في `media-src` هو مصدر CDN الفعلي الذي يظهر في Network مع `blob:` للتسجيلات المحلية عند الحاجة. يجب رصد أي redirects قبل اعتماد allowlist.
+
+4. **Service Worker**
+   - لم يظهر في شجرة الملفات الحالية ملف Service Worker أو ملف تسجيل واضح له، كما أن `public/manifest.webmanifest` وحده لا يسجل Service Worker.
+   - لا نضيف `worker-src` أو نفترض وجود PWA offline caching قبل إثبات ذلك من Network/Application في المتصفح؛ يجب التحقق من `navigator.serviceWorker.controller` وقائمة Service Workers في DevTools.
+
+5. **إطارات المعاينة**
+   - تخزين جلسة المعاينة يرسل رسائل إلى نافذة الأب باستخدام target origins مقيدة، ويتحقق من `event.source` و`event.origin` عند استقبال الرد.
+   - هذه الاتصالات عبر `postMessage` لا تعني تلقائيًا إضافة نطاق المحرر إلى `connect-src`. توجيه التضمين يعالج منفصلًا في `frame-ancestors`، ويجب اختباره على معاينة Lovable نفسها.
+
+6. **SSR والـinline styles**
+   - الجذر يستخدم TanStack `HeadContent` و`Scripts`، ويجب فحص HTML النهائي قبل تحديد `script-src` أو اعتماد nonce/hash.
+   - يظهر في واجهة القبلة style attribute ديناميكي لتدوير مؤشر الاتجاه، وتوجد خصائص CSS inline أخرى محتملة في المكونات. لذلك يجب اختبار أثر `style-src-attr` على واجهات التطبيق قبل اختيار سياسة تمنع inline styles؛ لا نضيف `unsafe-inline` تلقائيًا ولا ندعي أن السياسة الصارمة ستعمل دون تعديل/اختبار.
+   - يلزم فحص DOM/HTML المولد لكل الصفحات الأساسية وليس صفحة واحدة فقط.
+
+### تحديث مصفوفة الاختبار
+
+أضف إلى مرحلة الاختبار:
+- تسجيل مقطع قصير بالميكروفون ثم حفظه وتشغيله وحذفه.
+- تشغيل تلاوة خارجية ثم تشغيل تسجيل محلي من IndexedDB.
+- اختبار إذن مستشعر الاتجاه وقراءة البوصلة على هاتف فعلي.
+- فحص Application > Service Workers، وعدم افتراض وجود عامل خدمة إن لم يظهر.
+- تجربة الموقع داخل معاينة Lovable iframe، ثم خارجه.
+- فحص Console وNetwork لأي انتهاكات متعلقة بـ`script-src`, `style-src-attr`, `media-src`, `connect-src`, `frame-ancestors` أو `Permissions-Policy`.
+
+**قيد الإثبات:** هذه نتائج مراجعة ساكنة للملفات المذكورة، وليست اختبارًا حيًا للميكروفون أو المستشعر أو التسجيل أو Network. لم تُضف سياسة أو رؤوس أو صلاحيات جديدة، ولم تُغيّر أي إعدادات نشر.
