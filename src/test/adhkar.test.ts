@@ -6,14 +6,26 @@ describe("verified adhkar catalogue", () => {
     expect(VERIFIED_ADHKAR.length).toBeGreaterThanOrEqual(4);
     for (const item of VERIFIED_ADHKAR) {
       expect(item.id).toBeTruthy();
-      expect(item.morningText.trim().length).toBeGreaterThan(0);
-      expect(item.eveningText.trim().length).toBeGreaterThan(0);
+      if (item.quranSurahs) {
+        expect(item.quranSurahs.length).toBeGreaterThan(0);
+        expect(item.quranSurahs.every((id) => Number.isInteger(id) && id >= 1 && id <= 114)).toBe(true);
+      } else {
+        expect(item.morningText?.trim().length).toBeGreaterThan(0);
+        expect(item.eveningText?.trim().length).toBeGreaterThan(0);
+      }
       expect(Number.isInteger(item.repeat)).toBe(true);
       expect(item.repeat).toBeGreaterThan(0);
       expect(item.source).toBeTruthy();
       expect(item.grading).toBeTruthy();
       expect(item.referenceUrl.startsWith("https://")).toBe(true);
     }
+  });
+
+  it("uses the existing Quran dataset surah references for the three Quls and the reported three repetitions", () => {
+    const item = VERIFIED_ADHKAR.find((entry) => entry.id === "al-ikhlas-al-falaq-an-nas");
+    expect(item?.quranSurahs).toEqual([112, 113, 114]);
+    expect(item?.repeat).toBe(3);
+    expect(item?.source).toContain("3575");
   });
 
   it("includes the authentic morning/evening wording from Sahih Muslim 2723 without inventing a repetition count", () => {
