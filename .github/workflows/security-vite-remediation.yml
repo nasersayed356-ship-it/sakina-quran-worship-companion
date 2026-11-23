@@ -1,17 +1,18 @@
-name: Security remediation — Vite
+name: Security verification — Vite
 
 on:
   workflow_dispatch:
 
+# This workflow is verification-only. It must never write to the repository.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: sakina-security-audit-vite
   cancel-in-progress: false
 
 jobs:
-  patch-and-verify:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -19,23 +20,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: sakina-security-audit
-          fetch-depth: 0
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
 
-      - name: Align Rolldown with Vite's patched dependency line
-        run: |
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const file = 'package.json';
-          const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
-          pkg.overrides = { ...(pkg.overrides ?? {}), rolldown: '1.2.18' };
-          fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
-          NODE
-
-      - name: Upgrade Vite to the latest verified patched release
-        run: bun add --dev vite@8.3.8
+      - name: Install exact locked dependencies
+        run: bun install --frozen-lockfile
 
       - name: Verify resolved Vite and Rolldown
         run: |
@@ -57,14 +47,5 @@ jobs:
       - name: Build production bundle
         run: bun run build
 
-      - name: Commit verified dependency remediation to audit branch
-        run: |
-          if ! git diff --quiet -- package.json bun.lock; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package.json bun.lock
-            git commit -m "security: upgrade Vite and patched Rolldown"
-            git push origin HEAD:sakina-security-audit
-          else
-            echo "Dependency files already match the verified remediation."
-          fi
+      - name: Confirm verification did not modify dependency files
+        run: git diff --exit-code -- package.json bun.lock
