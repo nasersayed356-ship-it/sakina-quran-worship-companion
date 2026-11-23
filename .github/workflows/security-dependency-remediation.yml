@@ -59,6 +59,9 @@ jobs:
       - name: Resolve patched transitive dependencies
         run: bun install
 
+      - name: Run ESLint correctness rules
+        run: bun run lint -- --rule='prettier/prettier: off'
+
       - name: Run automated tests
         run: bun run test
 
