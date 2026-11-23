@@ -71,11 +71,11 @@ function failFirstRecordingWrite(factory: IDBFactory): IDBFactory {
                             return new Proxy(store, {
                               get(objectStore, storeProperty) {
                                 const value = Reflect.get(objectStore, storeProperty, objectStore);
-                                if (storeProperty === "clear" && typeof value === "function") {
+                                if (storeName === "audio" && storeProperty === "put" && typeof value === "function") {
                                   return (...args: unknown[]) => {
-                                    Reflect.apply(value, objectStore, args);
+                                    const request = Reflect.apply(value, objectStore, args);
                                     transaction.abort();
-                                    throw new Error("simulated IndexedDB transaction abort");
+                                    return request;
                                   };
                                 }
                                 return typeof value === "function" ? value.bind(objectStore) : value;
@@ -281,7 +281,7 @@ describe("crash-recoverable local restore journal", () => {
     await saveRecording(replacement, new Blob(["replacement-audio"], { type: "audio/webm" }), factory);
 
     await expect(recoverPendingLocalRestore(storage, failFirstRecordingWrite(factory)))
-      .rejects.toThrow("simulated IndexedDB transaction abort");
+      .rejects.toThrow("معاملة التخزين المحلي");
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
 
     await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
