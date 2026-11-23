@@ -158,6 +158,7 @@ export async function createLocalBackup(
 
   let totalAudioBytes = 0;
   const recordings: LocalBackup["recordings"] = [];
+  const exportedAudioBytes = new Map<string, Uint8Array>();
   for (const meta of metadata) {
     const value = audioById.get(meta.id) as { size?: unknown; type?: unknown; arrayBuffer?: () => Promise<ArrayBuffer> } | undefined;
     if (!value || typeof value.arrayBuffer !== "function" || typeof value.size !== "number" || value.size <= 0 || !Number.isFinite(value.size) || typeof value.type !== "string") {
@@ -172,7 +173,37 @@ export async function createLocalBackup(
     }
     const bytes = new Uint8Array(await value.arrayBuffer());
     if (bytes.byteLength !== value.size) throw new Error(`تعذّرت قراءة كامل الملف الصوتي للتسجيل «${meta.title}».`);
+    exportedAudioBytes.set(meta.id, bytes);
     recordings.push({ meta, audio: { type: value.type, size: value.size, base64: bytesToBase64(bytes) } });
+  }
+
+  // Reject a mixed-time backup if any allowlisted data or recording changed
+  // while the export was reading and encoding the local stores.
+  const finalLocalData = validateLocalData(storage);
+  if (JSON.stringify(finalLocalData) !== JSON.stringify(localData)) {
+    throw new Error("تغيّرت بيانات سكينة أثناء إنشاء النسخة؛ أعد المحاولة بعد توقف التعديلات.");
+  }
+  const finalRows = await readRecordingRows(factory);
+  const finalMetadata = finalRows.meta.map((item) => recordingMetaSchema.parse(item));
+  const finalMetadataById = new Map(finalMetadata.map((item) => [item.id, item]));
+  const finalAudioById = new Map(finalRows.audioKeys.map((key, index) => [String(key), finalRows.audio[index]]));
+  if (finalMetadataById.size !== metadataById.size ||
+      metadata.some((item) => JSON.stringify(finalMetadataById.get(item.id)) !== JSON.stringify(item)) ||
+      finalAudioById.size !== audioById.size ||
+      [...audioById.keys()].some((id) => !finalAudioById.has(id))) {
+    throw new Error("تغيّرت مكتبة التسجيلات أثناء إنشاء النسخة؛ أعد المحاولة بعد توقف التعديلات.");
+  }
+  for (const [id, originalBytes] of exportedAudioBytes) {
+    const finalAudio = finalAudioById.get(id);
+    if (!(finalAudio instanceof Blob) || finalAudio.size !== originalBytes.byteLength ||
+        finalAudio.type !== recordings.find((item) => item.meta.id === id)?.audio.type) {
+      throw new Error("تغيّر أحد الملفات الصوتية أثناء إنشاء النسخة؛ أعد المحاولة.");
+    }
+    const finalBytes = new Uint8Array(await finalAudio.arrayBuffer());
+    if (finalBytes.length !== originalBytes.length ||
+        finalBytes.some((byte, index) => byte !== originalBytes[index])) {
+      throw new Error("تغيّر أحد الملفات الصوتية أثناء إنشاء النسخة؛ أعد المحاولة.");
+    }
   }
 
   const backup: LocalBackup = {
