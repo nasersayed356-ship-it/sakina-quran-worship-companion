@@ -40,7 +40,8 @@ const ChartContainer = React.forwardRef<
   }
 >(({ id, className, children, config, ...props }, ref) => {
   const uniqueId = React.useId();
-  const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
+  const rawChartId = id || uniqueId;
+  const chartId = `chart-${rawChartId.replace(/[^a-zA-Z0-9_-]/g, "") || "instance"}`;
 
   return (
     <ChartContext.Provider value={{ config }}>
@@ -61,17 +62,23 @@ const ChartContainer = React.forwardRef<
 });
 ChartContainer.displayName = "Chart";
 
+const isSafeChartKey = (key: string) => /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key);
+
+const isSafeCssColor = (value: string) =>
+  /^(#[\da-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklab|oklch)\([\d\s.,%+\-/]+\)|[a-zA-Z]{1,20})$/.test(value.trim());
+
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
-  const colorConfig = Object.entries(config).filter(([, config]) => config.theme || config.color);
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "");
+  const colorConfig = Object.entries(config).filter(([key, item]) =>
+    isSafeChartKey(key) && (item.theme || item.color),
+  );
 
   if (!colorConfig.length) {
     return null;
   }
 
   return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
+    <style>{Object.entries(THEMES)
           .map(
             ([theme, prefix]) => `
 ${prefix} [data-chart=${id}] {
