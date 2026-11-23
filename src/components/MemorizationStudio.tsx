@@ -45,7 +45,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   // Recorder
   const [recorder, setRecorder] = useState<RecorderStatus>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [pending, setPending] = useState<{ blob: Blob; durationMs: number } | null>(null);
+  const [pending, setPending] = useState<{ blob: Blob; durationMs: number; surah: number; surahName: string; from: number; to: number } | null>(null);
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
@@ -126,9 +126,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   }, [recorder]);
 
   const startRecording = async () => {
+    if (pending) {
+      toast.error("احفظ التسجيل السابق أو تجاهله قبل بدء تسجيل جديد");
+      return;
+    }
+    if (!rangeOk || !surah) return;
+    // The selected passage is captured now so later UI changes cannot mislabel this audio.
+    const recordedPassage = { surah: surah.id, surahName: surah.name, from: range.from, to: range.to };
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setRecorder("requesting");
-    setPending(null);
     let stream: MediaStream | null = null;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -151,7 +157,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         const durationMs = Date.now() - startedAtRef.current;
         setElapsedMs(durationMs);
         const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
-        setPending({ blob, durationMs });
+        setPending({ blob, durationMs, ...recordedPassage });
         setRecorder("idle");
         setTestRecorded(true);
         setTitle((t) => t || defaultRecordingTitle(surah?.name ?? "", range.from, range.to));
@@ -187,14 +193,19 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const savePending = async () => {
-    if (!pending || !rangeOk || !surah) return;
+    if (!pending) return;
+    const recordedSurah = data.surahs[pending.surah - 1];
+    if (!recordedSurah || pending.from < 1 || pending.to < pending.from || pending.to > recordedSurah.count) {
+      toast.error("بيانات المقطع المسجّل غير صالحة؛ لم يُحفظ التسجيل");
+      return;
+    }
     const meta: RecordingMeta = {
       id: crypto.randomUUID(),
-      title: title.trim() || defaultRecordingTitle(surah.name, range.from, range.to),
-      surah: surah.id,
-      surahName: surah.name,
-      from: range.from,
-      to: range.to,
+      title: title.trim() || defaultRecordingTitle(pending.surahName, pending.from, pending.to),
+      surah: pending.surah,
+      surahName: pending.surahName,
+      from: pending.from,
+      to: pending.to,
       createdAt: new Date().toISOString(),
       durationMs: pending.durationMs,
       mimeType: pending.blob.type,
@@ -263,21 +274,23 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     }
   };
 
-  const persistReview = (items: ReviewItem[]) => {
+  const persistReview = (items: ReviewItem[]): boolean => {
     try {
       if (!saveReviewList(window.localStorage, items)) {
         toast.error("تعذّر حفظ قائمة المراجعة على الجهاز");
-        return;
+        return false;
       }
       setReview(items);
+      return true;
     } catch {
       toast.error("تعذّر حفظ قائمة المراجعة على الجهاز");
+      return false;
     }
   };
 
   const addToReview = () => {
     if (!rangeOk || !surah) return;
-    persistReview([
+    const saved = persistReview([
       {
         id: crypto.randomUUID(),
         surah: surah.id,
@@ -290,8 +303,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       },
       ...review,
     ]);
-    setNote("");
-    toast.success("أُضيف المقطع إلى قائمة المراجعة");
+    if (saved) {
+      setNote("");
+      toast.success("أُضيف المقطع إلى قائمة المراجعة");
+    }
   };
 
   const startTest = () => {
@@ -303,7 +318,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     setTestRecorded(false);
     setRevealed(false);
     setShowText(false);
-    setPending(null);
   };
 
   const endTest = () => {
@@ -440,7 +454,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             <div className="flex flex-wrap items-end gap-2">
               <label className="min-w-52 flex-1 space-y-1 text-xs">
                 اسم التسجيل
-                <Input aria-label="اسم التسجيل" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={surah ? arabicDigits(defaultRecordingTitle(surah.name, range.from, range.to)) : ""} />
+                <Input aria-label="اسم التسجيل" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={arabicDigits(defaultRecordingTitle(pending.surahName, pending.from, pending.to))} />
               </label>
               <Button onClick={savePending} disabled={!storageOk}>حفظ على الجهاز</Button>
               <Button variant="ghost" onClick={() => { setPending(null); setTitle(""); }}>تجاهل</Button>
