@@ -81,9 +81,9 @@
 
 ## ما لم يتم التحقق منه
 
-- آخر رأس مؤكد لفرع `sakina-security-audit`: `4f97e41ff012947da6a71c8f22d7f26abf5ff540`، ورسالة الالتزام `fix(audio): correct previous and next icons`؛ هذا الالتزام غيّر أيقونتي السابق والتالي فقط.
-- المقارنة مع `main` عند `d4f1d3c86a5ff6dc855f20c39c6d5ef751e09bf8`: الفرع متقدم بـ١٥٢ التزامًا ومتأخر بصفر؛ لم يتغير `main`.
-- GitHub Actions على الرأس الحالي اكتمل بنجاح في ٢٣ نوفمبر ٢٠٢٦: [Audit lint #45189455487](https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45189455487) و[Security verification #45189455524](https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45189455524). نجحت خطوات ESLint، وتثبيت التبعيات المقفلة، وفحص جميع التبعيات والإنتاجية، والتحقق من Vite/Rolldown، والاختبارات الآلية، وبناء الإنتاج، والتحقق من عدم تغيير ملفات التبعيات.
+- آخر التزام تطبيقي مسجل: `4f97e41ff012947da6a71c8f22d7f26abf5ff540` (`fix(audio): correct previous and next icons`)؛ غيّر أيقونتي السابق والتالي فقط. الالتزامان اللاحقان `d4e26aec` و`01130ebf` توثيقيان فقط ولا يغيران كود التطبيق.
+- المقارنة مع `main` عند `d4f1d3c86a5ff6dc855f20c39c6d5ef751e09bf8` أظهرت أن الفرع متقدم ومتأخر بصفر، وأن `main` لم يتغير.
+- اكتملت بنجاح فحوص CI على الالتزام التوثيقي `01130ebfba5e0eb7f12f728f7642c793a0a7472b` في ٢٣ نوفمبر ٢٠٢٦: [Audit lint #45191100498](https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45191100498) و[Security verification #45191100593](https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45191100593). نجحت خطوات ESLint، وتثبيت التبعيات المقفلة، وفحص جميع التبعيات والإنتاجية، والتحقق من Vite/Rolldown، والاختبارات الآلية، وبناء الإنتاج، والتحقق من عدم تغيير ملفات التبعيات.
 - هذا نجاح CI على الفرع، وليس اختبارًا على هاتف فعلي. لا تزال اختبارات البوصلة الميدانية، وإمكانية الوصول بقارئات الشاشة، واختبارات العرض على الأجهزة الحقيقية مطلوبة.
 - لم تُجر اختبارات بوصلة فعلية على الهاتف.
 - لم تُجر اختبارات بصرية فعلية على عروض 320/360px أو قارئات الشاشة.
