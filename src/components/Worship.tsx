@@ -80,7 +80,12 @@ export function QiyamView() {
 type Orient = DeviceOrientationEvent & { webkitCompassHeading?: number };
 export function QiblaView() {
   const [heading, setHeading] = useState<number | null>(null);
-  const [state, setState] = useState<"idle" | "on" | "denied" | "unsupported">("idle");
+  const [state, setState] = useState<"idle" | "on" | "denied" | "unsupported" | "no-signal">("idle");
+  useEffect(() => {
+    if (state !== "on" || heading !== null) return;
+    const timeout = window.setTimeout(() => setState("no-signal"), 8000);
+    return () => window.clearTimeout(timeout);
+  }, [state, heading]);
   useEffect(() => {
     if (state !== "on") return;
     const h = (e: Orient) => {
@@ -95,6 +100,7 @@ export function QiblaView() {
     return () => window.removeEventListener(ev, h as EventListener);
   }, [state]);
   const start = async () => {
+    setHeading(null);
     if (typeof DeviceOrientationEvent === "undefined") return setState("unsupported");
     const req = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
     if (req) { try { if ((await req()) !== "granted") return setState("denied"); } catch { return setState("denied"); } }
@@ -115,8 +121,10 @@ export function QiblaView() {
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{heading == null ? "السهم يشير إلى القبلة بالنسبة لأعلى الدائرة كشمال." : `اتجاه الجهاز ${Math.round(heading).toLocaleString("ar-EG-u-nu-arab")}° — وجّه الهاتف حتى يشير السهم إلى الأعلى.`}</p>
       </div>
-      {state !== "on" && <Button onClick={start}><Compass />تفعيل البوصلة (على الهاتف)</Button>}
-      {state === "on" && heading == null && <p role="status" className="text-sm">بانتظار قراءة البوصلة… إن لم تظهر فجهازك أو متصفحك لا يوفّرها.</p>}
+      {state !== "on" && <Button onClick={start}><Compass />{state === "idle" ? "تفعيل البوصلة (على الهاتف)" : "إعادة محاولة البوصلة"}</Button>}
+      {state === "on" && heading == null && <p role="status" className="text-sm">بانتظار قراءة البوصلة…</p>}
+      {state === "on" && heading !== null && <Button variant="outline" onClick={() => { setHeading(null); setState("idle"); }}>إيقاف البوصلة</Button>}
+      {state === "no-signal" && <p role="alert" className="text-sm text-destructive">لم تصل قراءة من مستشعر الاتجاه خلال ٨ ثوانٍ. تحقق من دعم الجهاز وإذن المستشعر، ثم أعد المحاولة.</p>}
       {state === "denied" && <p role="alert" className="text-sm text-destructive">رُفض إذن مستشعر الحركة. اسمح به من إعدادات المتصفح ثم أعد المحاولة.</p>}
       {state === "unsupported" && <p role="alert" className="text-sm text-destructive">هذا المتصفح لا يدعم البوصلة؛ استخدم الدرجة الظاهرة مع بوصلة أخرى.</p>}
       <p className="text-xs leading-6 text-muted-foreground">الدرجة محسوبة رياضيًا من موقعك. دقة البوصلة تتأثر بالمعادن والمغناطيس؛ عايرها بتحريك الهاتف على شكل ٨.</p>
