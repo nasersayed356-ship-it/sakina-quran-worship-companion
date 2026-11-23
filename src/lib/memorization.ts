@@ -1,3 +1,4 @@
+import { notifyLocalDataChanged } from "@/lib/local-events";
 import { z } from "zod/v3";
 import type { QuranData } from "./quran";
 
@@ -76,6 +77,7 @@ export function loadReviewList(storage: Pick<Storage, "getItem">): ReviewItem[] 
 export function saveReviewList(storage: Pick<Storage, "setItem">, items: ReviewItem[]): boolean {
   try {
     storage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviewListSchema.parse(items)));
+    notifyLocalDataChanged();
     return true;
   } catch {
     return false;
