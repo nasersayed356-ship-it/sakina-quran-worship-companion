@@ -16,6 +16,15 @@ describe("verified adhkar catalogue", () => {
     }
   });
 
+  it("includes the authentic morning/evening wording from Sahih Muslim 2723 without inventing a repetition count", () => {
+    const item = VERIFIED_ADHKAR.find((entry) => entry.id === "allahumma-asbahna-wa-amsayna");
+    expect(item?.source).toContain("2723");
+    expect(item?.morningText).toContain("أَصْبَحْنَا");
+    expect(item?.eveningText).toContain("أَمْسَيْنَا");
+    expect(item?.repeatNote).toContain("لم يرد");
+    expect(item?.referenceUrl).toBe("https://sunnah.com/muslim:2723");
+  });
+
   it("uses separate morning and evening wording when the narration specifies it", () => {
     const item = VERIFIED_ADHKAR.find((entry) => entry.id === "allahumma-bika");
     expect(item?.morningText).toContain("أَصْبَحْنَا");
