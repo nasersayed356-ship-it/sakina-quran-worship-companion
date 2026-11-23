@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Settings as SettingsIcon } from "lucide-react";
+import { Download, Settings as SettingsIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageHeader";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useSettings } from "@/hooks/use-settings";
 import { arabicDigits } from "@/lib/numerals";
 import type { Settings } from "@/lib/settings";
+import { downloadLocalBackup } from "@/lib/backup";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -47,6 +48,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function SettingsPage() {
   const { settings, update, reset } = useSettings();
   const [locating, setLocating] = useState(false);
+  const [exportingBackup, setExportingBackup] = useState(false);
   const navigate = useNavigate();
 
   const locate = () => {
@@ -222,6 +224,33 @@ function SettingsPage() {
             </SelectContent>
           </Select>
         </div>
+      </Card>
+
+      <Card title="النسخ الاحتياطي لبياناتك">
+        <p className="text-sm text-muted-foreground">
+          أنشئ ملفًا على جهازك يحفظ موضع القراءة والعلامات المرجعية والإعدادات والختمة والتسبيح ومتابعة الأذكار وقائمة المراجعة والتسجيلات الصوتية الشخصية.
+        </p>
+        <p className="text-xs text-muted-foreground">
+          تتم العملية محليًا على هذا الجهاز دون رفع بياناتك إلى أي خادم. احفظ الملف في مكان آمن؛ فالنسخة الواحدة تدعم تسجيلات صوتية بإجمالي يصل إلى ٣٢ ميجابايت. هذه النسخة مخصصة للتصدير حاليًا، والاستعادة الآمنة ستُضاف بعد اختبارها.
+        </p>
+        <Button
+          className="w-full sm:w-auto"
+          disabled={exportingBackup}
+          onClick={async () => {
+            setExportingBackup(true);
+            try {
+              await downloadLocalBackup();
+              toast.success("تم تجهيز ملف النسخة الاحتياطية وتنزيله");
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : "تعذّر إنشاء النسخة الاحتياطية");
+            } finally {
+              setExportingBackup(false);
+            }
+          }}
+        >
+          <Download className="me-2 h-4 w-4" />
+          {exportingBackup ? "جارٍ إنشاء النسخة…" : "تنزيل نسخة احتياطية"}
+        </Button>
       </Card>
 
       <Button
