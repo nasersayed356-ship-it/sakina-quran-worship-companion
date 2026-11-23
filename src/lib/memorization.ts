@@ -105,3 +105,8 @@ export function recordingFileName(title: string, mimeType: string): string {
   };
   return `${base}.${extension[normalized ?? ""] ?? "audio"}`;
 }
+
+/** A recorder may stop without yielding any audio bytes (permission/device interruptions). */
+export function hasRecordingPayload(blob: Pick<Blob, "size">): boolean {
+  return Number.isFinite(blob.size) && blob.size > 0;
+}
