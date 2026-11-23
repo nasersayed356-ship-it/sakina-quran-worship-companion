@@ -1,7 +1,8 @@
 # Local Restore vs. Normal Writes — Coordination Review
 Date: 2026-11-23
 Branch: sakina-security-audit
-Reviewed HEAD: a446d6c9b6b929ea483181de7d1b924edd66a06f
+Initial review HEAD: a446d6c9b6b929ea483181de7d1b924edd66a06f
+Follow-up implementation: shared exclusive lock for recording writes and restore journal
 
 ## Decision
 
@@ -25,31 +26,31 @@ The current preview-only import remains the correct product behavior until a com
 
 - `withRestoreLock` in `src/lib/restore-journal.ts` requests an exclusive lock named `sakina-local-restore-v1`.
 - Journal preparation and recovery use that lock.
-- The normal localStorage writer functions above are synchronous and do not request a shared lock.
-- The normal IndexedDB writer functions open and commit their own transactions without checking the restore lock.
+- The six normal localStorage writer functions above remain synchronous and do not request the coordination lock.
+- Recording writes (`saveRecording`, `updateRecordingMeta`, `deleteRecording`) now acquire the shared exclusive lock through `withLocalDataWriteLock` before opening IndexedDB and hold it through transaction completion.
+- Restore journal preparation/recovery now acquire that exact same lock through `withLocalDataRestoreLock`.
+- The single exclusive lock is intentionally conservative: recording writes serialize with each other as well as with restore. A future shared/exclusive read-write lock can improve throughput only after cross-tab behavior is tested.
 - A lock used only by restore code cannot prevent writers that never request it from racing with restore.
 - The backup export's double-read consistency check is a conservative detection mechanism, not a cross-tab lock or an atomic snapshot.
 - The same-tab custom event `sakina:local-data-changed` is notification only; it does not serialize writes and does not coordinate other tabs.
 
 ## Required design before enabling restore
 
-1. Introduce one documented coordination contract with a single lock name shared by all participating code.
-2. Every normal write to the six allowlisted localStorage keys and both recording stores must acquire a shared/read lock for the entire write operation.
-3. Restore and recovery must acquire the matching exclusive/write lock for the entire critical section, including rollback journal creation, destination writes, verification, and journal cleanup.
-4. No code path may write allowlisted data directly outside the coordinated storage APIs. Audit and test every writer, including settings autosave and UI actions.
-5. Keep read operations nonblocking only if they cannot observe a partially restored dataset; otherwise they must also participate in the contract or be gated by startup/restore state.
-6. If Web Locks are unavailable, do not silently fall back to an in-process queue in a browser: disable restore with a clear explanation. The existing browser behavior for pending recovery should remain fail-closed.
-7. Verify lock behavior in multiple tabs: ordinary writers may coexist; restore waits for all active writers; new writers wait while restore holds the exclusive lock; aborted/failed restore releases the lock and leaves a recoverable journal.
-8. Add failure-injection tests for each boundary: after journal persistence, during each localStorage key write, during IndexedDB clear/put, after data writes but before journal deletion, and during recovery retry.
-9. Re-read the complete resulting dataset after restore and compare it with the validated backup before deleting the rollback journal.
-10. Do not silently overwrite recording ID conflicts. The UI must explain that restore is a full replacement of the allowlisted local dataset and require explicit confirmation, or a separately designed merge must remap every colliding ID and all references safely.
+1. The shared lock contract is now implemented in `src/lib/local-data-lock.ts`; normal recording writes and restore journal operations use the same lock name and exclusive mode.
+2. Migrate all six allowlisted localStorage writer APIs to the same lock. This requires converting their save functions to async and updating every caller to await completion and surface failures.
+3. Audit for direct writes to allowlisted keys and recording stores; no write path may bypass the coordinated APIs.
+4. Keep reads gated or otherwise prove they cannot observe a partially restored dataset.
+5. In browsers without Web Locks, normal writes may continue but restore/recovery must remain unavailable with a clear explanation. Never use an in-process queue as a cross-tab substitute.
+6. Add real browser multi-tab tests: a writer must block behind restore; restore must wait for an active writer; a failed writer must release the lock; a failed restore must retain a recoverable journal.
+7. Add failure-injection tests for each boundary: after journal persistence, during each localStorage key write, during IndexedDB clear/put, after data writes but before journal deletion, and during recovery retry.
+8. Re-read the complete resulting dataset after restore and compare it with the validated backup before deleting the rollback journal.
+9. Do not silently overwrite recording ID conflicts. The UI must explain that restore is a full replacement of the allowlisted local dataset and require explicit confirmation, or a separately designed merge must remap every colliding ID and all references safely.
 
 ## Safe next implementation sequence
 
-- First refactor normal writes behind coordinated APIs, preserving existing validation and error behavior.
-- Make writer functions asynchronous only where necessary and update every caller to await completion or surface a real failure.
-- Add shared-lock tests for localStorage and IndexedDB writers, plus browser-level multi-tab tests.
-- Only then implement the actual import/restore transaction with explicit full-replacement confirmation.
+- Next refactor localStorage writes behind coordinated APIs, preserving validation and UI error behavior.
+- Add tests for IndexedDB writer lock participation and the browser Web Locks contract (including multi-tab contention).
+- Only after all writers participate should the actual import/restore transaction be implemented with explicit full-replacement confirmation.
 - Keep restore preview-only until the entire sequence passes CI and browser-level verification.
 
 ## Scope and privacy
