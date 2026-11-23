@@ -26,6 +26,9 @@ export const recordingMetaSchema = z.object({
   createdAt: z.string().min(1),
   durationMs: z.number().nonnegative().nullable().default(null),
   mimeType: z.string().default(""),
+}).refine((recording) => recording.from <= recording.to, {
+  message: "يجب أن تكون بداية التسجيل قبل نهايته",
+  path: ["to"],
 });
 export type RecordingMeta = z.infer<typeof recordingMetaSchema>;
 
@@ -51,6 +54,9 @@ export const reviewItemSchema = z.object({
   note: z.string().max(1000).default(""),
   createdAt: z.string().min(1),
   status: z.enum(["needs-review", "reviewed"]).default("needs-review"),
+}).refine((item) => item.from <= item.to, {
+  message: "يجب أن تكون بداية المراجعة قبل نهايتها",
+  path: ["to"],
 });
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 
