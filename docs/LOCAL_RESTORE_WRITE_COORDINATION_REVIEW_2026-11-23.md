@@ -2,7 +2,8 @@
 Date: 2026-11-23
 Branch: sakina-security-audit
 Initial review HEAD: a446d6c9b6b929ea483181de7d1b924edd66a06f
-Follow-up implementation: shared exclusive Web Lock for all allowlisted localStorage and recording writes
+Latest implementation HEAD: 080d714a3c9ed74f5ae2aa03e6679c27985ea422
+Follow-up implementation: shared exclusive Web Lock for all allowlisted localStorage and recording writes, restore journal operations, and backup snapshot export
 
 ## Decision
 
@@ -29,7 +30,7 @@ Do not enable or expose actual backup restoration yet. All identified normal loc
 - The single exclusive lock is intentionally conservative: writers serialize with one another as well as with restore. A shared/exclusive read-write lock is deferred until browser contention behavior is proven.
 - In browsers without Web Locks, ordinary writes may continue, but restore/recovery fails closed with an explanatory error. The in-process queue is used only outside the browser and is never treated as cross-tab protection.
 - The same-tab custom event `sakina:local-data-changed` is notification only; it is not a lock and does not coordinate tabs.
-- Backup export's double-read consistency check detects some concurrent changes but is not an atomic snapshot.
+- Backup export now holds the same exclusive lock for the complete read/encode/verification operation, preventing coordinated writers and restore from changing the dataset during export. The existing double-read checks remain as defense in depth. This guarantee applies to application code that uses the coordinated writer APIs; direct external DevTools edits or browser storage mutation outside the app are not coordinated.
 
 ## Verification completed
 
@@ -40,9 +41,17 @@ Do not enable or expose actual backup restoration yet. All identified normal loc
 - Added tests for lock-queue release after failure, lock-acquisition rejection, and the browser-without-Web-Locks policy.
 - The simulated lock-manager test validates our participation contract; it does not replace an actual multi-tab browser test.
 
+## Latest CI verification
+
+- Audit lint: successful.
+- Security verification: successful on the latest implementation HEAD.
+- Automated tests: 13 test files, 110 tests passed.
+- Production build: successful.
+- These CI checks do not constitute a real multi-tab browser test.
+
 ## Required before enabling restore
 
-1. Audit every source path for direct writes to the six allowlisted localStorage keys or recording stores; all such writes must route through the coordinated APIs.
+1. Complete a final exhaustive source audit for direct writes to the six allowlisted localStorage keys or recording stores; the targeted review found writes confined to the coordinated persistence APIs and the journal recovery implementation, but a full browser/runtime audit remains necessary.
 2. Run real browser multi-tab tests in supported browsers: normal writer blocks behind restore; restore waits for an active writer; multiple writers serialize; a failed operation releases the lock.
 3. Complete failure-injection tests after journal persistence, during each localStorage write, during IndexedDB clear/put, after data replacement but before journal deletion, and during recovery retry.
 4. Keep application startup gated until pending recovery finishes; prove no reader or writer can access a partially restored dataset.
