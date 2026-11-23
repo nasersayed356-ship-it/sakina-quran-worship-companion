@@ -75,7 +75,7 @@ export function saveKhatma(storage: Pick<Storage, "setItem" | "removeItem">, pla
 
 // ---- Tasbih counters ----
 export const TASBIH_KEY = "sakina.tasbih.v1";
-const tasbihSchema = z.record(z.string(), z.number().int().min(0));
+export const tasbihSchema = z.record(z.string(), z.number().int().min(0));
 export function loadTasbih(storage: Pick<Storage, "getItem">): Record<string, number> {
   try { const r = tasbihSchema.safeParse(JSON.parse(storage.getItem(TASBIH_KEY) ?? "{}")); return r.success ? r.data : {}; } catch { return {}; }
 }
