@@ -1,5 +1,3 @@
-import { recordingMetaSchema } from "@/lib/memorization";
-
 const RECORDINGS_DB = "sakina.memorization.v1";
 const JOURNAL_DB = "sakina.restore-journal.v1";
 const JOURNAL_VERSION = 1;
