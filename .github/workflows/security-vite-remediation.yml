@@ -27,16 +27,13 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
 
-      - name: Remove the stale Rolldown override
+      - name: Align Rolldown with Vite's patched dependency line
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const file = 'package.json';
           const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
-          if (pkg.overrides) {
-            delete pkg.overrides.rolldown;
-            if (Object.keys(pkg.overrides).length === 0) delete pkg.overrides;
-          }
+          pkg.overrides = { ...(pkg.overrides ?? {}), rolldown: '1.2.18' };
           fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
           NODE
 
