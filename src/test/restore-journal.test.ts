@@ -1,0 +1,93 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it } from "vitest";
+import { IDBFactory } from "fake-indexeddb";
+import { getRecordingAudio, listRecordings, saveRecording, type RecordingMeta } from "@/lib/recordings-db";
+import {
+  hasPendingLocalRestoreJournal,
+  prepareLocalRestoreJournal,
+  recoverPendingLocalRestore,
+} from "@/lib/restore-journal";
+
+function memoryStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => void map.set(key, value),
+    removeItem: (key: string) => void map.delete(key),
+    clear: () => map.clear(),
+    key: () => null,
+    get length() { return map.size; },
+  } as Storage;
+}
+
+const original: RecordingMeta = {
+  id: "journal-recording-original",
+  title: "التسجيل الأصلي",
+  surah: 1,
+  surahName: "الفاتحة",
+  from: 1,
+  to: 7,
+  createdAt: "2026-11-23T10:00:00.000Z",
+  durationMs: 5000,
+  mimeType: "audio/webm",
+};
+
+const replacement: RecordingMeta = {
+  ...original,
+  id: "journal-recording-replacement",
+  title: "تسجيل بديل",
+  createdAt: "2026-11-23T11:00:00.000Z",
+};
+
+describe("crash-recoverable local restore journal", () => {
+  let factory: IDBFactory;
+  beforeEach(() => {
+    factory = new IDBFactory();
+  });
+
+  it("restores the complete previous localStorage and recording state", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.quran.reading.v1", JSON.stringify({ last: { surah: 1, ayah: 3 }, bookmarks: [] }));
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    storage.setItem("unrelated.preference", "keep-me");
+    await saveRecording(original, new Blob(["original-audio"], { type: "audio/webm" }), factory);
+
+    await prepareLocalRestoreJournal(storage, factory);
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
+
+    storage.setItem("sakina.quran.reading.v1", JSON.stringify({ last: { surah: 2, ayah: 4 }, bookmarks: [] }));
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
+    await saveRecording(replacement, new Blob(["replacement-audio"], { type: "audio/webm" }), factory);
+
+    await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
+    expect(storage.getItem("sakina.quran.reading.v1")).toContain('"surah":1');
+    expect(storage.getItem("sakina.settings.v1")).toContain('"dark"');
+    expect(storage.getItem("unrelated.preference")).toBe("keep-me");
+    await expect(listRecordings(factory)).resolves.toEqual([original]);
+    const restoredAudio = await getRecordingAudio(original.id, factory);
+    expect(await restoredAudio?.text()).toBe("original-audio");
+    await expect(getRecordingAudio(replacement.id, factory)).resolves.toBeNull();
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
+  });
+
+  it("keeps the journal when rollback storage writes fail and can retry safely", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await prepareLocalRestoreJournal(storage, factory);
+
+    const failingStorage = {
+      getItem: storage.getItem.bind(storage),
+      removeItem: storage.removeItem.bind(storage),
+      setItem: () => { throw new Error("quota"); },
+    } as unknown as Storage;
+
+    await expect(recoverPendingLocalRestore(failingStorage, factory)).rejects.toThrow("quota");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
+    await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
+  });
+
+  it("returns false when no restore journal exists", async () => {
+    await expect(recoverPendingLocalRestore(memoryStorage(), factory)).resolves.toBe(false);
+  });
+});
