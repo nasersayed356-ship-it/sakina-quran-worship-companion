@@ -65,7 +65,7 @@ ChartContainer.displayName = "Chart";
 const isSafeChartKey = (key: string) => /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key);
 
 const isSafeCssColor = (value: string) =>
-  /^(#[\da-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklab|oklch)\([\d\s.,%+\/-]+\)|[a-zA-Z]{1,20})$/.test(value.trim());
+  /^(#[\da-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklab|oklch)\([\d\s.,%+/-]+\)|[a-zA-Z]{1,20})$/.test(value.trim());
 
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "");
