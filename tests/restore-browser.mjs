@@ -75,6 +75,48 @@ try {
     throw new Error(`Desktop settings page has horizontal overflow: ${JSON.stringify(desktopLayout)}`);
   }
   await desktopPage.close();
+  // 1c. Exercise the actual journal-protected restore engine in a real browser.
+  const restoreContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const restorePage = await restoreContext.newPage();
+  await restorePage.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+  await restorePage.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
+  const restoreCheck = await restorePage.evaluate(async () => {
+    const { saveRecording, listRecordings, getRecordingAudio } = await import("/src/lib/recordings-db.ts");
+    const { createLocalBackup } = await import("/src/lib/backup.ts");
+    const { restoreLocalBackupFile } = await import("/src/lib/restore-import.ts");
+    const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+    const makeMeta = (id, title) => ({
+      id, title, surah: 1, surahName: "الفاتحة", from: 1, to: 7,
+      createdAt: "2026-11-23T10:00:00.000Z", durationMs: 5000, mimeType: "audio/webm",
+    });
+    localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await saveRecording(makeMeta("browser-backup-recording", "تسجيل النسخة"), new Blob(["backup-audio"], { type: "audio/webm" }));
+    const backup = await createLocalBackup();
+    localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
+    await saveRecording(makeMeta("browser-existing-recording", "تسجيل الجهاز"), new Blob(["existing-audio"], { type: "audio/webm" }));
+    const result = await restoreLocalBackupFile(
+      { size: backup.size, text: () => backup.text() },
+      "replace-recordings",
+    );
+    const recordings = await listRecordings();
+    const audio = await getRecordingAudio("browser-backup-recording");
+    return {
+      importedRecordings: result.importedRecordings,
+      skippedConflicts: result.skippedConflicts,
+      theme: JSON.parse(localStorage.getItem("sakina.settings.v1") || "null")?.theme,
+      recordingIds: recordings.map((item) => item.id),
+      restoredAudio: await audio?.text(),
+      journalPending: await hasPendingLocalRestoreJournal(),
+    };
+  });
+  if (restoreCheck.importedRecordings !== 1 || restoreCheck.skippedConflicts !== 0 ||
+      restoreCheck.theme !== "dark" ||
+      JSON.stringify(restoreCheck.recordingIds) !== JSON.stringify(["browser-backup-recording"]) ||
+      restoreCheck.restoredAudio !== "backup-audio" || restoreCheck.journalPending) {
+    throw new Error("Real-browser local restore/verification failed: " + JSON.stringify(restoreCheck));
+  }
+  await restoreContext.close();
+
   // 2. Real two-tab Web Locks contention using the application's lock helper.
   const first = await context.newPage();
   const second = await context.newPage();
@@ -191,6 +233,7 @@ try {
   await context.close();
   console.log("PASS: " + browserName + " settings + backup download + read-only preview at mobile viewport.");
   console.log("PASS: " + browserName + " desktop viewport Arabic RTL direction and no horizontal overflow.");
+  console.log("PASS: " + browserName + " journal-protected restore replaces and verifies local data + recording audio.");
   console.log("PASS: Two-tab Web Locks serialization using the app's lock helper.");
   console.log("PASS: " + browserName + " startup recovery retains the journal after an injected interruption and succeeds on retry.");
 } finally {
