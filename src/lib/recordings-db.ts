@@ -1,5 +1,6 @@
 import { recordingMetaSchema, type RecordingMeta } from "./memorization";
 import { withLocalDataWriteLock } from "./local-data-lock";
+import { blobToStoredRecordingAudio, recordingAudioToBlob } from "./recording-audio";
 
 /**
  * Binary audio lives in IndexedDB (not localStorage): recordings stay on this
@@ -71,13 +72,14 @@ export async function listRecordings(factory?: IDBFactory): Promise<RecordingMet
 }
 
 export async function saveRecording(meta: RecordingMeta, audio: Blob, factory?: IDBFactory): Promise<void> {
-  const parsed = recordingMetaSchema.parse(meta);
+  const parsed = recordingMetaSchema.parse({ ...meta, mimeType: meta.mimeType || audio.type });
+  const storedAudio = await blobToStoredRecordingAudio(audio);
   await withLocalDataWriteLock(async () => {
     const db = await openDb(factory);
     try {
       const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
       tx.objectStore(META_STORE).put(parsed);
-      tx.objectStore(AUDIO_STORE).put(audio, parsed.id);
+      tx.objectStore(AUDIO_STORE).put(storedAudio, parsed.id);
       await txDone(tx);
     } finally {
       db.close();
@@ -88,10 +90,13 @@ export async function saveRecording(meta: RecordingMeta, audio: Blob, factory?: 
 export async function getRecordingAudio(id: string, factory?: IDBFactory): Promise<Blob | null> {
   const db = await openDb(factory);
   try {
-    const tx = db.transaction(AUDIO_STORE, "readonly");
-    const blob: unknown = await req(tx.objectStore(AUDIO_STORE).get(id));
-    // Loose check: some environments clone Blob into a plain blob-like object.
-    return blob && typeof blob === "object" && "size" in blob && "type" in blob ? (blob as Blob) : null;
+    const tx = db.transaction([META_STORE, AUDIO_STORE], "readonly");
+    const [rawMeta, rawAudio] = await Promise.all([
+      req<unknown>(tx.objectStore(META_STORE).get(id)),
+      req<unknown>(tx.objectStore(AUDIO_STORE).get(id)),
+    ]);
+    const meta = recordingMetaSchema.safeParse(rawMeta);
+    return recordingAudioToBlob(rawAudio, meta.success ? meta.data.mimeType : "");
   } finally {
     db.close();
   }
