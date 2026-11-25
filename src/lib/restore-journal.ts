@@ -86,46 +86,68 @@ async function readCurrentSnapshot(storage: Pick<Storage, "getItem">, factory: I
   }
 }
 
-/**
- * Persists a complete rollback snapshot before any restore code is allowed to
- * change localStorage or the recordings database. The journal is a separate
- * IndexedDB database so it cannot be mistaken for a user recording.
- */
-export async function prepareLocalRestoreJournal(
-  storage: Pick<Storage, "getItem"> = window.localStorage,
-  factory: IDBFactory = indexedDB,
+async function prepareLocalRestoreJournalUnlocked(
+  storage: Pick<Storage, "getItem">,
+  factory: IDBFactory,
 ): Promise<void> {
-  return withLocalDataRestoreLock(async () => {
-    const current = await readCurrentSnapshot(storage, factory);
-    validateJournalSnapshot(
-      current.snapshot,
-      current.snapshot.audioKeys,
-      current.audio.map((row) => row.value),
-    );
-    const snapshot = current;
-    const db = await openJournal(factory);
+  const current = await readCurrentSnapshot(storage, factory);
+  validateJournalSnapshot(current.snapshot, current.snapshot.audioKeys, current.audio.map((row) => row.value));
+  const db = await openJournal(factory);
   try {
-    if (db.objectStoreNames.contains(JOURNAL_STORE)) {
-      const checkTx = db.transaction([JOURNAL_STORE, JOURNAL_AUDIO_STORE], "readonly");
-      const [existing, orphanAudioKeys] = await Promise.all([
-        requestValue(checkTx.objectStore(JOURNAL_STORE).get("active")),
-        requestValue<IDBValidKey[]>(checkTx.objectStore(JOURNAL_AUDIO_STORE).getAllKeys()),
-      ]);
-      await transactionDone(checkTx);
-      if (existing) throw new Error("يوجد سجل استرداد سابق؛ يجب استرداده قبل بدء عملية جديدة.");
-      if (orphanAudioKeys.length > 0) {
-        throw new Error("توجد ملفات صوتية يتيمة من سجل سابق؛ أُوقف إنشاء سجل جديد حتى لا تختلط بيانات الحماية.");
-      }
+    const checkTx = db.transaction([JOURNAL_STORE, JOURNAL_AUDIO_STORE], "readonly");
+    const [existing, orphanAudioKeys] = await Promise.all([
+      requestValue(checkTx.objectStore(JOURNAL_STORE).get("active")),
+      requestValue<IDBValidKey[]>(checkTx.objectStore(JOURNAL_AUDIO_STORE).getAllKeys()),
+    ]);
+    await transactionDone(checkTx);
+    if (existing) throw new Error("يوجد سجل استرداد سابق؛ يجب استرداده قبل بدء عملية جديدة.");
+    if (orphanAudioKeys.length > 0) {
+      throw new Error("توجد ملفات صوتية يتيمة من سجل سابق؛ أُوقف إنشاء سجل جديد حتى لا تختلط بيانات الحماية.");
     }
     const tx = db.transaction([JOURNAL_STORE, JOURNAL_AUDIO_STORE], "readwrite");
     const done = transactionDone(tx);
-    tx.objectStore(JOURNAL_STORE).put(snapshot.snapshot);
+    tx.objectStore(JOURNAL_STORE).put(current.snapshot);
     const audioStore = tx.objectStore(JOURNAL_AUDIO_STORE);
-    for (const row of snapshot.audio) audioStore.put(row.value, row.key);
+    for (const row of current.audio) audioStore.put(row.value, row.key);
     await done;
   } finally {
     db.close();
   }
+}
+
+/** Persists the rollback snapshot. Public standalone entry point for diagnostics/tests. */
+export async function prepareLocalRestoreJournal(
+  storage: Pick<Storage, "getItem"> = window.localStorage,
+  factory: IDBFactory = indexedDB,
+): Promise<void> {
+  return withLocalDataRestoreLock(() => prepareLocalRestoreJournalUnlocked(storage, factory));
+}
+
+/**
+ * Runs one complete restore while holding the browser-wide lock. Any operation
+ * failure triggers rollback before the lock is released. If rollback itself
+ * fails, the journal remains for the startup recovery gate to retry.
+ */
+export async function runWithLocalRestoreJournal<T>(
+  operation: () => Promise<T>,
+  storage: Storage = window.localStorage,
+  factory: IDBFactory = indexedDB,
+): Promise<T> {
+  return withLocalDataRestoreLock(async () => {
+    await prepareLocalRestoreJournalUnlocked(storage, factory);
+    try {
+      const result = await operation();
+      await deleteJournalDatabase(factory);
+      return result;
+    } catch (error) {
+      try {
+        await recoverPendingLocalRestoreUnlocked(storage, factory);
+      } catch (rollbackError) {
+        const detail = rollbackError instanceof Error ? rollbackError.message : String(rollbackError);
+        throw new Error(`فشلت الاستعادة وتعذّر إكمال التراجع التلقائي: ${detail}. احتُفظ بسجل الحماية؛ أعد فتح سكينة لاستكمال الاسترداد.`, { cause: error });
+      }
+      throw error;
+    }
   });
 }
 
@@ -145,7 +167,13 @@ export async function recoverPendingLocalRestore(
     throw new Error("يوجد استرداد غير مكتمل، لكن المتصفح لا يدعم قفل النوافذ المطلوب لإتمامه بأمان. افتح سكينة بمتصفح حديث يدعم Web Locks.");
   }
 
-  return withLocalDataRestoreLock(async () => {
+  return withLocalDataRestoreLock(() => recoverPendingLocalRestoreUnlocked(storage, factory));
+}
+
+async function recoverPendingLocalRestoreUnlocked(
+  storage: Pick<Storage, "setItem" | "removeItem">,
+  factory: IDBFactory,
+): Promise<boolean> {
   const journal = await openJournal(factory);
   let snapshot: Snapshot | undefined;
   let audioKeys: IDBValidKey[] = [];
@@ -217,7 +245,6 @@ export async function recoverPendingLocalRestore(
 
   await deleteJournalDatabase(factory);
   return true;
-  });
 }
 
 async function assertRestoredSnapshotMatches(
