@@ -115,33 +115,45 @@ try {
     throw new Error("Expected all three surah requests; observed: " + JSON.stringify(requested));
   }
 
-  // Chromium additionally decodes and plays one real MP3 from the production CDN.
-  // The other browser engines use the deterministic WAV fixture above for UI-state coverage.
+  // Chromium additionally decodes real MP3 files from several independent reciter paths.
+  // Other engines retain deterministic WAV fixtures for cross-browser UI-state coverage.
   if (browserName === "chromium") {
+    const realSamples = [
+      { id: "sudais", name: "عبدالرحمن السديس", path: "abdulrahman-sudais/r1" },
+      { id: "tablawi", name: "محمد محمود الطبلاوي", path: "muhammad-tablawi/r1" },
+      { id: "abdulbasit", name: "عبدالـباسط عبدالصمد", path: "abdulbasit-abdulsamad/r3" },
+      { id: "minshawi", name: "محمد صديق المنشاوي", path: "muhammad-minshawi/r1" },
+      { id: "hazza", name: "هزاع البلوشي", path: "hazza-balushi/r1" },
+    ];
+    const liveResults = [];
     const livePage = await context.newPage();
-    await livePage.goto(baseURL + "/audio/reciter/sudais", { waitUntil: "domcontentloaded" });
-    await livePage.getByRole("heading", { name: "عبدالرحمن السديس" }).waitFor({ state: "visible", timeout: 20000 });
-    await livePage.getByRole("button", { name: "تشغيل سورة الفاتحة" }).click();
-    await livePage.waitForFunction(() => {
-      const audio = document.querySelector("audio[data-recitation-audio]");
-      return Boolean(audio && audio.readyState >= 3 && !audio.error && Number.isFinite(audio.duration) && audio.duration > 0);
-    }, { timeout: 30000 });
-    const liveAudio = await livePage.locator("audio[data-recitation-audio]").evaluate((audio) => ({
-      currentSrc: audio.currentSrc,
-      readyState: audio.readyState,
-      duration: audio.duration,
-      error: audio.error?.code ?? null,
-    }));
-    if (!liveAudio.currentSrc.endsWith("/audio/abdulrahman-sudais/r1/001.mp3") ||
-        liveAudio.readyState < 3 || liveAudio.duration <= 0 || liveAudio.error !== null) {
-      throw new Error("Real CDN MP3 did not reach a decodable state: " + JSON.stringify(liveAudio));
+    for (const sample of realSamples) {
+      await livePage.goto(baseURL + "/audio/reciter/" + sample.id, { waitUntil: "domcontentloaded" });
+      await livePage.getByRole("heading", { name: sample.name }).waitFor({ state: "visible", timeout: 20000 });
+      await livePage.getByRole("button", { name: "تشغيل سورة الفاتحة" }).click();
+      await livePage.waitForFunction(() => {
+        const audio = document.querySelector("audio[data-recitation-audio]");
+        return Boolean(audio && audio.readyState >= 3 && !audio.error && Number.isFinite(audio.duration) && audio.duration > 0);
+      }, { timeout: 30000 });
+      const liveAudio = await livePage.locator("audio[data-recitation-audio]").evaluate((audio) => ({
+        currentSrc: audio.currentSrc,
+        readyState: audio.readyState,
+        duration: audio.duration,
+        error: audio.error?.code ?? null,
+      }));
+      const expectedUrl = "https://cdn.mp3quran.net/audio/" + sample.path + "/001.mp3";
+      if (liveAudio.currentSrc !== expectedUrl || liveAudio.readyState < 3 ||
+          liveAudio.duration <= 0 || liveAudio.error !== null) {
+        throw new Error("Real CDN MP3 failed for " + sample.id + ": " + JSON.stringify(liveAudio));
+      }
+      await livePage.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).waitFor({ state: "visible", timeout: 10000 });
+      await livePage.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).click();
+      await livePage.getByRole("button", { name: "تشغيل التلاوة" }).waitFor({ state: "visible" });
+      const paused = await livePage.locator("audio[data-recitation-audio]").evaluate((audio) => audio.paused);
+      if (!paused) throw new Error("Real CDN MP3 did not pause for " + sample.id);
+      liveResults.push({ reciter: sample.id, ...liveAudio, paused });
     }
-    await livePage.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).waitFor({ state: "visible", timeout: 10000 });
-    await livePage.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).click();
-    await livePage.getByRole("button", { name: "تشغيل التلاوة" }).waitFor({ state: "visible" });
-    const paused = await livePage.locator("audio[data-recitation-audio]").evaluate((audio) => audio.paused);
-    if (!paused) throw new Error("Real CDN MP3 did not pause when requested.");
-    console.log("PASS: Chromium decoded a real CDN MP3 and paused playback: " + JSON.stringify(liveAudio));
+    console.log("PASS: Chromium decoded real CDN MP3s and paused playback for " + liveResults.length + " reciters: " + JSON.stringify(liveResults));
     await livePage.close();
   }
 
