@@ -93,6 +93,7 @@ try {
     });
     stage = "seed backup data";
     localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    stage = "save initial recording";
     await saveRecording(makeMeta("browser-backup-recording", "تسجيل النسخة"), new Blob(["backup-audio"], { type: "audio/webm" }));
     stage = "create backup";
     const backup = await createLocalBackup();
@@ -117,7 +118,12 @@ try {
       journalPending: await hasPendingLocalRestoreJournal(),
     };
     } catch (error) {
-      return { stage, error: error instanceof Error ? error.message : String(error) };
+      return {
+        stage,
+        error: error instanceof Error ? error.message : String(error),
+        errorName: error instanceof Error ? error.name : typeof error,
+        errorStack: error instanceof Error ? error.stack : "",
+      };
     }
   });
   if (restoreCheck.error) {
