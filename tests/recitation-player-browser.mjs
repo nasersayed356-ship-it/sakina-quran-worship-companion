@@ -100,6 +100,31 @@ try {
   await page.getByRole("alert").filter({ hasText: "تعذّر تحميل التلاوة" }).waitFor({ state: "visible", timeout: 10000 });
   await page.getByRole("button", { name: "إعادة تحميل التلاوة" }).waitFor({ state: "visible" });
 
+  // The global player must survive route changes and replace the active reciter cleanly.
+  await page.getByRole("link", { name: /جميع القرّاء/ }).click();
+  await page.getByRole("heading", { name: "القرّاء والتلاوات" }).waitFor({ state: "visible" });
+  await page.getByRole("link", { name: /سعود الشريم/ }).click();
+  await page.getByRole("heading", { name: "سعود الشريم" }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "تشغيل سورة الفاتحة" }).click();
+  await page.waitForFunction(() => {
+    const audio = document.querySelector("audio[data-recitation-audio]");
+    return Boolean(audio && audio.currentSrc.endsWith("/saud-shuraim/r1/001.mp3") && !audio.paused);
+  }, { timeout: 12000 });
+  await page.getByRole("link", { name: /جميع القرّاء/ }).click();
+  await page.getByRole("heading", { name: "القرّاء والتلاوات" }).waitFor({ state: "visible" });
+  const navigationPlayback = await page.evaluate(() => ({
+    source: document.querySelector("audio[data-recitation-audio]")?.currentSrc ?? "",
+    paused: document.querySelector("audio[data-recitation-audio]")?.paused ?? true,
+    recitationAudioCount: document.querySelectorAll("audio[data-recitation-audio]").length,
+    playingAudioCount: [...document.querySelectorAll("audio")].filter((audio) => !audio.paused && !audio.ended).length,
+  }));
+  if (!navigationPlayback.source.endsWith("/saud-shuraim/r1/001.mp3") ||
+      navigationPlayback.paused ||
+      navigationPlayback.recitationAudioCount !== 1 ||
+      navigationPlayback.playingAudioCount !== 1) {
+    throw new Error("Global recitation playback did not survive navigation as a single active audio element: " + JSON.stringify(navigationPlayback));
+  }
+
   const layout = await page.evaluate(() => ({
     direction: getComputedStyle(document.body).direction,
     viewportWidth: window.innerWidth,
