@@ -1,8 +1,11 @@
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 
 const baseURL = "http://127.0.0.1:4173";
+const browserName = process.env.BROWSER || "chromium";
+const browserType = { chromium, firefox, webkit }[browserName];
+if (!browserType) throw new Error("Unsupported browser: " + browserName);
 const env = {
   ...process.env,
   VITE_SUPABASE_URL: "https://example.supabase.co",
@@ -28,12 +31,12 @@ async function waitForServer() {
   throw new Error(`Vite did not become ready:\n${serverOutput}`);
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await browserType.launch({ headless: true });
 try {
   await waitForServer();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
 
-  // 1. Real Chromium UI: settings, backup download, and read-only preview.
+  // 1. Real browser UI: settings, backup download, and read-only preview.
   const page = await context.newPage();
   await page.goto(`${baseURL}/settings`, { waitUntil: "networkidle" });
   if (!(await page.getByRole("heading", { name: "الإعدادات" }).isVisible())) {
@@ -49,6 +52,8 @@ try {
   if (!backupPath) throw new Error("Chromium did not provide the downloaded backup file.");
   await page.getByLabel("اختيار ملف نسخة سكينة الاحتياطية").setInputFiles(backupPath);
   await page.getByText("نتيجة الفحص: الملف صالح مبدئيًا للاستعادة").waitFor({ timeout: 15000 });
+  const mobileLayout = await page.evaluate(() => ({ direction: getComputedStyle(document.body).direction, viewportWidth: window.innerWidth, documentWidth: document.documentElement.scrollWidth }));
+  if (mobileLayout.direction !== "rtl" || mobileLayout.documentWidth > mobileLayout.viewportWidth + 1) throw new Error("Mobile RTL/overflow check failed: " + JSON.stringify(mobileLayout));
 
   // 1b. Desktop viewport: Arabic direction and horizontal overflow check.
   const desktopPage = await context.newPage({ viewport: { width: 1440, height: 960 } });
@@ -123,10 +128,10 @@ try {
   if (pending) throw new Error("Startup recovery left a completed rollback journal behind.");
 
   await context.close();
-  console.log("PASS: Chromium settings + backup download + read-only preview at mobile viewport.");
-  console.log("PASS: Desktop viewport Arabic RTL direction and no horizontal overflow.");
+  console.log("PASS: " + browserName + " settings + backup download + read-only preview at mobile viewport.");
+  console.log("PASS: " + browserName + " desktop viewport Arabic RTL direction and no horizontal overflow.");
   console.log("PASS: Two-tab Web Locks serialization using the app's lock helper.");
-  console.log("PASS: Startup recovery restores a pending journal before the app is used.");
+  console.log("PASS: " + browserName + " startup recovery restores a pending journal before the app is used.");
 } finally {
   await browser.close();
   server.kill("SIGTERM");
