@@ -14,8 +14,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  chromium:
+  browser:
+    name: ${{ matrix.browser }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     timeout-minutes: 20
     steps:
       - name: Check out audit branch
@@ -32,8 +37,10 @@ jobs:
       - name: Install isolated Playwright runner
         run: bun add --no-save playwright@1.56.1
 
-      - name: Install Chromium
-        run: bunx playwright install --with-deps chromium
+      - name: Install browser engines
+        run: bunx playwright install --with-deps chromium firefox webkit
 
-      - name: Run real Chromium browser checks
+      - name: Run real browser checks
+        env:
+          BROWSER: ${{ matrix.browser }}
         run: node tests/restore-browser.mjs
