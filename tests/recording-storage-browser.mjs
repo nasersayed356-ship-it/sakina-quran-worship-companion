@@ -41,10 +41,10 @@ try {
       request.onerror = () => reject(request.error);
     });
     try {
+      const audio = await new Blob(["audio-probe"], { type: "audio/webm" }).arrayBuffer();
       return await new Promise((resolve) => {
         const tx = db.transaction(["meta", "audio"], "readwrite");
         const meta = { id: "probe", title: "probe" };
-        const audio = new Blob(["audio-probe"], { type: "audio/webm" }).arrayBuffer();
         const metaRequest = tx.objectStore("meta").put(meta);
         const audioRequest = tx.objectStore("audio").put(audio, "probe");
         let metaError = null;
