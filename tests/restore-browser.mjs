@@ -125,37 +125,48 @@ try {
   });
   if (!journalPrepared) throw new Error("Browser test did not persist its rollback journal before reload.");
 
-  // Inject a failure specifically inside startup recovery: after its
-  // localStorage restoration, abort the recordings-store write transaction.
-  // Use defineProperty to ensure the native prototype method is replaced.
-  await recoveryPage.addInitScript(() => {
-    const failureFlag = "sakina.browser-test.recovery-write-failed";
-    const originalTransaction = IDBDatabase.prototype.transaction;
-    Object.defineProperty(IDBDatabase.prototype, "transaction", {
-      configurable: true,
-      writable: true,
-      value: function (...args) {
-        const [stores, mode] = args;
-        const isRecordingsWrite =
-          this.name === "sakina.memorization.v1" &&
-          mode === "readwrite" &&
-          Array.isArray(stores) &&
-          stores.length === 2 &&
-          stores.includes("meta") &&
-          stores.includes("audio");
-        if (isRecordingsWrite && sessionStorage.getItem(failureFlag) !== "1") {
-          sessionStorage.setItem(failureFlag, "1");
-          throw new DOMException("simulated interrupted recovery", "AbortError");
+  // Exercise an interrupted recovery with an injected Storage adapter.
+  // This targets the recovery operation itself, not ordinary app persistence.
+  const interruptedRecovery = await recoveryPage.evaluate(async () => {
+    const { recoverPendingLocalRestore, hasPendingLocalRestoreJournal } =
+      await import("/src/lib/restore-journal.ts");
+    let injected = false;
+    const failingStorage = {
+      getItem: (key) => localStorage.getItem(key),
+      setItem: (key, value) => {
+        if (!injected) {
+          injected = true;
+          throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
         }
-        return originalTransaction.apply(this, args);
+        localStorage.setItem(key, value);
       },
-    });
-    sessionStorage.setItem(
-      "sakina.browser-test.transaction-hook",
-      JSON.stringify(Object.getOwnPropertyDescriptor(IDBDatabase.prototype, "transaction")),
-    );
-    sessionStorage.setItem("sakina.browser-test.recovery-hook-installed", "1");
+      removeItem: (key) => {
+        if (!injected) {
+          injected = true;
+          throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
+        }
+        localStorage.removeItem(key);
+      },
+    };
+    let errorMessage = "";
+    try {
+      await recoverPendingLocalRestore(failingStorage);
+    } catch (error) {
+      errorMessage = error instanceof Error ? error.message : String(error);
+    }
+    return {
+      injected,
+      errorMessage,
+      journalStillPending: await hasPendingLocalRestoreJournal(),
+    };
   });
+  if (!interruptedRecovery.injected || !interruptedRecovery.errorMessage ||
+      !interruptedRecovery.journalStillPending) {
+    throw new Error(
+      "Interrupted recovery did not retain its rollback journal. Diagnostics: " +
+      JSON.stringify(interruptedRecovery),
+    );
+  }
 
   await recoveryPage.reload({ waitUntil: "networkidle" });
   const interruptedState = await recoveryPage.evaluate(async () => {
