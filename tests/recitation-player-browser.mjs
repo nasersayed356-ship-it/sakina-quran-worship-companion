@@ -1,0 +1,124 @@
+import { spawn } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
+import { chromium, firefox, webkit } from "playwright";
+
+const baseURL = "http://127.0.0.1:4175";
+const browserName = process.env.BROWSER || "chromium";
+const browserType = { chromium, firefox, webkit }[browserName];
+if (!browserType) throw new Error("Unsupported browser: " + browserName);
+
+function silentWav(seconds = 12) {
+  const sampleRate = 8000;
+  const samples = sampleRate * seconds;
+  const dataSize = samples * 2;
+  const wav = Buffer.alloc(44 + dataSize);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + dataSize, 4);
+  wav.write("WAVE", 8);
+  wav.write("fmt ", 12);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(dataSize, 40);
+  return wav;
+}
+
+const server = spawn("bun", ["run", "dev", "--", "--host", "127.0.0.1", "--port", "4175", "--strictPort"], {
+  env: {
+    ...process.env,
+    VITE_SUPABASE_URL: "https://example.supabase.co",
+    VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_browser_test_placeholder",
+  },
+  stdio: ["ignore", "pipe", "pipe"],
+});
+let output = "";
+server.stdout.on("data", (chunk) => { output += chunk.toString(); });
+server.stderr.on("data", (chunk) => { output += chunk.toString(); });
+
+const browser = await browserType.launch({ headless: true });
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 90; attempt += 1) {
+    if (server.exitCode !== null) throw new Error("Vite exited early: " + output);
+    try {
+      if ((await fetch(baseURL)).ok) { ready = true; break; }
+    } catch {}
+    await delay(1000);
+  }
+  if (!ready) throw new Error("Vite did not become ready: " + output);
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const requested = [];
+  const wav = silentWav();
+  await page.route("https://cdn.mp3quran.net/audio/**", async (route) => {
+    const url = new URL(route.request().url());
+    requested.push(url.pathname);
+    if (url.pathname.endsWith("/003.mp3")) {
+      await route.fulfill({ status: 503, contentType: "text/plain", body: "simulated source outage" });
+      return;
+    }
+    await delay(650);
+    await route.fulfill({ status: 200, contentType: "audio/wav", body: wav, headers: { "Accept-Ranges": "bytes" } });
+  });
+
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.goto(baseURL + "/audio/reciter/sudais", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "عبدالرحمن السديس" }).waitFor({ state: "visible", timeout: 20000 });
+
+  // Start an actual browser audio element from the first surah.
+  await page.getByRole("button", { name: "تشغيل سورة الفاتحة" }).click();
+  const loading = page.getByRole("status").filter({ hasText: "جارٍ تحميل التلاوة" });
+  await loading.waitFor({ state: "visible", timeout: 5000 });
+  await page.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).waitFor({ state: "visible", timeout: 12000 });
+  if (!requested.some((path) => path.endsWith("/001.mp3"))) throw new Error("The first surah did not request the app CDN URL.");
+
+  // Pause and resume must update the real audio element state.
+  await page.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).click();
+  await page.getByRole("button", { name: "تشغيل التلاوة" }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "تشغيل التلاوة" }).click();
+  await page.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).waitFor({ state: "visible", timeout: 8000 });
+
+  // Next and previous controls must request the corresponding exact surah URLs.
+  await page.getByRole("button", { name: "السورة التالية" }).click();
+  await page.getByRole("link", { name: "سورة البقرة" }).waitFor({ state: "visible" });
+  await page.waitForFunction(() => [...document.querySelectorAll("audio")].some((audio) => audio.currentSrc.endsWith("/002.mp3")));
+  await page.getByRole("button", { name: "السورة السابقة" }).click();
+  await page.getByRole("link", { name: "سورة الفاتحة" }).waitFor({ state: "visible" });
+
+  // A deterministic HTTP failure must produce the user-facing error and retry control.
+  await page.getByRole("button", { name: "السورة التالية" }).click();
+  await page.getByRole("link", { name: "سورة البقرة" }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "السورة التالية" }).click();
+  await page.getByRole("link", { name: "سورة آل عمران" }).waitFor({ state: "visible" });
+  await page.getByRole("alert").filter({ hasText: "تعذّر تحميل التلاوة" }).waitFor({ state: "visible", timeout: 10000 });
+  await page.getByRole("button", { name: "إعادة تحميل التلاوة" }).waitFor({ state: "visible" });
+
+  const layout = await page.evaluate(() => ({
+    direction: getComputedStyle(document.body).direction,
+    viewportWidth: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+  }));
+  if (layout.direction !== "rtl" || layout.documentWidth > layout.viewportWidth + 1) {
+    throw new Error("Audio page mobile RTL/overflow check failed: " + JSON.stringify(layout));
+  }
+  if (pageErrors.length) throw new Error("Browser page errors: " + pageErrors.join(" | "));
+  if (!requested.some((path) => path.endsWith("/001.mp3")) ||
+      !requested.some((path) => path.endsWith("/002.mp3")) ||
+      !requested.some((path) => path.endsWith("/003.mp3"))) {
+    throw new Error("Expected all three surah requests; observed: " + JSON.stringify(requested));
+  }
+
+  console.log("PASS: " + browserName + " recitation player start/loading/pause/resume/next/previous/network-error/retry UI and RTL layout.");
+  console.log(JSON.stringify({ browser: browserName, requested, layout, pageErrors }));
+  await context.close();
+} finally {
+  await browser.close();
+  server.kill("SIGTERM");
+}
