@@ -1,0 +1,39 @@
+name: Restore browser verification
+
+on:
+  push:
+    branches:
+      - sakina-security-audit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sakina-restore-browser-verification
+  cancel-in-progress: false
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out audit branch
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: sakina-security-audit
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+
+      - name: Install exact locked application dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install isolated Playwright runner
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run real Chromium browser checks
+        run: node tests/restore-browser.mjs
