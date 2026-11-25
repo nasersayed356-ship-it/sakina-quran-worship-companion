@@ -44,7 +44,7 @@ try {
       return await new Promise((resolve) => {
         const tx = db.transaction(["meta", "audio"], "readwrite");
         const meta = { id: "probe", title: "probe" };
-        const audio = new Blob(["audio-probe"], { type: "audio/webm" });
+        const audio = await new Blob(["audio-probe"], { type: "audio/webm" }).arrayBuffer();
         const metaRequest = tx.objectStore("meta").put(meta);
         const audioRequest = tx.objectStore("audio").put(audio, "probe");
         let metaError = null;
@@ -60,7 +60,7 @@ try {
     }
   });
   if (!result.ok) throw new Error(browserName + " IndexedDB Blob probe failed: " + JSON.stringify(result));
-  console.log("PASS: " + browserName + " IndexedDB stores Blob audio successfully.");
+  console.log("PASS: " + browserName + " IndexedDB stores ArrayBuffer audio successfully.");
   await context.close();
 } finally {
   await browser.close();

@@ -7,6 +7,7 @@ import { validateQuran, validPosition } from "@/lib/quran";
 import { SETTINGS_STORAGE_KEY, settingsSchema } from "@/lib/settings";
 import { khatmaSchema, tasbihSchema } from "@/lib/worship";
 import { withLocalDataWriteLock } from "@/lib/local-data-lock";
+import { recordingAudioToBlob } from "@/lib/recording-audio";
 
 export const LOCAL_BACKUP_FORMAT = "sakina-local-backup";
 export const LOCAL_BACKUP_VERSION = 1;
@@ -133,7 +134,17 @@ async function readRecordingRows(factory: IDBFactory): Promise<{ meta: unknown[]
         new Promise<unknown[]>((resolve, reject) => { audioRequest.onsuccess = () => resolve(audioRequest.result); audioRequest.onerror = () => reject(audioRequest.error); }),
       ]);
       await completed;
-      return { meta, audioKeys, audio };
+      const metadataById = new Map(meta.flatMap((item) => {
+        if (!item || typeof item !== "object" || typeof (item as { id?: unknown }).id !== "string") return [];
+        const row = item as { id: string; mimeType?: unknown };
+        return [[row.id, typeof row.mimeType === "string" ? row.mimeType : ""] as const];
+      }));
+      const normalizedAudio = audio.map((value, index) => {
+        const id = audioKeys[index];
+        const mimeType = typeof id === "string" ? metadataById.get(id) ?? "" : "";
+        return recordingAudioToBlob(value, mimeType) ?? value;
+      });
+      return { meta, audioKeys, audio: normalizedAudio };
     } catch (error) {
       await completed.catch(() => undefined);
       throw error;

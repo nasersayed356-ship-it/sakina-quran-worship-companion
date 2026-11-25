@@ -1,4 +1,5 @@
 import { withLocalDataRestoreLock } from "@/lib/local-data-lock";
+import { isStoredRecordingAudio, recordingAudioBytes, storedRecordingAudioSize } from "@/lib/recording-audio";
 const RECORDINGS_DB = "sakina.memorization.v1";
 const JOURNAL_DB = "sakina.restore-journal.v1";
 const JOURNAL_VERSION = 1;
@@ -274,17 +275,20 @@ async function assertRestoredSnapshotMatches(
   for (let index = 0; index < expectedRows.length; index += 1) {
     const expectedRow = expectedRows[index]!;
     const actualRow = actualRows[index]!;
-    const expectedBlob = expectedRow.value;
-    const actualBlob = actualRow.value;
+    const expectedValue = expectedRow.value;
+    const actualValue = actualRow.value;
     if (expectedRow.key !== actualRow.key ||
-        !(expectedBlob instanceof Blob) || !(actualBlob instanceof Blob) ||
-        expectedBlob.size !== actualBlob.size || expectedBlob.type !== actualBlob.type) {
+        !isStoredRecordingAudio(expectedValue) || !isStoredRecordingAudio(actualValue) ||
+        storedRecordingAudioSize(expectedValue) !== storedRecordingAudioSize(actualValue)) {
       throw new Error("بيانات أحد التسجيلات بعد الاستعادة غير مطابقة؛ احتُفظ بسجل الحماية.");
     }
     const [expectedBytes, actualBytes] = await Promise.all([
-      expectedBlob.arrayBuffer(),
-      actualBlob.arrayBuffer(),
+      recordingAudioBytes(expectedValue),
+      recordingAudioBytes(actualValue),
     ]);
+    if (!expectedBytes || !actualBytes) {
+      throw new Error("تعذّر قراءة بيانات أحد التسجيلات بعد الاستعادة؛ احتُفظ بسجل الحماية.");
+    }
     const left = new Uint8Array(expectedBytes);
     const right = new Uint8Array(actualBytes);
     if (left.length !== right.length || left.some((byte, byteIndex) => byte !== right[byteIndex])) {
@@ -351,8 +355,9 @@ function validateJournalSnapshot(
   }
 
   for (const audio of audioValues) {
-    if (!(audio instanceof Blob) || !Number.isSafeInteger(audio.size) || audio.size <= 0 ||
-        typeof audio.type !== "string") {
+    const size = storedRecordingAudioSize(audio);
+    if (!isStoredRecordingAudio(audio) || !Number.isSafeInteger(size) || size <= 0 ||
+        (audio instanceof Blob && typeof audio.type !== "string")) {
       throw new Error("ملف صوتي تالف داخل سجل الاسترداد؛ احتُفظ بالسجل لإعادة المحاولة أو الفحص.");
     }
   }

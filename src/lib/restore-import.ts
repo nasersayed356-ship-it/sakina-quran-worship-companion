@@ -1,6 +1,7 @@
 import { previewLocalBackupFile, type LocalBackupPreview } from "@/lib/backup";
 import { recordingMetaSchema } from "@/lib/memorization";
 import { runWithLocalRestoreJournal } from "@/lib/restore-journal";
+import { blobToStoredRecordingAudio, recordingAudioToBlob } from "@/lib/recording-audio";
 
 const RECORDINGS_DB = "sakina.memorization.v1";
 const STORAGE_KEYS = [
@@ -86,6 +87,8 @@ async function writeRecordingStores(
   metadata: unknown[],
   audioById: Map<string, Blob>,
 ): Promise<void> {
+  const storedAudio = new Map<string, ArrayBuffer>();
+  for (const [id, blob] of audioById) storedAudio.set(id, await blobToStoredRecordingAudio(blob));
   const db = await openRecordings(factory);
   try {
     const tx = db.transaction(["meta", "audio"], "readwrite");
@@ -96,7 +99,7 @@ async function writeRecordingStores(
     audioStore.clear();
     try {
       for (const item of metadata) metaStore.put(item);
-      for (const [id, blob] of audioById) audioStore.put(blob, id);
+      for (const [id, bytes] of storedAudio) audioStore.put(bytes, id);
     } catch (error) {
       tx.abort();
       throw error;
@@ -128,6 +131,7 @@ async function verifyRestoredData(
     .sort((left, right) => left.id.localeCompare(right.id));
   const actualCanonical = actualMetadata.sort((left, right) => left.id.localeCompare(right.id));
   const actualAudio = new Map(actual.keys.map((key, index) => [String(key), actual.audio[index]]));
+  const actualMetaById = new Map(actualCanonical.map((item) => [item.id, item]));
   if (JSON.stringify(expectedCanonical) !== JSON.stringify(actualCanonical) ||
       actualAudio.size !== expectedAudio.size ||
       [...expectedAudio.keys()].some((id) => !actualAudio.has(id))) {
@@ -135,8 +139,8 @@ async function verifyRestoredData(
   }
 
   for (const [id, expected] of expectedAudio) {
-    const actualBlob = actualAudio.get(id);
-    if (!(actualBlob instanceof Blob) || actualBlob.size !== expected.size || actualBlob.type !== expected.type) {
+    const actualBlob = recordingAudioToBlob(actualAudio.get(id), actualMetaById.get(id)?.mimeType ?? "");
+    if (!actualBlob || actualBlob.size !== expected.size || actualBlob.type !== expected.type) {
       throw new Error("لم تتطابق بيانات أحد الملفات الصوتية بعد الاستعادة؛ يجري التراجع إلى بياناتك السابقة.");
     }
     const [expectedBytes, actualBytes] = await Promise.all([expected.arrayBuffer(), actualBlob.arrayBuffer()]);
@@ -187,7 +191,10 @@ export async function restoreLocalBackupFile(
     const incomingMetadata: unknown[] = [];
     const incomingAudio = new Map<string, Blob>();
     for (const row of candidate.recordings) {
-      const meta = recordingMetaSchema.parse(row.meta);
+      const meta = recordingMetaSchema.parse({
+        ...(row.meta as Record<string, unknown>),
+        mimeType: (row.meta as Record<string, unknown>).mimeType || row.audio.type,
+      });
       incomingMetadata.push(meta);
       incomingAudio.set(meta.id, decodeAudio(row.audio.base64, row.audio.type, row.audio.size));
     }
@@ -199,11 +206,13 @@ export async function restoreLocalBackupFile(
       const existing = await readRecordingStores(factory);
       const existingMetadata = existing.metadata.map((item) => recordingMetaSchema.parse(item));
       const existingAudio = new Map(existing.keys.map((key, index) => [String(key), existing.audio[index]]));
+      const existingMetaById = new Map(existingMetadata.map((meta) => [meta.id, meta]));
       const mergedMetadata = [...existingMetadata];
       const mergedAudio = new Map<string, Blob>();
       for (const [id, value] of existingAudio) {
-        if (!(value instanceof Blob)) throw new Error("توجد ملفات صوتية غير صالحة في المكتبة الحالية؛ أُوقفت الاستعادة.");
-        mergedAudio.set(id, value);
+        const blob = recordingAudioToBlob(value, existingMetaById.get(id)?.mimeType ?? "");
+        if (!blob) throw new Error("توجد ملفات صوتية غير صالحة في المكتبة الحالية؛ أُوقفت الاستعادة.");
+        mergedAudio.set(id, blob);
       }
       const existingIds = new Set(existingMetadata.map((meta) => meta.id));
       for (const meta of incomingMetadata) {
