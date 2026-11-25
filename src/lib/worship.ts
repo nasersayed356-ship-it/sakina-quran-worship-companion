@@ -74,13 +74,29 @@ export const khatmaSchema = z.object({
   done: z.array(z.number().int().min(0)).max(365),
 });
 export type KhatmaPlan = z.infer<typeof khatmaSchema>;
+function normalizeKhatmaPlan(plan: KhatmaPlan): KhatmaPlan {
+  return {
+    ...plan,
+    // Repair duplicate or out-of-range completion markers without discarding the plan.
+    done: [...new Set(plan.done.filter((day) => day < plan.days))],
+  };
+}
+
 export function loadKhatma(storage: Pick<Storage, "getItem">): KhatmaPlan | null {
-  try { const r = khatmaSchema.safeParse(JSON.parse(storage.getItem(KHATMA_KEY) ?? "null")); return r.success ? r.data : null; } catch { return null; }
+  try {
+    const parsed = khatmaSchema.safeParse(JSON.parse(storage.getItem(KHATMA_KEY) ?? "null"));
+    return parsed.success ? normalizeKhatmaPlan(parsed.data) : null;
+  } catch { return null; }
 }
 export async function saveKhatma(storage: Pick<Storage, "setItem" | "removeItem">, plan: KhatmaPlan | null): Promise<boolean> {
   try {
     return await withLocalDataWriteLock(() => {
-      try { if (plan) storage.setItem(KHATMA_KEY, JSON.stringify(khatmaSchema.parse(plan))); else storage.removeItem(KHATMA_KEY); notifyLocalDataChanged(); return true; } catch { return false; }
+      try {
+        if (plan) storage.setItem(KHATMA_KEY, JSON.stringify(normalizeKhatmaPlan(khatmaSchema.parse(plan))));
+        else storage.removeItem(KHATMA_KEY);
+        notifyLocalDataChanged();
+        return true;
+      } catch { return false; }
     });
   } catch { return false; }
 }
