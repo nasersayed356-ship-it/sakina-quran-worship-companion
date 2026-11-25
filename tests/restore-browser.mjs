@@ -125,48 +125,26 @@ try {
   });
   if (!journalPrepared) throw new Error("Browser test did not persist its rollback journal before reload.");
 
-  // Replace the Window localStorage getter with a delegating proxy so the
-  // startup recovery function receives the instrumented Storage object.
-  // Fail the first mutation of any allowlisted key, independent of null/string.
+  // Inject a failure specifically inside startup recovery: after its
+  // localStorage restoration, abort the recordings-store write transaction.
+  // This avoids accidentally intercepting ordinary settings persistence.
   await recoveryPage.addInitScript(() => {
     const failureFlag = "sakina.browser-test.recovery-write-failed";
-    const allowed = new Set([
-      "sakina.quran.reading.v1",
-      "sakina.settings.v1",
-      "sakina.memorization.review.v1",
-      "sakina.khatma.v1",
-      "sakina.tasbih.v1",
-      "sakina.adhkar.progress.v1",
-    ]);
-    const realStorage = window.localStorage;
-    const injectedStorage = new Proxy(realStorage, {
-      get(target, property) {
-        if (property === "setItem") {
-          return (key, value) => {
-            if (allowed.has(String(key)) && sessionStorage.getItem(failureFlag) !== "1") {
-              sessionStorage.setItem(failureFlag, "1");
-              throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
-            }
-            return target.setItem(key, value);
-          };
-        }
-        if (property === "removeItem") {
-          return (key) => {
-            if (allowed.has(String(key)) && sessionStorage.getItem(failureFlag) !== "1") {
-              sessionStorage.setItem(failureFlag, "1");
-              throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
-            }
-            return target.removeItem(key);
-          };
-        }
-        const value = Reflect.get(target, property, target);
-        return typeof value === "function" ? value.bind(target) : value;
-      },
-    });
-    Object.defineProperty(window, "localStorage", {
-      configurable: true,
-      value: injectedStorage,
-    });
+    const originalTransaction = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (...args) {
+      const [stores, mode] = args;
+      const isRecordingsWrite =
+        this.name === "sakina.memorization.v1" &&
+        mode === "readwrite" &&
+        (Array.isArray(stores)
+          ? stores.length === 2 && stores.includes("meta") && stores.includes("audio")
+          : stores === "meta" || stores === "audio");
+      if (isRecordingsWrite && sessionStorage.getItem(failureFlag) !== "1") {
+        sessionStorage.setItem(failureFlag, "1");
+        throw new DOMException("simulated interrupted recovery", "AbortError");
+      }
+      return originalTransaction.apply(this, args);
+    };
     sessionStorage.setItem("sakina.browser-test.recovery-hook-installed", "1");
   });
 
