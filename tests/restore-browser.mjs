@@ -121,20 +121,30 @@ try {
   // startup must stay blocked and retain the journal; the next startup must retry.
   await recoveryPage.addInitScript(() => {
     const failureFlag = "sakina.browser-test.recovery-write-failed";
-    const originalSetItem = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (this === window.localStorage &&
-          key === "sakina.settings.v1" &&
-          sessionStorage.getItem(failureFlag) !== "1") {
-        sessionStorage.setItem(failureFlag, "1");
-        throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
-      }
-      return originalSetItem.call(this, key, value);
-    };
+    const local = window.localStorage;
+    const originalSetItem = local.setItem.bind(local);
+    Object.defineProperty(local, "setItem", {
+      configurable: true,
+      value(key, value) {
+        if (key === "sakina.settings.v1" && sessionStorage.getItem(failureFlag) !== "1") {
+          sessionStorage.setItem(failureFlag, "1");
+          throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
+        }
+        return originalSetItem(key, value);
+      },
+    });
+    sessionStorage.setItem("sakina.browser-test.recovery-hook-installed", "1");
   });
 
   await recoveryPage.reload({ waitUntil: "networkidle" });
-  await recoveryPage.getByRole("heading", { name: "حماية بيانات سكينة" }).waitFor({ state: "visible" });
+  const interruptedState = await recoveryPage.evaluate(() => ({
+    body: document.body.innerText,
+    hookInstalled: sessionStorage.getItem("sakina.browser-test.recovery-hook-installed"),
+    failureInjected: sessionStorage.getItem("sakina.browser-test.recovery-write-failed"),
+  }));
+  if (!interruptedState.body.includes("حماية بيانات سكينة")) {
+    throw new Error("Injected recovery interruption did not block startup. Diagnostics: " + JSON.stringify(interruptedState));
+  }
   await recoveryPage.getByText("توقف فتح التطبيق مؤقتًا حتى لا تُحمّل بيانات قد تكون غير مكتملة.").waitFor();
   const retainedAfterInterruption = await recoveryPage.evaluate(async () => {
     const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
