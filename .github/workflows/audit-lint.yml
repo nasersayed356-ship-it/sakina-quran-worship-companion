@@ -59,3 +59,6 @@ jobs:
 
       - name: Run read-only MP3Quran catalog audit
         run: bun scripts/audit-mp3quran-catalog.ts
+
+      - name: Run full local CDN file inventory (diagnostic)
+        run: bun scripts/audit-mp3quran-catalog.ts --full-cdn
