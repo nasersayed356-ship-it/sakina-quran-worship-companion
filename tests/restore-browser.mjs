@@ -109,6 +109,9 @@ try {
   // 3. Real Chromium startup recovery: a pending journal must be recovered before Settings renders.
   const recoveryPage = await context.newPage();
   await recoveryPage.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+  // Wait for the startup recovery gate to finish before creating a new journal.
+  // Otherwise the initial empty-journal cleanup can race this test setup.
+  await recoveryPage.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
   const originalValue = await recoveryPage.evaluate(async () => {
     const key = "sakina.settings.v1";
     const original = localStorage.getItem(key);
