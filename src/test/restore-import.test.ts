@@ -141,8 +141,12 @@ describe("journal-protected local backup restore engine", () => {
     expect(result.skippedConflicts).toBe(1);
     const rows = await listRecordings(targetFactory);
     expect(rows.map((item) => item.id).sort()).toEqual(["device-only", "new-id", "shared-id"]);
+    expect(rows.find((item) => item.id === "shared-id")).toEqual(meta("shared-id", "تسجيل الجهاز الأحدث"));
+    expect(rows.find((item) => item.id === "device-only")).toEqual(meta("device-only", "تسجيل محلي"));
     await expect((await getRecordingAudio("shared-id", targetFactory))?.text()).resolves.toBe("device-audio");
+    await expect((await getRecordingAudio("device-only", targetFactory))?.text()).resolves.toBe("device-only-audio");
     await expect((await getRecordingAudio("new-id", targetFactory))?.text()).resolves.toBe("new-audio");
+    expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
   });
 
   it("rolls back partial localStorage writes when a restore write fails", async () => {
