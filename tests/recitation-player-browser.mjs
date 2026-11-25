@@ -241,6 +241,26 @@ try {
     await livePage.close();
   }
 
+  // Verify sparse reciter navigation follows the verified catalog, not numeric neighbors.
+  const hazzaPage = await context.newPage();
+  await hazzaPage.goto(baseURL + "/audio/reciter/hazza", { waitUntil: "domcontentloaded" });
+  await hazzaPage.getByRole("heading", { name: "هزاع البلوشي" }).waitFor({ state: "visible", timeout: 20000 });
+  if (await hazzaPage.getByRole("heading", { name: "البقرة", exact: true }).count() !== 0) {
+    throw new Error("Hazza's unavailable Al-Baqarah surah was incorrectly listed.");
+  }
+  await hazzaPage.getByRole("button", { name: "تشغيل سورة الفاتحة" }).click();
+  const hazzaPrevious = hazzaPage.getByRole("button", { name: "السورة السابقة" });
+  if (!(await hazzaPrevious.isDisabled())) throw new Error("Previous-surah control should be disabled at Hazza's first available surah.");
+  await hazzaPage.getByRole("button", { name: "السورة التالية" }).click();
+  await hazzaPage.waitForFunction(() => {
+    const audio = document.querySelector("audio[data-recitation-audio]");
+    return Boolean(audio?.currentSrc.endsWith("/006.mp3"));
+  }, { timeout: 10000 });
+  await hazzaPage.getByRole("button", { name: "تشغيل سورة الناس" }).click();
+  const hazzaNext = hazzaPage.getByRole("button", { name: "السورة التالية" });
+  if (!(await hazzaNext.isDisabled())) throw new Error("Next-surah control should be disabled at Hazza's final available surah.");
+  await hazzaPage.close();
+
   console.log("PASS: " + browserName + " recitation player start/loading/pause/resume/next/previous/network-error/retry UI and RTL layout.");
   console.log(JSON.stringify({ browser: browserName, requested, layout, pageErrors }));
   await context.close();
