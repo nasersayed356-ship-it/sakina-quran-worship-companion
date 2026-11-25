@@ -389,8 +389,9 @@ export async function previewLocalBackupFile(
     if (!validRange(quran, { surah: meta.surah, from: meta.from, to: meta.to })) {
       throw new Error("تحتوي مكتبة التسجيلات الحالية على نطاق آيات غير صالح؛ أُوقفت المعاينة.");
     }
-    const audio = existingAudioById.get(meta.id);
-    if (!(audio instanceof Blob) || !Number.isSafeInteger(audio.size) || audio.size <= 0 ||
+    const storedAudio = existingAudioById.get(meta.id);
+    const audio = recordingAudioToBlob(storedAudio, meta.mimeType);
+    if (!audio || !Number.isSafeInteger(audio.size) || audio.size <= 0 ||
         typeof audio.type !== "string" || !audio.type.startsWith("audio/") ||
         (meta.mimeType && audio.type && meta.mimeType.split(";")[0] !== audio.type.split(";")[0])) {
       throw new Error("تحتوي مكتبة التسجيلات الحالية على ملف صوتي تالف أو غير مطابق؛ أُوقفت المعاينة.");
