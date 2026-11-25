@@ -65,7 +65,14 @@ export function khatmaPortions(counts: number[], days: number): { from: VerseRef
 }
 
 export const KHATMA_KEY = "sakina.khatma.v1";
-export const khatmaSchema = z.object({ days: z.number().int().min(1).max(365), start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), done: z.array(z.number().int().min(0)).max(365) });
+export const khatmaSchema = z.object({
+  days: z.number().int().min(1).max(365),
+  start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }, { message: "تاريخ بداية الختمة غير صالح" }),
+  done: z.array(z.number().int().min(0)).max(365),
+});
 export type KhatmaPlan = z.infer<typeof khatmaSchema>;
 export function loadKhatma(storage: Pick<Storage, "getItem">): KhatmaPlan | null {
   try { const r = khatmaSchema.safeParse(JSON.parse(storage.getItem(KHATMA_KEY) ?? "null")); return r.success ? r.data : null; } catch { return null; }
