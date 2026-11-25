@@ -1,0 +1,30 @@
+name: Recording storage browser probe
+
+on:
+  push:
+    branches:
+      - sakina-security-audit
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: sakina-security-audit
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun install --frozen-lockfile
+      - run: bun add --no-save playwright@1.56.1
+      - run: bunx playwright install --with-deps ${{ matrix.browser }}
+      - name: Probe IndexedDB Blob storage
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node tests/recording-storage-browser.mjs
