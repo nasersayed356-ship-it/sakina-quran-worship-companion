@@ -151,9 +151,34 @@ try {
       await livePage.getByRole("button", { name: "تشغيل التلاوة" }).waitFor({ state: "visible" });
       const paused = await livePage.locator("audio[data-recitation-audio]").evaluate((audio) => audio.paused);
       if (!paused) throw new Error("Real CDN MP3 did not pause for " + sample.id);
-      liveResults.push({ reciter: sample.id, ...liveAudio, paused });
+      liveResults.push({ reciter: sample.id, surah: "001", ...liveAudio, paused });
+
+      // Verify the next real surah for the same reciter, not only Al-Fatiha.
+      await livePage.getByRole("button", { name: "تشغيل التلاوة" }).click();
+      await livePage.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).waitFor({ state: "visible", timeout: 10000 });
+      await livePage.getByRole("button", { name: "السورة التالية" }).click();
+      await livePage.waitForFunction(() => {
+        const audio = document.querySelector("audio[data-recitation-audio]");
+        return Boolean(audio && audio.readyState >= 3 && !audio.error && Number.isFinite(audio.duration) && audio.duration > 0);
+      }, { timeout: 30000 });
+      const nextAudio = await livePage.locator("audio[data-recitation-audio]").evaluate((audio) => ({
+        currentSrc: audio.currentSrc,
+        readyState: audio.readyState,
+        duration: audio.duration,
+        error: audio.error?.code ?? null,
+      }));
+      const expectedNextUrl = "https://cdn.mp3quran.net/audio/" + sample.path + "/002.mp3";
+      if (nextAudio.currentSrc !== expectedNextUrl || nextAudio.readyState < 3 ||
+          nextAudio.duration <= 0 || nextAudio.error !== null) {
+        throw new Error("Real CDN Al-Baqarah MP3 failed for " + sample.id + ": " + JSON.stringify(nextAudio));
+      }
+      await livePage.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).click();
+      await livePage.getByRole("button", { name: "تشغيل التلاوة" }).waitFor({ state: "visible" });
+      const nextPaused = await livePage.locator("audio[data-recitation-audio]").evaluate((audio) => audio.paused);
+      if (!nextPaused) throw new Error("Real CDN Al-Baqarah MP3 did not pause for " + sample.id);
+      liveResults.push({ reciter: sample.id, surah: "002", ...nextAudio, paused: nextPaused });
     }
-    console.log("PASS: Chromium decoded real CDN MP3s and paused playback for " + liveResults.length + " reciters: " + JSON.stringify(liveResults));
+    console.log("PASS: Chromium decoded real CDN MP3s and paused playback for " + liveResults.length + " reciter/surah samples: " + JSON.stringify(liveResults));
     await livePage.close();
   }
 
