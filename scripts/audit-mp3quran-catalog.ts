@@ -68,9 +68,10 @@ async function probeAudio(url: string, surah: number, source: "api-server" | "ap
       status: response.status,
       contentType: response.headers.get("content-type"),
       contentRange: response.headers.get("content-range"),
-      ok: response.status === 206 && /audio\/(mpeg|mp3)|application\/octet-stream/i.test(
-        response.headers.get("content-type") ?? "",
-      ) && /^bytes 0-1023\//i.test(response.headers.get("content-range") ?? ""),
+      rangeSupported: response.status === 206 && /^bytes 0-1023\//i.test(response.headers.get("content-range") ?? ""),
+      ok: (response.status === 200 || response.status === 206) &&
+        /audio\/(mpeg|mp3)|application\/octet-stream/i.test(response.headers.get("content-type") ?? "") &&
+        (response.status === 200 || /^bytes 0-1023\//i.test(response.headers.get("content-range") ?? "")),
     };
     await response.body?.cancel();
     return result;
