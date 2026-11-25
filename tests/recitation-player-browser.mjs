@@ -243,6 +243,15 @@ try {
 
   // Verify sparse reciter navigation follows the verified catalog, not numeric neighbors.
   const hazzaPage = await context.newPage();
+  await hazzaPage.route("https://cdn.mp3quran.net/audio/**", async (route) => {
+    const url = new URL(route.request().url());
+    requested.push(url.pathname);
+    if (url.pathname.endsWith("/003.mp3")) {
+      await route.fulfill({ status: 503, contentType: "text/plain", body: "simulated source outage" });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "audio/wav", body: wav, headers: { "Accept-Ranges": "bytes" } });
+  });
   await hazzaPage.goto(baseURL + "/audio/reciter/hazza", { waitUntil: "domcontentloaded" });
   await hazzaPage.getByRole("heading", { name: "هزاع البلوشي" }).waitFor({ state: "visible", timeout: 20000 });
   if (await hazzaPage.getByRole("heading", { name: "البقرة", exact: true }).count() !== 0) {
