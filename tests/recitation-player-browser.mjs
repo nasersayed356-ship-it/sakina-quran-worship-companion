@@ -121,7 +121,7 @@ try {
     const realSamples = [
       { id: "sudais", name: "عبدالرحمن السديس", path: "abdulrahman-sudais/r1" },
       { id: "tablawi", name: "محمد محمود الطبلاوي", path: "muhammad-tablawi/r1" },
-      { id: "abdulbasit", name: "عبدالـباسط عبدالصمد", path: "abdulbasit-abdulsamad/r3" },
+      { id: "abdulbasit", name: "عبدالباسط عبدالصمد", path: "abdulbasit-abdulsamad/r3" },
       { id: "minshawi", name: "محمد صديق المنشاوي", path: "muhammad-minshawi/r1" },
       { id: "hazza", name: "هزاع البلوشي", path: "hazza-balushi/r1" },
     ];
