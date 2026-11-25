@@ -123,13 +123,15 @@ async function verifyRestoredData(
 
   const actual = await readRecordingStores(factory);
   const actualMetadata = actual.metadata.map((item) => recordingMetaSchema.parse(item));
-  const expectedIds = expectedMetadata.map((item) => recordingMetaSchema.parse(item).id).sort();
-  const actualIds = actualMetadata.map((item) => item.id).sort();
+  const expectedCanonical = expectedMetadata
+    .map((item) => recordingMetaSchema.parse(item))
+    .sort((left, right) => left.id.localeCompare(right.id));
+  const actualCanonical = actualMetadata.sort((left, right) => left.id.localeCompare(right.id));
   const actualAudio = new Map(actual.keys.map((key, index) => [String(key), actual.audio[index]]));
-  if (JSON.stringify(expectedIds) !== JSON.stringify(actualIds) ||
+  if (JSON.stringify(expectedCanonical) !== JSON.stringify(actualCanonical) ||
       actualAudio.size !== expectedAudio.size ||
       [...expectedAudio.keys()].some((id) => !actualAudio.has(id))) {
-    throw new Error("لم تتطابق قائمة التسجيلات بعد الاستعادة؛ يجري التراجع إلى بياناتك السابقة.");
+    throw new Error("لم تتطابق بيانات التسجيلات بعد الاستعادة؛ يجري التراجع إلى بياناتك السابقة.");
   }
 
   for (const [id, expected] of expectedAudio) {
