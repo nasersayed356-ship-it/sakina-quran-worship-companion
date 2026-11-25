@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import raw from "@/data/quran/quran.json";
 import { validateQuran } from "@/lib/quran";
-import { khatmaProgress, verseOfTheDay } from "@/lib/daily";
+import { adhkarProgressSummary, khatmaProgress, verseOfTheDay } from "@/lib/daily";
 import { defaultSettings, effectiveUiScale, parseSettings } from "@/lib/settings";
 
 const data = validateQuran(raw);
@@ -16,6 +16,17 @@ describe("daily companion", () => {
   });
   it("khatma progress counts unique done days", () => {
     expect(khatmaProgress({ days: 30, done: [0, 1, 1, 2] })).toEqual({ done: 3, total: 30, percent: 10 });
+  });
+
+  it("summarizes morning and evening adhkar independently using verified repeat limits", () => {
+    const counts = {
+      "morning:sayyid-al-istighfar": 1,
+      "morning:subhan-allah-wa-bihamdih": 100,
+      "evening:sayyid-al-istighfar": 0,
+      "evening:subhan-allah-wa-bihamdih": 100,
+    };
+    expect(adhkarProgressSummary(counts, "morning")).toEqual({ completed: 2, total: 6 });
+    expect(adhkarProgressSummary(counts, "evening")).toEqual({ completed: 1, total: 6 });
   });
 });
 
