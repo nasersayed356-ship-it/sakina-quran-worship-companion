@@ -194,6 +194,41 @@ describe("read-only local backup preview", () => {
       .rejects.toThrow("إصدار النسخة الاحتياطية غير مدعوم");
   });
 
+  it("rejects impossible calendar dates in khatma and adhkar progress", async () => {
+    const base = {
+      format: LOCAL_BACKUP_FORMAT,
+      version: LOCAL_BACKUP_VERSION,
+      createdAt: "2026-11-23T10:00:00.000Z",
+      localData: {
+        "sakina.quran.reading.v1": null,
+        "sakina.settings.v1": null,
+        "sakina.memorization.review.v1": null,
+        "sakina.khatma.v1": null,
+        "sakina.tasbih.v1": null,
+        "sakina.adhkar.progress.v1": null,
+      },
+      recordings: [],
+    };
+    const invalidKhatma = structuredClone(base);
+    invalidKhatma.localData["sakina.khatma.v1"] = {
+      days: 30,
+      start: "2026-02-31",
+      done: [],
+    };
+    const khatmaFile = new Blob([JSON.stringify(invalidKhatma)]);
+    await expect(previewLocalBackupFile({ size: khatmaFile.size, text: () => khatmaFile.text() }, factory))
+      .rejects.toThrow("بيانات الختمة غير مكتملة");
+
+    const invalidAdhkar = structuredClone(base);
+    invalidAdhkar.localData["sakina.adhkar.progress.v1"] = {
+      date: "2026-02-31",
+      counts: {},
+    };
+    const adhkarFile = new Blob([JSON.stringify(invalidAdhkar)]);
+    await expect(previewLocalBackupFile({ size: adhkarFile.size, text: () => adhkarFile.text() }, factory))
+      .rejects.toThrow("بيانات تاريخ متابعة الأذكار غير صالحة");
+  });
+
   it("rejects duplicate recording IDs and incorrect decoded audio lengths", async () => {
     const storage = memoryStorage();
     await saveRecording(recording, new Blob(["audio"], { type: "audio/webm" }), factory);
