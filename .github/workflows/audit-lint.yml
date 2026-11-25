@@ -33,3 +33,6 @@ jobs:
         # Keep lint useful without mass-reformatting unrelated application files.
         run: |
           bun run lint -- --rule='prettier/prettier: off'
+
+      - name: Run local backup validation tests
+        run: bun run test -- src/test/backup.test.ts
