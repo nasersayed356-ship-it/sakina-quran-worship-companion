@@ -149,6 +149,80 @@ try {
   }
   await restoreContext.close();
 
+  // 1d. Exercise preserve-existing merge and collision handling in a real browser.
+  const mergeContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const mergePage = await mergeContext.newPage();
+  await mergePage.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+  await mergePage.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
+  const mergeCheck = await mergePage.evaluate(async () => {
+    let stage = "module imports";
+    try {
+      const { saveRecording, listRecordings, getRecordingAudio } = await import("/src/lib/recordings-db.ts");
+      const { createLocalBackup } = await import("/src/lib/backup.ts");
+      const { restoreLocalBackupFile } = await import("/src/lib/restore-import.ts");
+      const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+      const makeMeta = (id, title) => ({
+        id, title, surah: 1, surahName: "الفاتحة", from: 1, to: 7,
+        createdAt: "2026-11-23T10:00:00.000Z", durationMs: 5000, mimeType: "audio/webm",
+      });
+      stage = "seed backup recordings";
+      localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "backup" }));
+      await saveRecording(makeMeta("browser-shared-recording", "تسجيل النسخة المتعارض"), new Blob(["backup-conflict"], { type: "audio/webm" }));
+      await saveRecording(makeMeta("browser-incoming-recording", "تسجيل وارد"), new Blob(["incoming-audio"], { type: "audio/webm" }));
+      stage = "create backup";
+      const backup = await createLocalBackup();
+      stage = "seed device recordings";
+      localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "device" }));
+      await saveRecording(makeMeta("browser-shared-recording", "تسجيل الجهاز الأحدث"), new Blob(["device-audio"], { type: "audio/webm" }));
+      await saveRecording(makeMeta("browser-device-only-recording", "تسجيل محلي فقط"), new Blob(["device-only-audio"], { type: "audio/webm" }));
+      stage = "run preserve-existing restore";
+      const result = await restoreLocalBackupFile(
+        { size: backup.size, text: () => backup.text() },
+        "preserve-existing-recordings",
+      );
+      stage = "verify preserved and imported recordings";
+      const recordings = await listRecordings();
+      const sharedAudio = await getRecordingAudio("browser-shared-recording");
+      const incomingAudio = await getRecordingAudio("browser-incoming-recording");
+      const deviceOnlyAudio = await getRecordingAudio("browser-device-only-recording");
+      return {
+        importedRecordings: result.importedRecordings,
+        skippedConflicts: result.skippedConflicts,
+        theme: JSON.parse(localStorage.getItem("sakina.settings.v1") || "null")?.theme,
+        metadata: recordings.map(({ id, title }) => ({ id, title })).sort((a, b) => a.id.localeCompare(b.id)),
+        sharedAudio: await sharedAudio?.text(),
+        incomingAudio: await incomingAudio?.text(),
+        deviceOnlyAudio: await deviceOnlyAudio?.text(),
+        journalPending: await hasPendingLocalRestoreJournal(),
+      };
+    } catch (error) {
+      return {
+        stage,
+        error: error instanceof Error ? error.message : String(error),
+        errorName: error instanceof Error ? error.name : typeof error,
+        errorStack: error instanceof Error ? error.stack : "",
+      };
+    }
+  });
+  const expectedMergeMetadata = [
+    { id: "browser-device-only-recording", title: "تسجيل محلي فقط" },
+    { id: "browser-incoming-recording", title: "تسجيل وارد" },
+    { id: "browser-shared-recording", title: "تسجيل الجهاز الأحدث" },
+  ];
+  if (mergeCheck.error) {
+    throw new Error(`Real-browser preserve-existing merge failed during ${mergeCheck.stage}: ${mergeCheck.error}`);
+  }
+  if (mergeCheck.importedRecordings !== 1 || mergeCheck.skippedConflicts !== 1 ||
+      mergeCheck.theme !== "backup" ||
+      JSON.stringify(mergeCheck.metadata) !== JSON.stringify(expectedMergeMetadata) ||
+      mergeCheck.sharedAudio !== "device-audio" ||
+      mergeCheck.incomingAudio !== "incoming-audio" ||
+      mergeCheck.deviceOnlyAudio !== "device-only-audio" ||
+      mergeCheck.journalPending) {
+    throw new Error("Real-browser preserve-existing merge verification failed: " + JSON.stringify(mergeCheck));
+  }
+  await mergeContext.close();
+
   // 2. Real two-tab Web Locks contention using the application's lock helper.
   const first = await context.newPage();
   const second = await context.newPage();
