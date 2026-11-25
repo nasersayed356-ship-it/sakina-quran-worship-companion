@@ -73,8 +73,8 @@ export async function listRecordings(factory?: IDBFactory): Promise<RecordingMet
 
 export async function saveRecording(meta: RecordingMeta, audio: Blob, factory?: IDBFactory): Promise<void> {
   const parsed = recordingMetaSchema.parse({ ...meta, mimeType: meta.mimeType || audio.type });
-  const storedAudio = await blobToStoredRecordingAudio(audio);
   await withLocalDataWriteLock(async () => {
+    const storedAudio = await blobToStoredRecordingAudio(audio);
     const db = await openDb(factory);
     try {
       const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
