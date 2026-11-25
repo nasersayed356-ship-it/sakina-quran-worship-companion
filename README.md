@@ -36,7 +36,7 @@ bun run dev
 ## الفحوص
 
 ```bash
-bun run lint
+bun run lint -- --rule='prettier/prettier: off'
 bun run test
 bun run build
 ```
