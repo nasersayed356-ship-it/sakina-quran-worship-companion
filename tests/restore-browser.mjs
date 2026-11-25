@@ -125,28 +125,48 @@ try {
   });
   if (!journalPrepared) throw new Error("Browser test did not persist its rollback journal before reload.");
 
-  // Fail the first attempted mutation of the settings key, whether recovery
-  // needs setItem (saved string) or removeItem (saved null).
+  // Replace the Window localStorage getter with a delegating proxy so the
+  // startup recovery function receives the instrumented Storage object.
+  // Fail the first mutation of any allowlisted key, independent of null/string.
   await recoveryPage.addInitScript(() => {
     const failureFlag = "sakina.browser-test.recovery-write-failed";
-    const originalSetItem = Storage.prototype.setItem;
-    const originalRemoveItem = Storage.prototype.removeItem;
-    const shouldFail = (storage, key) => storage === window.localStorage &&
-      key === "sakina.settings.v1" && sessionStorage.getItem(failureFlag) !== "1";
-    Storage.prototype.setItem = function (key, value) {
-      if (shouldFail(this, key)) {
-        sessionStorage.setItem(failureFlag, "1");
-        throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
-      }
-      return originalSetItem.call(this, key, value);
-    };
-    Storage.prototype.removeItem = function (key) {
-      if (shouldFail(this, key)) {
-        sessionStorage.setItem(failureFlag, "1");
-        throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
-      }
-      return originalRemoveItem.call(this, key);
-    };
+    const allowed = new Set([
+      "sakina.quran.reading.v1",
+      "sakina.settings.v1",
+      "sakina.memorization.review.v1",
+      "sakina.khatma.v1",
+      "sakina.tasbih.v1",
+      "sakina.adhkar.progress.v1",
+    ]);
+    const realStorage = window.localStorage;
+    const injectedStorage = new Proxy(realStorage, {
+      get(target, property) {
+        if (property === "setItem") {
+          return (key, value) => {
+            if (allowed.has(String(key)) && sessionStorage.getItem(failureFlag) !== "1") {
+              sessionStorage.setItem(failureFlag, "1");
+              throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
+            }
+            return target.setItem(key, value);
+          };
+        }
+        if (property === "removeItem") {
+          return (key) => {
+            if (allowed.has(String(key)) && sessionStorage.getItem(failureFlag) !== "1") {
+              sessionStorage.setItem(failureFlag, "1");
+              throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
+            }
+            return target.removeItem(key);
+          };
+        }
+        const value = Reflect.get(target, property, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      value: injectedStorage,
+    });
     sessionStorage.setItem("sakina.browser-test.recovery-hook-installed", "1");
   });
 
