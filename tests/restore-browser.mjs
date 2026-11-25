@@ -117,10 +117,38 @@ try {
     localStorage.setItem(key, "__browser_test_tamper__");
     return original;
   });
+  // Inject a one-time localStorage write failure during recovery. The first
+  // startup must stay blocked and retain the journal; the next startup must retry.
+  await recoveryPage.addInitScript(() => {
+    const failureFlag = "sakina.browser-test.recovery-write-failed";
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === window.localStorage &&
+          key === "sakina.settings.v1" &&
+          sessionStorage.getItem(failureFlag) !== "1") {
+        sessionStorage.setItem(failureFlag, "1");
+        throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
+      }
+      return originalSetItem.call(this, key, value);
+    };
+  });
+
   await recoveryPage.reload({ waitUntil: "networkidle" });
+  await recoveryPage.getByRole("heading", { name: "حماية بيانات سكينة" }).waitFor({ state: "visible" });
+  await recoveryPage.getByText("توقف فتح التطبيق مؤقتًا حتى لا تُحمّل بيانات قد تكون غير مكتملة.").waitFor();
+  const retainedAfterInterruption = await recoveryPage.evaluate(async () => {
+    const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+    return hasPendingLocalRestoreJournal();
+  });
+  if (!retainedAfterInterruption) {
+    throw new Error("The rollback journal was deleted after an interrupted browser recovery.");
+  }
+
+  await recoveryPage.reload({ waitUntil: "networkidle" });
+  await recoveryPage.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
   const recoveredValue = await recoveryPage.evaluate(() => localStorage.getItem("sakina.settings.v1"));
   if (recoveredValue !== originalValue) {
-    throw new Error("Startup did not restore the pre-existing localStorage value from the pending journal.");
+    throw new Error("Startup retry did not restore the pre-existing localStorage value from the pending journal.");
   }
   const pending = await recoveryPage.evaluate(async () => {
     const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
@@ -132,7 +160,7 @@ try {
   console.log("PASS: " + browserName + " settings + backup download + read-only preview at mobile viewport.");
   console.log("PASS: " + browserName + " desktop viewport Arabic RTL direction and no horizontal overflow.");
   console.log("PASS: Two-tab Web Locks serialization using the app's lock helper.");
-  console.log("PASS: " + browserName + " startup recovery restores a pending journal before the app is used.");
+  console.log("PASS: " + browserName + " startup recovery retains the journal after an injected interruption and succeeds on retry.");
 } finally {
   await browser.close();
   server.kill("SIGTERM");
