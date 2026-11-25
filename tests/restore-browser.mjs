@@ -81,6 +81,8 @@ try {
   await restorePage.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
   await restorePage.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
   const restoreCheck = await restorePage.evaluate(async () => {
+    let stage = "module imports";
+    try {
     const { saveRecording, listRecordings, getRecordingAudio } = await import("/src/lib/recordings-db.ts");
     const { createLocalBackup } = await import("/src/lib/backup.ts");
     const { restoreLocalBackupFile } = await import("/src/lib/restore-import.ts");
@@ -89,17 +91,23 @@ try {
       id, title, surah: 1, surahName: "الفاتحة", from: 1, to: 7,
       createdAt: "2026-11-23T10:00:00.000Z", durationMs: 5000, mimeType: "audio/webm",
     });
+    stage = "seed backup data";
     localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
     await saveRecording(makeMeta("browser-backup-recording", "تسجيل النسخة"), new Blob(["backup-audio"], { type: "audio/webm" }));
+    stage = "create backup";
     const backup = await createLocalBackup();
+    stage = "seed current data";
     localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
     await saveRecording(makeMeta("browser-existing-recording", "تسجيل الجهاز"), new Blob(["existing-audio"], { type: "audio/webm" }));
+    stage = "run restore";
     const result = await restoreLocalBackupFile(
       { size: backup.size, text: () => backup.text() },
       "replace-recordings",
     );
+    stage = "verify restored recordings";
     const recordings = await listRecordings();
     const audio = await getRecordingAudio("browser-backup-recording");
+    stage = "verify journal";
     return {
       importedRecordings: result.importedRecordings,
       skippedConflicts: result.skippedConflicts,
@@ -108,7 +116,13 @@ try {
       restoredAudio: await audio?.text(),
       journalPending: await hasPendingLocalRestoreJournal(),
     };
+    } catch (error) {
+      return { stage, error: error instanceof Error ? error.message : String(error) };
+    }
   });
+  if (restoreCheck.error) {
+    throw new Error(`Real-browser restore failed during ${restoreCheck.stage}: ${restoreCheck.error}`);
+  }
   if (restoreCheck.importedRecordings !== 1 || restoreCheck.skippedConflicts !== 0 ||
       restoreCheck.theme !== "dark" ||
       JSON.stringify(restoreCheck.recordingIds) !== JSON.stringify(["browser-backup-recording"]) ||
