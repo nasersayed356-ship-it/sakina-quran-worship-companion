@@ -115,6 +115,36 @@ try {
     throw new Error("Expected all three surah requests; observed: " + JSON.stringify(requested));
   }
 
+  // Chromium additionally decodes and plays one real MP3 from the production CDN.
+  // The other browser engines use the deterministic WAV fixture above for UI-state coverage.
+  if (browserName === "chromium") {
+    const livePage = await context.newPage();
+    await livePage.goto(baseURL + "/audio/reciter/sudais", { waitUntil: "domcontentloaded" });
+    await livePage.getByRole("heading", { name: "عبدالرحمن السديس" }).waitFor({ state: "visible", timeout: 20000 });
+    await livePage.getByRole("button", { name: "تشغيل سورة الفاتحة" }).click();
+    await livePage.waitForFunction(() => {
+      const audio = document.querySelector("audio[data-recitation-audio]");
+      return Boolean(audio && audio.readyState >= 3 && !audio.error && Number.isFinite(audio.duration) && audio.duration > 0);
+    }, { timeout: 30000 });
+    const liveAudio = await livePage.locator("audio[data-recitation-audio]").evaluate((audio) => ({
+      currentSrc: audio.currentSrc,
+      readyState: audio.readyState,
+      duration: audio.duration,
+      error: audio.error?.code ?? null,
+    }));
+    if (!liveAudio.currentSrc.endsWith("/audio/abdulrahman-sudais/r1/001.mp3") ||
+        liveAudio.readyState < 3 || liveAudio.duration <= 0 || liveAudio.error !== null) {
+      throw new Error("Real CDN MP3 did not reach a decodable state: " + JSON.stringify(liveAudio));
+    }
+    await livePage.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).waitFor({ state: "visible", timeout: 10000 });
+    await livePage.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).click();
+    await livePage.getByRole("button", { name: "تشغيل التلاوة" }).waitFor({ state: "visible" });
+    const paused = await livePage.locator("audio[data-recitation-audio]").evaluate((audio) => audio.paused);
+    if (!paused) throw new Error("Real CDN MP3 did not pause when requested.");
+    console.log("PASS: Chromium decoded a real CDN MP3 and paused playback: " + JSON.stringify(liveAudio));
+    await livePage.close();
+  }
+
   console.log("PASS: " + browserName + " recitation player start/loading/pause/resume/next/previous/network-error/retry UI and RTL layout.");
   console.log(JSON.stringify({ browser: browserName, requested, layout, pageErrors }));
   await context.close();
