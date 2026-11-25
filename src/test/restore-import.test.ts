@@ -36,7 +36,7 @@ function meta(id: string, title: string): RecordingMeta {
   };
 }
 
-function failFirstRecordingWrite(factory: IDBFactory): IDBFactory {
+function failFirstRecordingWrite(factory: IDBFactory, abortOnAudioId?: string): IDBFactory {
   let shouldFail = true;
   return {
     open(name: string, version?: number) {
@@ -63,8 +63,10 @@ function failFirstRecordingWrite(factory: IDBFactory): IDBFactory {
                                 if (storeName === "audio" && storeProperty === "put" && typeof value === "function") {
                                   return (...args: unknown[]) => {
                                     const result = Reflect.apply(value, objectStore, args);
-                                    shouldFail = false;
-                                    transaction.abort();
+                                    if (shouldFail && (!abortOnAudioId || args[1] === abortOnAudioId)) {
+                                      shouldFail = false;
+                                      transaction.abort();
+                                    }
                                     return result;
                                   };
                                 }
@@ -164,7 +166,7 @@ describe("journal-protected local backup restore engine", () => {
       fileFrom(backup),
       "preserve-existing-recordings",
       targetStorage,
-      failFirstRecordingWrite(targetFactory),
+      failFirstRecordingWrite(targetFactory, "incoming-id"),
     )).rejects.toThrow("معاملة مكتبة التسجيلات");
 
     expect(targetStorage.getItem("sakina.settings.v1")).toContain('"light"');
