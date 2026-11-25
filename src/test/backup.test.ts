@@ -197,6 +197,22 @@ describe("read-only local backup preview", () => {
     expect(storage.getItem("sakina.quran.reading.v1")).toBe(before);
   });
 
+  it("previews legacy Blob recordings as well as current ArrayBuffer recordings", async () => {
+    await saveRecording(recording, new Blob(["legacy-audio"], { type: "audio/webm" }), factory);
+    await mutateRecordingStores(factory, (_meta, audio) => {
+      audio.put(new Blob(["legacy-audio"], { type: "audio/webm" }), recording.id);
+    });
+
+    const emptyBackup = await createLocalBackup(memoryStorage(), new IDBFactory());
+    const preview = await previewLocalBackupFile({
+      size: emptyBackup.size,
+      text: () => emptyBackup.text(),
+    }, factory);
+
+    expect(preview.recordings).toBe(0);
+    expect(preview.existingRecordingConflicts).toBe(0);
+  });
+
   it("refuses preview when an existing recording is missing its audio file", async () => {
     await saveRecording(recording, new Blob(["existing-audio"], { type: "audio/webm" }), factory);
     await mutateRecordingStores(factory, (_meta, audio) => audio.delete(recording.id));
