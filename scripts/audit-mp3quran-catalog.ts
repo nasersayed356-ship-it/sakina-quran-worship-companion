@@ -69,7 +69,8 @@ async function probeAudio(
     const response = await fetchWithTimeout(url, {
       headers: { Range: `bytes=0-${rangeEnd}` },
     });
-    const expectedRange = new RegExp(`^bytes 0-${rangeEnd}\\\\/\\\\d+`, "i");
+    const hasExpectedRange = (value: string | null) =>
+      value?.toLowerCase().startsWith(`bytes 0-${rangeEnd}/`) ?? false;
     const result = {
       surah,
       source,
@@ -154,6 +155,7 @@ async function main() {
       localName: local.name,
       localPath: local.path,
       localSurahCount: local.surahs.length,
+      localSurahs: local.surahs,
       localCoverageVerified: local.coverageVerified,
       matchCount: matches.length,
       matches,
