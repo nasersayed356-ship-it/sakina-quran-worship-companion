@@ -55,6 +55,18 @@ try {
   if (!backupPath) throw new Error("Chromium did not provide the downloaded backup file.");
   await page.getByLabel("اختيار ملف نسخة سكينة الاحتياطية").setInputFiles(backupPath);
   await page.getByText("نتيجة الفحص: الملف صالح مبدئيًا للاستعادة").waitFor({ timeout: 15000 });
+  const conflictPolicy = page.getByRole("combobox", { name: "سياسة التسجيلات المتعارضة" });
+  await conflictPolicy.waitFor({ state: "visible" });
+  const restoreButton = page.getByRole("button", { name: "الاستعادة غير مفعّلة حاليًا" });
+  if (!(await restoreButton.isDisabled())) throw new Error("Restore UI must remain disabled during preview-only review.");
+  await conflictPolicy.click();
+  await page.getByRole("option", { name: "الاحتفاظ بالتسجيلات الموجودة وإضافة غير المتعارض" }).click();
+  await page.getByText("في المعاينة فقط: ستبقى تسجيلات هذا الجهاز").waitFor({ state: "visible" });
+  if (!(await restoreButton.isDisabled())) throw new Error("Choosing preserve-existing policy unexpectedly enabled restore.");
+  await conflictPolicy.click();
+  await page.getByRole("option", { name: "استبدال مكتبة التسجيلات بالكامل بتسجيلات النسخة" }).click();
+  await page.getByText("في المعاينة فقط: ستُستبدل مكتبة التسجيلات الحالية بالكامل").waitFor({ state: "visible" });
+  if (!(await restoreButton.isDisabled())) throw new Error("Choosing replace policy unexpectedly enabled restore.");
   const mobileLayout = await page.evaluate(() => ({ direction: getComputedStyle(document.body).direction, viewportWidth: window.innerWidth, documentWidth: document.documentElement.scrollWidth }));
   if (mobileLayout.direction !== "rtl" || mobileLayout.documentWidth > mobileLayout.viewportWidth + 1) throw new Error("Mobile RTL/overflow check failed: " + JSON.stringify(mobileLayout));
 
