@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarCheck, Clock, HandHeart, Mic, Sparkles } from "lucide-react";
-import { khatmaProgress, verseOfTheDay } from "@/lib/daily";
+import { adhkarProgressSummary, khatmaProgress, verseOfTheDay } from "@/lib/daily";
+import { loadAdhkarProgress } from "@/lib/adhkar";
 import { useEffect, useState, type ReactNode } from "react";
 import { useSettings } from "@/hooks/use-settings";
 import { validateQuran } from "@/lib/quran";
@@ -23,20 +24,24 @@ function Tile({ icon: Icon, title, children }: { icon: typeof Clock; title: stri
 
 const linkCls = "font-medium text-primary underline-offset-4 hover:underline";
 
+function localDateKey(date = new Date()) {
+  return String(date.getFullYear()) + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+}
+
 /** Today's summary built only from data already saved on this device. */
 export function DailyCompanion() {
   const { settings } = useSettings();
   const [now, setNow] = useState<Date | null>(null);
-  const [local, setLocal] = useState<{ reading: ReadingState; khatma: KhatmaPlan | null; review: ReviewItem[] } | null>(null);
+  const [local, setLocal] = useState<{ reading: ReadingState; khatma: KhatmaPlan | null; review: ReviewItem[]; adhkar: Record<string, number> } | null>(null);
   const { data } = useQuery(quranQuery);
 
   useEffect(() => {
     const refresh = () => {
       setNow(new Date());
       try {
-        setLocal({ reading: loadReading(window.localStorage), khatma: loadKhatma(window.localStorage), review: loadReviewList(window.localStorage) });
+        setLocal({ reading: loadReading(window.localStorage), khatma: loadKhatma(window.localStorage), review: loadReviewList(window.localStorage), adhkar: loadAdhkarProgress(window.localStorage, localDateKey()) });
       } catch {
-        setLocal({ reading: { last: null, bookmarks: [] }, khatma: null, review: [] });
+        setLocal({ reading: { last: null, bookmarks: [] }, khatma: null, review: [], adhkar: {} });
       }
     };
     refresh();
@@ -134,7 +139,11 @@ export function DailyCompanion() {
           )}
         </Tile>
         <Tile icon={HandHeart} title="ذكر ودعاء اليوم">
-          <p>ابدأ أذكار الصباح والمساء من مجموعة أولية موثقة، مع بيان المصدر والعدد والعدّاد. <Link to="/adhkar" className={linkCls}>افتح الأذكار</Link></p>
+          {(() => {
+            const morning = adhkarProgressSummary(local.adhkar, "morning");
+            const evening = adhkarProgressSummary(local.adhkar, "evening");
+            return <p>الصباح: {morning.completed.toLocaleString("ar-EG-u-nu-arab")} من {morning.total.toLocaleString("ar-EG-u-nu-arab")} · المساء: {evening.completed.toLocaleString("ar-EG-u-nu-arab")} من {evening.total.toLocaleString("ar-EG-u-nu-arab")}<br /><Link to="/adhkar" className={linkCls}>تابع أذكارك</Link></p>;
+          })()}
         </Tile>
       </div>
     </section>
