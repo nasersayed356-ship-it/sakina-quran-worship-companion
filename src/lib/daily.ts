@@ -1,4 +1,5 @@
 import type { QuranData } from "./quran";
+import { VERIFIED_ADHKAR, type AdhkarPeriod } from "./adhkar";
 import type { KhatmaPlan } from "./worship";
 
 /** Local calendar day number, stable for the whole day regardless of time. */
@@ -23,4 +24,11 @@ export function verseOfTheDay(data: QuranData, d: Date) {
 export function khatmaProgress(plan: Pick<KhatmaPlan, "days" | "done">) {
   const done = new Set(plan.done.filter((d) => d < plan.days)).size;
   return { done, total: plan.days, percent: Math.round((done / plan.days) * 100) };
+}
+
+
+/** Completed morning/evening adhkar count, using only the current verified catalogue. */
+export function adhkarProgressSummary(counts: Record<string, number>, period: AdhkarPeriod) {
+  const completed = VERIFIED_ADHKAR.filter((item) => (counts[`${period}:${item.id}`] ?? 0) >= item.repeat).length;
+  return { completed, total: VERIFIED_ADHKAR.length };
 }
