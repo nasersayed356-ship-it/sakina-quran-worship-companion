@@ -149,6 +149,34 @@ describe("journal-protected local backup restore engine", () => {
     expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
   });
 
+  it("rolls back a failed preserve-existing merge without losing conflicting or device-only recordings", async () => {
+    const sourceStorage = memoryStorage();
+    await saveRecording(meta("shared-id", "نسخة النسخ الاحتياطي"), new Blob(["backup-conflict"], { type: "audio/webm" }), sourceFactory);
+    await saveRecording(meta("incoming-id", "تسجيل وارد"), new Blob(["incoming-audio"], { type: "audio/webm" }), sourceFactory);
+    const backup = await createLocalBackup(sourceStorage, sourceFactory);
+
+    const targetStorage = memoryStorage();
+    targetStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
+    await saveRecording(meta("shared-id", "تسجيل الجهاز الأحدث"), new Blob(["device-audio"], { type: "audio/webm" }), targetFactory);
+    await saveRecording(meta("device-only", "تسجيل محلي"), new Blob(["device-only-audio"], { type: "audio/webm" }), targetFactory);
+
+    await expect(restoreLocalBackupFile(
+      fileFrom(backup),
+      "preserve-existing-recordings",
+      targetStorage,
+      failFirstRecordingWrite(targetFactory),
+    )).rejects.toThrow("معاملة مكتبة التسجيلات");
+
+    expect(targetStorage.getItem("sakina.settings.v1")).toContain('"light"');
+    const rows = await listRecordings(targetFactory);
+    expect(rows.map((item) => item.id).sort()).toEqual(["device-only", "shared-id"]);
+    expect(rows.find((item) => item.id === "shared-id")).toEqual(meta("shared-id", "تسجيل الجهاز الأحدث"));
+    expect(rows.find((item) => item.id === "device-only")).toEqual(meta("device-only", "تسجيل محلي"));
+    await expect((await getRecordingAudio("shared-id", targetFactory))?.text()).resolves.toBe("device-audio");
+    await expect((await getRecordingAudio("device-only", targetFactory))?.text()).resolves.toBe("device-only-audio");
+    expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
+  });
+
   it("rolls back partial localStorage writes when a restore write fails", async () => {
     const sourceStorage = memoryStorage();
     sourceStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
