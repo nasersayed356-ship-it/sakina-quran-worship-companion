@@ -38,9 +38,12 @@ try {
 
   // 1. Real browser UI: settings, backup download, and read-only preview.
   const page = await context.newPage();
-  await page.goto(`${baseURL}/settings`, { waitUntil: "networkidle" });
-  if (!(await page.getByRole("heading", { name: "الإعدادات" }).isVisible())) {
-    throw new Error("Settings page did not render in Chromium.");
+  await page.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+  try {
+    await page.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible", timeout: 20000 });
+  } catch {
+    const bodyText = await page.locator("body").innerText().catch(() => "(body unavailable)");
+    throw new Error(`Settings page did not render in ${browserName}. Body: ${bodyText}\\nVite output: ${serverOutput}`);
   }
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "تنزيل نسخة احتياطية" }).click();
