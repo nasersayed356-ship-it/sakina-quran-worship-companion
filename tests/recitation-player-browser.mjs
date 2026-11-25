@@ -194,6 +194,49 @@ try {
         liveResults.push({ reciter: sample.id, surah: sample.nextSurah, ...nextAudio, paused: nextPaused });
       }
     }
+    // Exercise middle and final catalog entries for every reciter, beyond the initial-sample smoke test.
+    // Playback must advance in real time; metadata/HTTP success alone is not counted.
+    const extendedResults = [];
+    for (const sample of realSamples) {
+      const extraSurahs = sample.id === "hazza" ? ["069", "114"] : ["057", "114"];
+      for (const surah of extraSurahs) {
+        const url = "https://cdn.mp3quran.net/audio/" + sample.path + "/" + surah + ".mp3";
+        const playback = await livePage.evaluate(async (sourceUrl) => {
+          const audio = document.createElement("audio");
+          audio.preload = "auto";
+          audio.src = sourceUrl;
+          document.body.appendChild(audio);
+          const cleanup = () => { audio.pause(); audio.removeAttribute("src"); audio.load(); audio.remove(); };
+          try {
+            await new Promise((resolve, reject) => {
+              const timeout = setTimeout(() => reject(new Error("Timed out waiting for MP3 metadata")), 25000);
+              audio.addEventListener("loadedmetadata", () => { clearTimeout(timeout); resolve(); }, { once: true });
+              audio.addEventListener("error", () => { clearTimeout(timeout); reject(new Error("MP3 media error " + (audio.error?.code ?? "unknown"))); }, { once: true });
+              audio.load();
+            });
+            if (!Number.isFinite(audio.duration) || audio.duration <= 0) throw new Error("Invalid MP3 duration");
+            await audio.play();
+            const startedAt = performance.now();
+            while (audio.currentTime < 1.25 && performance.now() - startedAt < 12000) {
+              if (audio.error) throw new Error("MP3 playback error " + audio.error.code);
+              await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+            if (audio.currentTime < 1.0) throw new Error("MP3 playback clock did not advance");
+            const result = { currentSrc: audio.currentSrc, duration: audio.duration, currentTime: audio.currentTime, readyState: audio.readyState };
+            cleanup();
+            return result;
+          } catch (error) {
+            cleanup();
+            throw error;
+          }
+        }, url);
+        if (playback.currentSrc !== url || playback.duration <= 0 || playback.currentTime < 1.0) {
+          throw new Error("Extended real MP3 playback failed for " + sample.id + "/" + surah + ": " + JSON.stringify(playback));
+        }
+        extendedResults.push({ reciter: sample.id, surah, ...playback });
+      }
+    }
+    console.log("PASS: Extended real CDN playback advanced for " + extendedResults.length + " middle/final MP3 samples across all " + realSamples.length + " reciters: " + JSON.stringify(extendedResults));
     console.log("PASS: Chromium decoded real CDN MP3s and paused playback for " + liveResults.length + " reciter/surah samples across " + realSamples.length + " reciters: " + JSON.stringify(liveResults));
     await livePage.close();
   }
