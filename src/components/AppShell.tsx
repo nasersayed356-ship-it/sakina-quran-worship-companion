@@ -107,6 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               key={item.to}
               to={item.to}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-center leading-tight",
                 settings.seniorMode ? "min-h-14 text-sm font-medium" : "min-h-12 text-[11px]",
