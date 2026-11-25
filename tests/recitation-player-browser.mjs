@@ -295,7 +295,24 @@ try {
   if (!(await hazzaNext.isDisabled())) throw new Error("Next-surah control should be disabled at Hazza's final available surah.");
   await hazzaPage.close();
 
-  console.log("PASS: " + browserName + " recitation player start/loading/pause/resume/next/previous/network-error/retry UI and RTL layout.");
+  // The Quran page must disable playback when the chosen reciter lacks this surah.
+  const quranPage = await context.newPage();
+  await quranPage.route("https://cdn.mp3quran.net/audio/**", async (route) => {
+    await route.fulfill({ status: 200, contentType: "audio/wav", body: wav, headers: { "Accept-Ranges": "bytes" } });
+  });
+  await quranPage.goto(baseURL + "/quran?surah=2&ayah=1", { waitUntil: "domcontentloaded" });
+  await quranPage.getByRole("heading", { name: "سورة البقرة" }).waitFor({ state: "visible", timeout: 20000 });
+  const reciterSelect = quranPage.getByRole("combobox", { name: "قارئ تلاوة السورة" });
+  await reciterSelect.click();
+  await quranPage.getByRole("option", { name: "هزاع البلوشي" }).click();
+  const unavailablePlay = quranPage.getByRole("button", { name: "استماع للسورة" });
+  if (!(await unavailablePlay.isDisabled())) {
+    throw new Error("Quran page allowed playback of Al-Baqarah for Hazza, which is absent from his catalog.");
+  }
+  await quranPage.getByRole("status").filter({ hasText: "هذه السورة غير مدرجة" }).waitFor({ state: "visible" });
+  await quranPage.close();
+
+  console.log("PASS: " + browserName + " recitation player start/loading/pause/resume/next/previous/network-error/retry UI, sparse catalog boundaries, Quran-page availability guard, and RTL layout.");
   console.log(JSON.stringify({ browser: browserName, requested, layout, pageErrors }));
   await context.close();
 } finally {
