@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/use-settings";
 import {
   PRAYER_NAMES, formatCountdown, formatTime, khatmaPortions, loadKhatma, loadTasbih, nextPrayer, nightTimes, normalizeHeading,
-  prayerTimes, qiblaBearing, saveKhatma, saveTasbih, type KhatmaPlan,
+  prayerTimes, qiblaBearing, khatmaDayIndex, saveKhatma, saveTasbih, type KhatmaPlan,
 } from "@/lib/worship";
 
 import { NumericInput } from "@/components/NumericInput";
@@ -173,10 +173,11 @@ export function KhatmaView({ counts, names }: { counts: number[]; names: string[
     <p className="text-xs text-muted-foreground">تُقسم آيات المصحف (٦٢٣٦ آية) بالتساوي على الأيام. تُحفظ الخطة على هذا الجهاز.</p>
   </form>;
   const ref = (r: { surah: number; ayah: number }) => `${names[r.surah - 1]} ${r.ayah.toLocaleString("ar-EG-u-nu-arab")}`;
-  const today = Math.floor((Date.now() - new Date(plan.start + "T00:00:00").getTime()) / 86400000);
+  const today = khatmaDayIndex(plan, new Date()) ?? -1;
+  const completed = new Set(plan.done.filter((day) => Number.isInteger(day) && day >= 0 && day < plan.days)).size;
   return <div className="space-y-4">
-    <div className={card} role="status"><p className="font-medium">أُنجز {plan.done.length.toLocaleString("ar-EG-u-nu-arab")} من {plan.days.toLocaleString("ar-EG-u-nu-arab")} وِردًا</p>
-      <div className="mt-2 h-2 rounded bg-muted"><div className="h-2 rounded bg-emerald" style={{ width: `${(plan.done.length / plan.days) * 100}%` }} /></div></div>
+    <div className={card} role="status"><p className="font-medium">أُنجز {completed.toLocaleString("ar-EG-u-nu-arab")} من {plan.days.toLocaleString("ar-EG-u-nu-arab")} وِردًا</p>
+      <div className="mt-2 h-2 rounded bg-muted"><div className="h-2 rounded bg-emerald" style={{ width: `${(completed / plan.days) * 100}%` }} /></div></div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <ol className="divide-y divide-border rounded-lg border border-border bg-card">{portions.map((p, i) => { const done = plan.done.includes(i); return <li key={i} className={"flex flex-wrap items-center gap-2 p-3 " + (i === today ? "bg-secondary" : "")}>
       <span className="w-16 text-sm">اليوم {(i + 1).toLocaleString("ar-EG-u-nu-arab")}</span>
