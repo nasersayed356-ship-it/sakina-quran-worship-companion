@@ -209,9 +209,8 @@ describe("read-only local backup preview", () => {
   });
 
   it("refuses preview when the existing audio store contains an orphan file", async () => {
-    await mutateRecordingStores(factory, (_meta, audio) => {
-      audio.put(new Blob(["orphan-audio"], { type: "audio/webm" }), "orphan-recording");
-    });
+    await saveRecording(recording, new Blob(["existing-audio"], { type: "audio/webm" }), factory);
+    await mutateRecordingStores(factory, (meta) => meta.delete(recording.id));
 
     const emptyBackup = await createLocalBackup(memoryStorage(), new IDBFactory());
     await expect(previewLocalBackupFile({
