@@ -117,31 +117,49 @@ try {
     localStorage.setItem(key, "__browser_test_tamper__");
     return original;
   });
-  // Inject a one-time localStorage write failure during recovery. The first
-  // startup must stay blocked and retain the journal; the next startup must retry.
+  // Confirm the journal exists before injecting an interruption. The saved
+  // settings value may be null, in which case recovery correctly calls removeItem.
+  const journalPrepared = await recoveryPage.evaluate(async () => {
+    const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+    return hasPendingLocalRestoreJournal();
+  });
+  if (!journalPrepared) throw new Error("Browser test did not persist its rollback journal before reload.");
+
+  // Fail the first attempted mutation of the settings key, whether recovery
+  // needs setItem (saved string) or removeItem (saved null).
   await recoveryPage.addInitScript(() => {
     const failureFlag = "sakina.browser-test.recovery-write-failed";
-    const local = window.localStorage;
-    const originalSetItem = local.setItem.bind(local);
-    Object.defineProperty(local, "setItem", {
-      configurable: true,
-      value(key, value) {
-        if (key === "sakina.settings.v1" && sessionStorage.getItem(failureFlag) !== "1") {
-          sessionStorage.setItem(failureFlag, "1");
-          throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
-        }
-        return originalSetItem(key, value);
-      },
-    });
+    const originalSetItem = Storage.prototype.setItem;
+    const originalRemoveItem = Storage.prototype.removeItem;
+    const shouldFail = (storage, key) => storage === window.localStorage &&
+      key === "sakina.settings.v1" && sessionStorage.getItem(failureFlag) !== "1";
+    Storage.prototype.setItem = function (key, value) {
+      if (shouldFail(this, key)) {
+        sessionStorage.setItem(failureFlag, "1");
+        throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
+      }
+      return originalSetItem.call(this, key, value);
+    };
+    Storage.prototype.removeItem = function (key) {
+      if (shouldFail(this, key)) {
+        sessionStorage.setItem(failureFlag, "1");
+        throw new DOMException("simulated interrupted recovery", "QuotaExceededError");
+      }
+      return originalRemoveItem.call(this, key);
+    };
     sessionStorage.setItem("sakina.browser-test.recovery-hook-installed", "1");
   });
 
   await recoveryPage.reload({ waitUntil: "networkidle" });
-  const interruptedState = await recoveryPage.evaluate(() => ({
-    body: document.body.innerText,
-    hookInstalled: sessionStorage.getItem("sakina.browser-test.recovery-hook-installed"),
-    failureInjected: sessionStorage.getItem("sakina.browser-test.recovery-write-failed"),
-  }));
+  const interruptedState = await recoveryPage.evaluate(async () => {
+    const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+    return {
+      body: document.body.innerText,
+      hookInstalled: sessionStorage.getItem("sakina.browser-test.recovery-hook-installed"),
+      failureInjected: sessionStorage.getItem("sakina.browser-test.recovery-write-failed"),
+      journalStillPending: await hasPendingLocalRestoreJournal(),
+    };
+  });
   if (!interruptedState.body.includes("حماية بيانات سكينة")) {
     throw new Error("Injected recovery interruption did not block startup. Diagnostics: " + JSON.stringify(interruptedState));
   }
