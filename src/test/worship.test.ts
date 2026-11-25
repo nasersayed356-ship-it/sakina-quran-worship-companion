@@ -50,6 +50,10 @@ describe("Khatma plan", () => {
     expect(await saveKhatma(st, { days: 30, start: "2026-10-30", done: [0, 1] })).toBe(true);
     expect(loadKhatma(st)?.done).toEqual([0, 1]);
     expect(await saveKhatma(st, { days: 30, start: "2026-10-30", done: Array.from({ length: 366 }, (_, i) => i) })).toBe(false);
+    expect(await saveKhatma(st, { days: 30, start: "2026-02-30", done: [] })).toBe(false);
+    expect(await saveKhatma(st, { days: 30, start: "2024-02-29", done: [] })).toBe(true);
+    m.set("sakina.khatma.v1", JSON.stringify({ days: 30, start: "2026-02-30", done: [] }));
+    expect(loadKhatma(st)).toBeNull();
     m.set("sakina.khatma.v1", "{bad");
     expect(loadKhatma(st)).toBeNull();
   });
