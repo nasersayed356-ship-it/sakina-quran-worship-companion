@@ -12,6 +12,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { arabicDigits } from "@/lib/numerals";
 import type { Settings } from "@/lib/settings";
 import { downloadLocalBackup, previewLocalBackupFile, type LocalBackupPreview } from "@/lib/backup";
+import type { RecordingConflictPolicy } from "@/lib/restore-import";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -51,6 +52,7 @@ function SettingsPage() {
   const [exportingBackup, setExportingBackup] = useState(false);
   const [checkingBackup, setCheckingBackup] = useState(false);
   const [backupPreview, setBackupPreview] = useState<LocalBackupPreview | null>(null);
+  const [restorePolicy, setRestorePolicy] = useState<RecordingConflictPolicy | "">("");
   const navigate = useNavigate();
 
   const locate = () => {
@@ -269,6 +271,7 @@ function SettingsPage() {
           onChange={async (event: ChangeEvent<HTMLInputElement>) => {
             const file = event.target.files?.[0];
             setBackupPreview(null);
+            setRestorePolicy("");
             if (!file) return;
             setCheckingBackup(true);
             try {
@@ -298,8 +301,36 @@ function SettingsPage() {
               <p>معرّفات تسجيل متعارضة مع الجهاز الحالي: {arabicDigits(backupPreview.existingRecordingConflicts)}</p>
             </div>
             <p>حجم الصوتيات: {arabicDigits((backupPreview.totalAudioBytes / (1024 * 1024)).toFixed(2))} ميجابايت</p>
+            <div className="space-y-3 border-t border-border pt-3">
+              <p className="font-medium">كيف تريد التعامل مع التسجيلات عند الاستعادة؟</p>
+              <Select value={restorePolicy} onValueChange={(value) => setRestorePolicy(value as RecordingConflictPolicy)}>
+                <SelectTrigger className="w-full" aria-label="سياسة التسجيلات المتعارضة">
+                  <SelectValue placeholder="اختر سياسة التعامل مع التسجيلات" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="preserve-existing-recordings">الاحتفاظ بالتسجيلات الموجودة وإضافة غير المتعارض</SelectItem>
+                  <SelectItem value="replace-recordings">استبدال مكتبة التسجيلات بالكامل بتسجيلات النسخة</SelectItem>
+                </SelectContent>
+              </Select>
+              {restorePolicy === "preserve-existing-recordings" && (
+                <p className="text-xs text-muted-foreground">
+                  في المعاينة فقط: ستبقى تسجيلات هذا الجهاز، وستُتجاوز معرّفات النسخة المتعارضة ويُضاف غير المتعارض.
+                </p>
+              )}
+              {restorePolicy === "replace-recordings" && (
+                <p className="text-xs text-muted-foreground">
+                  في المعاينة فقط: ستُستبدل مكتبة التسجيلات الحالية بالكامل بمكتبة النسخة الاحتياطية؛ قد تفقد تسجيلات أُنشئت بعد تاريخ النسخة.
+                </p>
+              )}
+              <Button type="button" className="w-full sm:w-auto" disabled>
+                الاستعادة غير مفعّلة حاليًا
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                اختيار السياسة هنا لا ينفّذ أي تغيير ولا يستدعي محرك الاستعادة. هذه واجهة مراجعة فقط؛ سيظل التنفيذ معطّلًا إلى أن تكتمل المراجعة وتحصل آلية الاستعادة على موافقة صريحة.
+              </p>
+            </div>
             <p className="text-xs text-muted-foreground">
-              هذا فحص ومعاينة فقط. لم تُكتب البيانات ولم تُستعد التسجيلات. ستظل الاستعادة معطلة حتى اكتمال آلية حماية البيانات الحالية واختبار التعارضات والاسترجاع عند الفشل.
+              فحص الملف للقراءة فقط: لم تُكتب أي بيانات ولم تُستعد التسجيلات. عدد التعارضات يُحسب وقت المعاينة، وسيُعاد التحقق منه داخل قفل الاستعادة قبل أي تنفيذ مستقبلي.
             </p>
           </div>
         )}
