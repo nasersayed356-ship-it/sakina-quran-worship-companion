@@ -92,7 +92,12 @@ async function prepareLocalRestoreJournalUnlocked(
   factory: IDBFactory,
 ): Promise<void> {
   const current = await readCurrentSnapshot(storage, factory);
-  validateJournalSnapshot(current.snapshot, current.snapshot.audioKeys, current.audio.map((row) => row.value));
+  const journalAudio = await Promise.all(current.audio.map(async (row) => {
+    const bytes = await recordingAudioBytes(row.value);
+    if (!bytes) throw new Error("تعذّر تحويل أحد التسجيلات إلى صيغة حماية آمنة.");
+    return { key: row.key, value: bytes };
+  }));
+  validateJournalSnapshot(current.snapshot, current.snapshot.audioKeys, journalAudio.map((row) => row.value));
   const db = await openJournal(factory);
   try {
     const checkTx = db.transaction([JOURNAL_STORE, JOURNAL_AUDIO_STORE], "readonly");
@@ -109,7 +114,7 @@ async function prepareLocalRestoreJournalUnlocked(
     const done = transactionDone(tx);
     tx.objectStore(JOURNAL_STORE).put(current.snapshot);
     const audioStore = tx.objectStore(JOURNAL_AUDIO_STORE);
-    for (const row of current.audio) audioStore.put(row.value, row.key);
+    for (const row of journalAudio) audioStore.put(row.value, row.key);
     await done;
   } finally {
     db.close();
@@ -203,6 +208,11 @@ async function recoverPendingLocalRestoreUnlocked(
     return false;
   }
   snapshot = validateJournalSnapshot(snapshot, audioKeys, audioValues);
+  const recoveryAudioValues = await Promise.all(audioValues.map(async (value) => {
+    const bytes = await recordingAudioBytes(value);
+    if (!bytes) throw new Error("تعذّر تحويل أحد ملفات الحماية إلى صيغة تخزين متوافقة.");
+    return bytes;
+  }));
 
   // Restore each allowlisted key. If any write fails, keep the journal so the
   // operation can be retried before the app reads local data on the next load.
@@ -226,7 +236,7 @@ async function recoverPendingLocalRestoreUnlocked(
       metaStore.put(item);
     }
     for (let index = 0; index < audioKeys.length; index += 1) {
-      audioStore.put(audioValues[index], audioKeys[index]!);
+      audioStore.put(recoveryAudioValues[index], audioKeys[index]!);
     }
     await done;
   } finally {
@@ -242,7 +252,7 @@ async function recoverPendingLocalRestoreUnlocked(
     restored.snapshot.audioKeys,
     restored.audio.map((row) => row.value),
   );
-  await assertRestoredSnapshotMatches(snapshot, audioKeys, audioValues, restored);
+  await assertRestoredSnapshotMatches(snapshot, audioKeys, recoveryAudioValues, restored);
 
   await deleteJournalDatabase(factory);
   return true;

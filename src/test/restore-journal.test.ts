@@ -198,6 +198,31 @@ const replacement: RecordingMeta = {
   createdAt: "2026-11-23T11:00:00.000Z",
 };
 
+async function seedLegacyBlobRecording(factory: IDBFactory, meta: RecordingMeta, audio: Blob): Promise<void> {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = factory.open("sakina.memorization.v1", 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains("meta")) request.result.createObjectStore("meta", { keyPath: "id" });
+      if (!request.result.objectStoreNames.contains("audio")) request.result.createObjectStore("audio");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    const tx = db.transaction(["meta", "audio"], "readwrite");
+    const done = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    tx.objectStore("meta").put(meta);
+    tx.objectStore("audio").put(audio, meta.id);
+    await done;
+  } finally {
+    db.close();
+  }
+}
+
 describe("crash-recoverable local restore journal", () => {
   let factory: IDBFactory;
   beforeEach(() => {
@@ -370,6 +395,37 @@ describe("crash-recoverable local restore journal", () => {
     await expect(listRecordings(factory)).resolves.toEqual([original]);
     const restoredAudio = await getRecordingAudio(original.id, factory);
     expect(await restoredAudio?.text()).toBe("original-audio");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
+  });
+
+  it("normalizes legacy Blob recordings into ArrayBuffer during journal recovery", async () => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await seedLegacyBlobRecording(factory, original, new Blob(["legacy-audio"], { type: "audio/webm" }));
+    await prepareLocalRestoreJournal(storage, factory);
+
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
+    await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
+    expect(storage.getItem("sakina.settings.v1")).toContain('"dark"');
+
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open("sakina.memorization.v1", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    let storedValue: unknown;
+    try {
+      const tx = db.transaction("audio", "readonly");
+      const request = tx.objectStore("audio").get(original.id);
+      storedValue = await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    } finally {
+      db.close();
+    }
+    expect(storedValue).toBeInstanceOf(ArrayBuffer);
+    await expect((await getRecordingAudio(original.id, factory))?.text()).resolves.toBe("legacy-audio");
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
   });
 
