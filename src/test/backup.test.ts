@@ -30,6 +30,28 @@ const recording: RecordingMeta = {
 
 afterEach(() => vi.unstubAllGlobals());
 
+async function mutateRecordingStores(
+  factory: IDBFactory,
+  mutate: (meta: IDBObjectStore, audio: IDBObjectStore) => void,
+): Promise<void> {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = factory.open("sakina.memorization.v1", 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(["meta", "audio"], "readwrite");
+      mutate(tx.objectStore("meta"), tx.objectStore("audio"));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
 describe("local backup export", () => {
   let factory: IDBFactory;
   beforeEach(() => {
@@ -173,6 +195,29 @@ describe("read-only local backup preview", () => {
     expect(preview.existingRecordingConflicts).toBe(1);
     expect(preview.totalAudioBytes).toBe(new Blob(["private-audio"]).size);
     expect(storage.getItem("sakina.quran.reading.v1")).toBe(before);
+  });
+
+  it("refuses preview when an existing recording is missing its audio file", async () => {
+    await saveRecording(recording, new Blob(["existing-audio"], { type: "audio/webm" }), factory);
+    await mutateRecordingStores(factory, (_meta, audio) => audio.delete(recording.id));
+
+    const emptyBackup = await createLocalBackup(memoryStorage(), new IDBFactory());
+    await expect(previewLocalBackupFile({
+      size: emptyBackup.size,
+      text: () => emptyBackup.text(),
+    }, factory)).rejects.toThrow("مكتبة التسجيلات الحالية غير مكتملة");
+  });
+
+  it("refuses preview when the existing audio store contains an orphan file", async () => {
+    await mutateRecordingStores(factory, (_meta, audio) => {
+      audio.put(new Blob(["orphan-audio"], { type: "audio/webm" }), "orphan-recording");
+    });
+
+    const emptyBackup = await createLocalBackup(memoryStorage(), new IDBFactory());
+    await expect(previewLocalBackupFile({
+      size: emptyBackup.size,
+      text: () => emptyBackup.text(),
+    }, factory)).rejects.toThrow("مكتبة التسجيلات الحالية غير مكتملة");
   });
 
   it("rejects unsupported versions and malformed audio without writing anything", async () => {
