@@ -1,0 +1,116 @@
+import { spawn } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
+import { chromium } from "playwright";
+
+const baseURL = "http://127.0.0.1:4173";
+const env = {
+  ...process.env,
+  VITE_SUPABASE_URL: "https://example.supabase.co",
+  VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_browser_test_placeholder",
+};
+const server = spawn("bun", ["run", "dev", "--", "--host", "127.0.0.1", "--port", "4173", "--strictPort"], {
+  env,
+  stdio: ["ignore", "pipe", "pipe"],
+});
+let serverOutput = "";
+server.stdout.on("data", (chunk) => { serverOutput += chunk.toString(); });
+server.stderr.on("data", (chunk) => { serverOutput += chunk.toString(); });
+
+async function waitForServer() {
+  for (let attempt = 0; attempt < 90; attempt += 1) {
+    if (server.exitCode !== null) throw new Error(`Vite exited early:\n${serverOutput}`);
+    try {
+      const response = await fetch(baseURL);
+      if (response.ok) return;
+    } catch {}
+    await delay(1000);
+  }
+  throw new Error(`Vite did not become ready:\n${serverOutput}`);
+}
+
+const browser = await chromium.launch({ headless: true });
+try {
+  await waitForServer();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+
+  // 1. Real Chromium UI: settings, backup download, and read-only preview.
+  const page = await context.newPage();
+  await page.goto(`${baseURL}/settings`, { waitUntil: "networkidle" });
+  if (!(await page.getByRole("heading", { name: "الإعدادات" }).isVisible())) {
+    throw new Error("Settings page did not render in Chromium.");
+  }
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "تنزيل نسخة احتياطية" }).click();
+  const download = await downloadPromise;
+  if (!/^sakina-backup-.*\.json$/.test(download.suggestedFilename())) {
+    throw new Error(`Unexpected backup filename: ${download.suggestedFilename()}`);
+  }
+  const backupPath = await download.path();
+  if (!backupPath) throw new Error("Chromium did not provide the downloaded backup file.");
+  await page.getByLabel("اختيار ملف نسخة سكينة الاحتياطية").setInputFiles(backupPath);
+  await page.getByText("نتيجة الفحص: الملف صالح مبدئيًا للاستعادة").waitFor({ timeout: 15000 });
+
+  // 2. Real two-tab Web Locks contention using the application's lock helper.
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await Promise.all([
+    first.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" }),
+    second.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" }),
+  ]);
+  await first.evaluate(async () => {
+    const { withLocalDataWriteLock } = await import("/src/lib/local-data-lock.ts");
+    window.__lockEntered = false;
+    window.__releaseLock = null;
+    window.__lockPromise = withLocalDataWriteLock(async () => {
+      window.__lockEntered = true;
+      await new Promise((resolve) => { window.__releaseLock = resolve; });
+    });
+  });
+  await first.waitForFunction(() => window.__lockEntered === true);
+  await second.evaluate(async () => {
+    const { withLocalDataWriteLock } = await import("/src/lib/local-data-lock.ts");
+    window.__secondLockEntered = false;
+    window.__secondLockPromise = withLocalDataWriteLock(() => {
+      window.__secondLockEntered = true;
+    });
+  });
+  await delay(300);
+  const enteredTooEarly = await second.evaluate(() => window.__secondLockEntered === true);
+  if (enteredTooEarly) throw new Error("A second tab entered the app write lock while the first tab still held it.");
+  await first.evaluate(() => window.__releaseLock());
+  await first.evaluate(() => window.__lockPromise);
+  await second.evaluate(() => window.__secondLockPromise);
+  if (!(await second.evaluate(() => window.__secondLockEntered === true))) {
+    throw new Error("The second tab did not enter the app write lock after it was released.");
+  }
+
+  // 3. Real Chromium startup recovery: a pending journal must be recovered before Settings renders.
+  const recoveryPage = await context.newPage();
+  await recoveryPage.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+  const originalValue = await recoveryPage.evaluate(async () => {
+    const key = "sakina.settings.v1";
+    const original = localStorage.getItem(key);
+    const { prepareLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+    await prepareLocalRestoreJournal();
+    localStorage.setItem(key, "__browser_test_tamper__");
+    return original;
+  });
+  await recoveryPage.reload({ waitUntil: "networkidle" });
+  const recoveredValue = await recoveryPage.evaluate(() => localStorage.getItem("sakina.settings.v1"));
+  if (recoveredValue !== originalValue) {
+    throw new Error("Startup did not restore the pre-existing localStorage value from the pending journal.");
+  }
+  const pending = await recoveryPage.evaluate(async () => {
+    const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+    return hasPendingLocalRestoreJournal();
+  });
+  if (pending) throw new Error("Startup recovery left a completed rollback journal behind.");
+
+  await context.close();
+  console.log("PASS: Chromium settings + backup download + read-only preview.");
+  console.log("PASS: Two-tab Web Locks serialization using the app's lock helper.");
+  console.log("PASS: Startup recovery restores a pending journal before the app is used.");
+} finally {
+  await browser.close();
+  server.kill("SIGTERM");
+}
