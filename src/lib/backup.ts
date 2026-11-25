@@ -354,8 +354,38 @@ export async function previewLocalBackupFile(
     ? {}
     : tasbihSchema.parse(localData["sakina.tasbih.v1"]);
   const adhkar = localData["sakina.adhkar.progress.v1"] as { counts?: Record<string, number> } | null;
+  // A preview must not describe a restore as safe when the destination
+  // already contains broken recording pairs. The actual restore will recheck
+  // this under the cross-tab lock; this read-only check catches known damage
+  // early without changing either store.
   const existingRows = await readRecordingRows(factory);
-  const existingIds = new Set(existingRows.meta.map((item) => recordingMetaSchema.parse(item).id));
+  const existingMetadata = existingRows.meta.map((item) => recordingMetaSchema.parse(item));
+  const existingMetadataIds = existingMetadata.map((meta) => meta.id);
+  const existingAudioIds = existingRows.audioKeys.map((key) => {
+    if (typeof key !== "string" || !key.trim()) {
+      throw new Error("تحتوي مكتبة التسجيلات الحالية على مفتاح ملف صوتي غير صالح؛ أُوقفت المعاينة لحماية بياناتك.");
+    }
+    return key;
+  });
+  const existingAudioById = new Map(existingAudioIds.map((id, index) => [id, existingRows.audio[index]]));
+  if (new Set(existingMetadataIds).size !== existingMetadataIds.length ||
+      new Set(existingAudioIds).size !== existingAudioIds.length ||
+      existingMetadataIds.length !== existingAudioIds.length ||
+      existingMetadataIds.some((id) => !existingAudioById.has(id))) {
+    throw new Error("مكتبة التسجيلات الحالية غير مكتملة أو تحتوي ملفات يتيمة؛ أصلحها قبل استعادة نسخة احتياطية.");
+  }
+  for (const meta of existingMetadata) {
+    if (!validRange(quran, { surah: meta.surah, from: meta.from, to: meta.to })) {
+      throw new Error("تحتوي مكتبة التسجيلات الحالية على نطاق آيات غير صالح؛ أُوقفت المعاينة.");
+    }
+    const audio = existingAudioById.get(meta.id);
+    if (!(audio instanceof Blob) || !Number.isSafeInteger(audio.size) || audio.size <= 0 ||
+        typeof audio.type !== "string" || !audio.type.startsWith("audio/") ||
+        (meta.mimeType && audio.type && meta.mimeType.split(";")[0] !== audio.type.split(";")[0])) {
+      throw new Error("تحتوي مكتبة التسجيلات الحالية على ملف صوتي تالف أو غير مطابق؛ أُوقفت المعاينة.");
+    }
+  }
+  const existingIds = new Set(existingMetadataIds);
   const existingRecordingConflicts = [...ids].filter((id) => existingIds.has(id)).length;
 
   return {
