@@ -103,3 +103,55 @@
 - صفحة الفهرس الرسمية العامة تعرض أسماء القراء الحاليين، ومن بينهم الطبلاوي والمنشاوي والبنا ونعينع وهزاع البلوشي: https://www.mp3quran.net/ar/reciters
 
 **حدود هذا التحقق:** صفحات القارئ تؤكد وجود المصحف وفهرس السور على موقع المصدر، لكنها لا تثبت أن المسارات المحلية المركبة في `audioUrl()` على نطاق `cdn.mp3quran.net/audio/...` تطابق روابط الملفات الفعلية في حقل `server` لكل مصحف، ولا تثبت نجاح طلبات HTTP/Range أو التشغيل من داخل سكينة لكل سورة. لذلك لم تُغيّر قائمة الكود أو المسارات، وبقي `coverageVerified: false` لكل القراء إلى حين اختبار روابط الملفات نفسها وربط كل قارئ بمصحفه المحدد.
+
+
+## فحص فهارس ملفات CDN حسب مسارات الكود — ٢٥ نوفمبر ٢٠٢٦
+
+أُجري بحث موجه عن فهارس المجلدات في النطاق `cdn.mp3quran.net` باستخدام مسارات `audioUrl()` الحالية. ظهرت صفحات فهرس قابلة للفهرسة وتعرض ملفات MP3 فعلية (ومنها `001.mp3`) للمسارات التالية:
+
+- `abdulrahman-sudais/r1` — فهرس الملفات يعرض السور وأحجامها.
+- `saud-shuraim/r1`
+- `maher-muaiqly/r1`
+- `mishary-alafasy/r1`
+- `abdulbasit-abdulsamad/r3`
+- `muhammad-minshawi/r1`
+- `mahmoud-husary/r1`
+- `mustafa-ismail/r1`
+- `abubakr-shatri/r1`
+- `fares-abbad/r1`
+- `muhammad-tablawi/r1`
+- `mahmoud-banna/r1`
+- `ahmad-naina/r1`
+- `ahmad-ajmi/r1`
+- `yasser-dosari/r1`
+- `hazza-balushi/r1`
+
+بالنسبة إلى سعد الغامدي وناصر القطامي، ظهرت صفحات استماع حديثة تفصح عن مجلد CDN نفسه وتعرض تغطية 114 سورة ورواية حفص المرتل:
+- `saad-ghamdi/r1`
+- `nasser-qatami/r1`
+
+المراجع المساندة:
+- فهرس السديس: https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/
+- فهرس الشريم: https://cdn.mp3quran.net/audio/saud-shuraim/r1/
+- فهرس المعيقلي: https://cdn.mp3quran.net/audio/maher-muaiqly/r1/
+- فهرس العفاسي: https://cdn.mp3quran.net/audio/mishary-alafasy/r1/
+- فهرس عبدالباسط: https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/
+- فهرس المنشاوي: https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/
+- فهرس الحصري: https://cdn.mp3quran.net/audio/mahmoud-husary/r1/
+- فهرس مصطفى إسماعيل: https://cdn.mp3quran.net/audio/mustafa-ismail/r1/
+- فهرس الشاطري: https://cdn.mp3quran.net/audio/abubakr-shatri/r1/
+- فهرس فارس عباد: https://cdn.mp3quran.net/audio/fares-abbad/r1/
+- فهرس الطبلاوي: https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/
+- فهرس البنا: https://cdn.mp3quran.net/audio/mahmoud-banna/r1/
+- فهرس نعينع: https://cdn.mp3quran.net/audio/ahmad-naina/r1/
+- فهرس العجمي: https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/
+- فهرس ياسر الدوسري: https://cdn.mp3quran.net/audio/yasser-dosari/r1/
+- فهرس هزاع البلوشي: https://cdn.mp3quran.net/audio/hazza-balushi/r1/
+- صفحة سعد الغامدي التي تعرض مجلد CDN: https://allahservants.com/ar/listen/saad-ghamdi
+- صفحة ناصر القطامي التي تعرض مجلد CDN: https://allahservants.com/ar/listen/nasser-qatami
+
+**حدود الدليل:** فهارس CDN المفهرسة تثبت أن المسارات تحتوي ملفات ظاهرة لمحرك البحث وقت فهرستها، ولا تعادل فحص HTTP حيًا في تاريخ المراجعة، ولا تثبت أن كل رقم سورة موجود. صفحات سعد وناصر المذكورة مصادر طرف ثالث تصف مسار MP3Quran ولا تُعامل كبديل عن استجابة المصدر الرسمية. كما أن البحث لا يقدم بعد استجابة HEAD/GET/Range أو Content-Type أو ETag لكل ملف.
+
+**نتيجة هزاع البلوشي:** فهرس CDN المفهرس يعرض قائمة ملفات متفرقة، ولا يجوز الاستدلال من المقتطف الظاهر وحده على أن قائمة الـ91 المحلية كلها صحيحة أو خاطئة؛ نتيجة البحث قد تكون مقتطفًا محدود الكلمات. تبقى مطابقة القائمة كاملة مع استجابة API الحية أو جرد HTTP مباشر مطلوبة.
+
+**قرار الكود:** لم تتغير أي قيمة في `src/lib/recitations.ts`، ولم يُرفع `coverageVerified` لأي قارئ. وجود ملفات لبعض السور لا يجيز عرض تغطية كاملة، ولا يجوز إزالة السور غير المؤكدة أو استبدال روابطها قبل جرد كامل قابل لإعادة الإنتاج.
