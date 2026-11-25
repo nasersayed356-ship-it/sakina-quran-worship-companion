@@ -166,13 +166,13 @@ try {
         createdAt: "2026-11-23T10:00:00.000Z", durationMs: 5000, mimeType: "audio/webm",
       });
       stage = "seed backup recordings";
-      localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "backup" }));
+      localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
       await saveRecording(makeMeta("browser-shared-recording", "تسجيل النسخة المتعارض"), new Blob(["backup-conflict"], { type: "audio/webm" }));
       await saveRecording(makeMeta("browser-incoming-recording", "تسجيل وارد"), new Blob(["incoming-audio"], { type: "audio/webm" }));
       stage = "create backup";
       const backup = await createLocalBackup();
       stage = "seed device recordings";
-      localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "device" }));
+      localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
       await saveRecording(makeMeta("browser-shared-recording", "تسجيل الجهاز الأحدث"), new Blob(["device-audio"], { type: "audio/webm" }));
       await saveRecording(makeMeta("browser-device-only-recording", "تسجيل محلي فقط"), new Blob(["device-only-audio"], { type: "audio/webm" }));
       stage = "run preserve-existing restore";
@@ -213,7 +213,7 @@ try {
     throw new Error(`Real-browser preserve-existing merge failed during ${mergeCheck.stage}: ${mergeCheck.error}`);
   }
   if (mergeCheck.importedRecordings !== 1 || mergeCheck.skippedConflicts !== 1 ||
-      mergeCheck.theme !== "backup" ||
+      mergeCheck.theme !== "dark" ||
       JSON.stringify(mergeCheck.metadata) !== JSON.stringify(expectedMergeMetadata) ||
       mergeCheck.sharedAudio !== "device-audio" ||
       mergeCheck.incomingAudio !== "incoming-audio" ||
