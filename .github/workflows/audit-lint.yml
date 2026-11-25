@@ -15,7 +15,7 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out audit branch
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
@@ -34,5 +34,8 @@ jobs:
         run: |
           bun run lint -- --rule='prettier/prettier: off'
 
-      - name: Run local backup validation tests
-        run: bun run test -- src/test/backup.test.ts src/test/restore-journal.test.ts src/test/local-data-lock.test.ts src/test/restore-import.test.ts
+      - name: Run complete unit test suite
+        run: bun run test
+
+      - name: Build production application
+        run: bun run build
