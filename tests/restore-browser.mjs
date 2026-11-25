@@ -127,24 +127,33 @@ try {
 
   // Inject a failure specifically inside startup recovery: after its
   // localStorage restoration, abort the recordings-store write transaction.
-  // This avoids accidentally intercepting ordinary settings persistence.
+  // Use defineProperty to ensure the native prototype method is replaced.
   await recoveryPage.addInitScript(() => {
     const failureFlag = "sakina.browser-test.recovery-write-failed";
     const originalTransaction = IDBDatabase.prototype.transaction;
-    IDBDatabase.prototype.transaction = function (...args) {
-      const [stores, mode] = args;
-      const isRecordingsWrite =
-        this.name === "sakina.memorization.v1" &&
-        mode === "readwrite" &&
-        (Array.isArray(stores)
-          ? stores.length === 2 && stores.includes("meta") && stores.includes("audio")
-          : stores === "meta" || stores === "audio");
-      if (isRecordingsWrite && sessionStorage.getItem(failureFlag) !== "1") {
-        sessionStorage.setItem(failureFlag, "1");
-        throw new DOMException("simulated interrupted recovery", "AbortError");
-      }
-      return originalTransaction.apply(this, args);
-    };
+    Object.defineProperty(IDBDatabase.prototype, "transaction", {
+      configurable: true,
+      writable: true,
+      value: function (...args) {
+        const [stores, mode] = args;
+        const isRecordingsWrite =
+          this.name === "sakina.memorization.v1" &&
+          mode === "readwrite" &&
+          Array.isArray(stores) &&
+          stores.length === 2 &&
+          stores.includes("meta") &&
+          stores.includes("audio");
+        if (isRecordingsWrite && sessionStorage.getItem(failureFlag) !== "1") {
+          sessionStorage.setItem(failureFlag, "1");
+          throw new DOMException("simulated interrupted recovery", "AbortError");
+        }
+        return originalTransaction.apply(this, args);
+      },
+    });
+    sessionStorage.setItem(
+      "sakina.browser-test.transaction-hook",
+      JSON.stringify(Object.getOwnPropertyDescriptor(IDBDatabase.prototype, "transaction")),
+    );
     sessionStorage.setItem("sakina.browser-test.recovery-hook-installed", "1");
   });
 
