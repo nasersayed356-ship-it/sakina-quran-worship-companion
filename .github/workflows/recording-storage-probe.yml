@@ -28,3 +28,7 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node tests/recording-storage-browser.mjs
+      - name: Probe recitation player interactions
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node tests/recitation-player-browser.mjs
