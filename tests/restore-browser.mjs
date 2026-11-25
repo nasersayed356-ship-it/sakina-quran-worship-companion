@@ -56,7 +56,8 @@ try {
   if (mobileLayout.direction !== "rtl" || mobileLayout.documentWidth > mobileLayout.viewportWidth + 1) throw new Error("Mobile RTL/overflow check failed: " + JSON.stringify(mobileLayout));
 
   // 1b. Desktop viewport: Arabic direction and horizontal overflow check.
-  const desktopPage = await context.newPage({ viewport: { width: 1440, height: 960 } });
+  const desktopPage = await context.newPage();
+  await desktopPage.setViewportSize({ width: 1440, height: 960 });
   await desktopPage.goto(`${baseURL}/settings`, { waitUntil: "networkidle" });
   await desktopPage.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
   const desktopLayout = await desktopPage.evaluate(() => ({
