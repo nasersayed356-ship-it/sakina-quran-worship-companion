@@ -87,16 +87,16 @@ try {
 
   // Next and previous controls must request the corresponding exact surah URLs.
   await page.getByRole("button", { name: "السورة التالية" }).click();
-  await page.getByRole("link", { name: "سورة البقرة" }).waitFor({ state: "visible" });
+  await page.getByRole("link", { name: "سورة البقرة", exact: true }).waitFor({ state: "visible" });
   await page.waitForFunction(() => [...document.querySelectorAll("audio")].some((audio) => audio.currentSrc.endsWith("/002.mp3")));
   await page.getByRole("button", { name: "السورة السابقة" }).click();
-  await page.getByRole("link", { name: "سورة الفاتحة" }).waitFor({ state: "visible" });
+  await page.getByRole("link", { name: "سورة الفاتحة", exact: true }).waitFor({ state: "visible" });
 
   // A deterministic HTTP failure must produce the user-facing error and retry control.
   await page.getByRole("button", { name: "السورة التالية" }).click();
-  await page.getByRole("link", { name: "سورة البقرة" }).waitFor({ state: "visible" });
+  await page.getByRole("link", { name: "سورة البقرة", exact: true }).waitFor({ state: "visible" });
   await page.getByRole("button", { name: "السورة التالية" }).click();
-  await page.getByRole("link", { name: "سورة آل عمران" }).waitFor({ state: "visible" });
+  await page.getByRole("link", { name: "سورة آل عمران", exact: true }).waitFor({ state: "visible" });
   await page.getByRole("alert").filter({ hasText: "تعذّر تحميل التلاوة" }).waitFor({ state: "visible", timeout: 10000 });
   await page.getByRole("button", { name: "إعادة تحميل التلاوة" }).waitFor({ state: "visible" });
 
