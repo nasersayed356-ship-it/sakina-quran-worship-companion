@@ -1,154 +1,54 @@
-# Sakina Quran Worship Companion
+# سَكِينَة – SAKINA
 
-Yes, begin building SAKINA, but I want a functional application,
+رفيقك إلى القرآن والعبادة والطمأنينة.
 
-not merely a visual prototype.
+سَكِينَة تطبيق عربيّ أولًا (RTL) لمرافقة القراءة والعبادة، ويُطوَّر مع إعطاء الأولوية لصحة المحتوى الديني، وموثوقية حفظ البيانات، ووضوح حالة كل ميزة.
 
+## التقنيات
 
+- TanStack Start وReact 19 وTypeScript.
+- Supabase مكوّن ضمن البنية التقنية؛ لا يعني ذلك أن الحسابات أو المزامنة السحابية مفعّلة للمستخدمين.
+- تخزين محلي للبيانات الشخصية والتسجيلات الصوتية عبر المتصفح.
+- اختبارات آلية باستخدام Vitest، وفحوص متصفحات حقيقية باستخدام Playwright.
 
-Start with Phase 1 and establish a production-oriented architecture
+## مبادئ التطوير
 
-that can support both a responsive web application and a future
+1. العربية هي اللغة الأساسية، مع دعم RTL في جميع الواجهات.
+2. لا تُنشأ آيات قرآنية أو أحاديث أو نسب تلاوات بالذكاء الاصطناعي؛ يجب اعتماد مصادر موثوقة والتحقق من النص والنسبة وحقوق الاستخدام.
+3. لا تُعرض وظيفة على أنها مكتملة إذا كانت مجرد واجهة أو زر غير موصول بسلوك حقيقي.
+4. التسجيلات الصوتية الشخصية تبقى محلية افتراضيًا، ولا تُرفع إلى أي خدمة دون موافقة صريحة ومستنيرة.
+5. لا تُفعّل الحسابات أو المزامنة قبل استكمال تصميم قاعدة البيانات وسياسات العزل واختبارات أمن المستخدمين.
+6. لا تُفعّل استعادة النسخ الاحتياطية للمستخدمين قبل اكتمال مراجعة ضمانات الاسترجاع والتعافي واختبارات المتصفحات.
+7. لا يُعد نجاح بناء الويب أو اختبارات محاكاة الهاتف إثباتًا لاختبار التطبيق على هاتف فعلي، ولا يعني إنشاء APK أو AAB.
+8. لا تُدمج تغييرات التطوير في الفرع الرئيسي ولا تُنشر النسخة الإنتاجية دون مراجعة وموافقة صريحة.
 
-standalone Android application.
+## التشغيل المحلي
 
+المتطلبات: Bun بإصدار متوافق مع إعدادات المشروع.
 
-
-IMPORTANT REQUIREMENTS:
-
-
-
-1. Build an Arabic-first application with correct RTL layout,
-
-   responsive design, and the visual identity described in my
-
-   original specification: royal blue, gold, and emerald green.
-
-
-
-2. Create a complete navigation structure for:
-
-   Home, Quran, Memorization & Recording, Qiyam Al-Layl,
-
-   Adhkar, Prayer Times, Qibla, Khatma Planner, Audio Library,
-
-   Calendar, Favorites, and Settings.
-
-
-
-3. Implement real functionality wherever possible.
-
-   Do not create fake buttons, simulated success messages,
-
-   or features that only look functional.
-
-
-
-4. Establish a reliable data architecture and persistent storage.
-
-   Explain which data is stored locally and which data requires a
-
-   backend or external service.
-
-
-
-5. For Quran content, use a verified source.
-
-   Never generate or reconstruct Quranic verses with AI.
-
-   Preserve Arabic text, diacritics, verse order, and verse numbers.
-
-   If the verified dataset is not available, clearly identify
-
-   the missing dependency instead of inventing content.
-
-
-
-6. Design the memorization and audio recording workflow carefully.
-
-   Test browser microphone permissions, recording, playback,
-
-   persistence, and deletion wherever supported.
-
-   Never upload personal recordings without explicit consent.
-
-
-
-7. Make the PWA installable where supported, with an appropriate
-
-   manifest, icons, theme colors, and service worker.
-
-   Implement offline caching only for resources that can safely
-
-   and legally be cached.
-
-
-
-8. Keep the architecture maintainable and document the technical
-
-   path for packaging the application as a standalone Android app
-
-   in the future. Do not claim that an APK or AAB has been created.
-
-
-
-9. Separate completed features from placeholders and features
-
-   requiring external APIs, verified datasets, additional code,
-
-   or native Android integration.
-
-
-
-10. Do not attempt to implement the entire application in one step.
-
-    First build and verify Phase 1:
-
-    - Project foundation
-
-    - Arabic RTL design system
-
-    - Navigation
-
-    - Responsive application shell
-
-    - Persistent settings
-
-    - PWA configuration
-
-    - Initial tests
-
-
-
-Before proceeding to the next phase, provide a concise report of
-
-what is actually implemented, what has been tested, and what
-
-remains.
-
-
-
-Start Phase 1 now.
-
-This project was built with [Lovable](https://lovable.dev).
-
-**Live app**: https://sakina-quran-worship-companion.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/3586c3b5-6952-47c3-a84b-952473c0de80).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```bash
+git clone <repository-url>
+cd sakina-quran-worship-companion
+bun install --frozen-lockfile
+bun run dev
 ```
+
+## الفحوص
+
+```bash
+bun run lint
+bun run test
+bun run build
+```
+
+قد يتضمن إعداد ESLint قواعد تنسيق Prettier ذات مخالفات قديمة في ملفات لم تُعدّل؛ لذلك يستخدم مسار التدقيق الحالي تعطيل قاعدة التنسيق وحدها مع إبقاء فحوص ESLint الأخرى فعّالة.
+
+## حالة الميزات
+
+يجب التمييز دائمًا بين:
+- منفّذ ومختبَر آليًا.
+- منفّذ جزئيًا أو يحتاج اختبارًا على جهاز فعلي.
+- يحتاج مصدرًا أو خدمة خارجية أو مراجعة حقوق.
+- مخطّط له ولم يُنفّذ بعد.
+
+لا يُعد وجود صفحة أو عنصر تنقّل دليلًا كافيًا على اكتمال الوظيفة التي يشير إليها.
