@@ -50,6 +50,22 @@ try {
   await page.getByLabel("اختيار ملف نسخة سكينة الاحتياطية").setInputFiles(backupPath);
   await page.getByText("نتيجة الفحص: الملف صالح مبدئيًا للاستعادة").waitFor({ timeout: 15000 });
 
+  // 1b. Desktop viewport: Arabic direction and horizontal overflow check.
+  const desktopPage = await context.newPage({ viewport: { width: 1440, height: 960 } });
+  await desktopPage.goto(`${baseURL}/settings`, { waitUntil: "networkidle" });
+  await desktopPage.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
+  const desktopLayout = await desktopPage.evaluate(() => ({
+    direction: getComputedStyle(document.body).direction,
+    viewportWidth: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+  }));
+  if (desktopLayout.direction !== "rtl") {
+    throw new Error(`Desktop Arabic layout is not RTL: ${JSON.stringify(desktopLayout)}`);
+  }
+  if (desktopLayout.documentWidth > desktopLayout.viewportWidth + 1) {
+    throw new Error(`Desktop settings page has horizontal overflow: ${JSON.stringify(desktopLayout)}`);
+  }
+  await desktopPage.close();
   // 2. Real two-tab Web Locks contention using the application's lock helper.
   const first = await context.newPage();
   const second = await context.newPage();
@@ -107,7 +123,8 @@ try {
   if (pending) throw new Error("Startup recovery left a completed rollback journal behind.");
 
   await context.close();
-  console.log("PASS: Chromium settings + backup download + read-only preview.");
+  console.log("PASS: Chromium settings + backup download + read-only preview at mobile viewport.");
+  console.log("PASS: Desktop viewport Arabic RTL direction and no horizontal overflow.");
   console.log("PASS: Two-tab Web Locks serialization using the app's lock helper.");
   console.log("PASS: Startup recovery restores a pending journal before the app is used.");
 } finally {
