@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import { createLocalBackup } from "@/lib/backup";
 import { getRecordingAudio, listRecordings, saveRecording, type RecordingMeta } from "@/lib/recordings-db";
-import { hasPendingLocalRestoreJournal } from "@/lib/restore-journal";
+import { hasPendingLocalRestoreJournal, recoverPendingLocalRestore } from "@/lib/restore-journal";
 import { restoreLocalBackupFile } from "@/lib/restore-import";
 
 function memoryStorage(): Storage {
@@ -34,6 +34,64 @@ function meta(id: string, title: string): RecordingMeta {
     durationMs: 5000,
     mimeType: "audio/webm",
   };
+}
+
+function failFirstRecordingWrite(factory: IDBFactory): IDBFactory {
+  let shouldFail = true;
+  return {
+    open(name: string, version?: number) {
+      const request = factory.open(name, version);
+      return new Proxy(request, {
+        get(target, property) {
+          if (property === "result" && name === "sakina.memorization.v1") {
+            const database = target.result;
+            return new Proxy(database, {
+              get(db, dbProperty) {
+                if (dbProperty === "transaction") {
+                  return (storeNames: string | string[], mode?: IDBTransactionMode) => {
+                    const tx = db.transaction(storeNames, mode);
+                    if (!shouldFail || mode !== "readwrite" || !Array.isArray(storeNames) ||
+                        !storeNames.includes("meta") || !storeNames.includes("audio")) return tx;
+                    return new Proxy(tx, {
+                      get(transaction, txProperty) {
+                        if (txProperty === "objectStore") {
+                          return (storeName: string) => {
+                            const store = transaction.objectStore(storeName);
+                            return new Proxy(store, {
+                              get(objectStore, storeProperty) {
+                                const value = Reflect.get(objectStore, storeProperty, objectStore);
+                                if (storeName === "audio" && storeProperty === "put" && typeof value === "function") {
+                                  return (...args: unknown[]) => {
+                                    const result = Reflect.apply(value, objectStore, args);
+                                    shouldFail = false;
+                                    transaction.abort();
+                                    return result;
+                                  };
+                                }
+                                return typeof value === "function" ? value.bind(objectStore) : value;
+                              },
+                            });
+                          };
+                        }
+                        const value = Reflect.get(transaction, txProperty, transaction);
+                        return typeof value === "function" ? value.bind(transaction) : value;
+                      },
+                    });
+                  };
+                }
+                const value = Reflect.get(db, dbProperty, db);
+                return typeof value === "function" ? value.bind(db) : value;
+              },
+            });
+          }
+          const value = Reflect.get(target, property, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    },
+    deleteDatabase: factory.deleteDatabase.bind(factory),
+    cmp: factory.cmp.bind(factory),
+  } as IDBFactory;
 }
 
 describe("journal-protected local backup restore engine", () => {
@@ -119,6 +177,51 @@ describe("journal-protected local backup restore engine", () => {
     expect(backing.getItem("sakina.quran.reading.v1")).toContain('"surah":1');
     await expect(listRecordings(targetFactory)).resolves.toEqual([meta("old-1", "تسجيل الجهاز")]);
     await expect((await getRecordingAudio("old-1", targetFactory))?.text()).resolves.toBe("old-audio");
+    expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
+  });
+
+  it("rolls back a failed IndexedDB replacement transaction", async () => {
+    const sourceStorage = memoryStorage();
+    sourceStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await saveRecording(meta("incoming-1", "تسجيل النسخة"), new Blob(["backup-audio"], { type: "audio/webm" }), sourceFactory);
+    const backup = await createLocalBackup(sourceStorage, sourceFactory);
+
+    const targetStorage = memoryStorage();
+    targetStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
+    await saveRecording(meta("old-1", "تسجيل الجهاز"), new Blob(["old-audio"], { type: "audio/webm" }), targetFactory);
+
+    await expect(restoreLocalBackupFile(
+      fileFrom(backup),
+      "replace-recordings",
+      targetStorage,
+      failFirstRecordingWrite(targetFactory),
+    )).rejects.toThrow("معاملة مكتبة التسجيلات");
+
+    expect(targetStorage.getItem("sakina.settings.v1")).toContain('"light"');
+    await expect(listRecordings(targetFactory)).resolves.toEqual([meta("old-1", "تسجيل الجهاز")]);
+    await expect((await getRecordingAudio("old-1", targetFactory))?.text()).resolves.toBe("old-audio");
+    expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
+  });
+
+  it("retains the journal if automatic rollback fails and startup recovery can retry", async () => {
+    const sourceStorage = memoryStorage();
+    sourceStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    const backup = await createLocalBackup(sourceStorage, sourceFactory);
+
+    const targetStorage = memoryStorage();
+    targetStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
+    const failingStorage = {
+      getItem: targetStorage.getItem.bind(targetStorage),
+      removeItem: targetStorage.removeItem.bind(targetStorage),
+      setItem: () => { throw new Error("persistent storage failure"); },
+    } as unknown as Storage;
+
+    await expect(restoreLocalBackupFile(fileFrom(backup), "replace-recordings", failingStorage, targetFactory))
+      .rejects.toThrow("احتُفظ بسجل الحماية");
+    expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(true);
+
+    await expect(recoverPendingLocalRestore(targetStorage, targetFactory)).resolves.toBe(true);
+    expect(targetStorage.getItem("sakina.settings.v1")).toContain('"light"');
     expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
   });
 
