@@ -172,13 +172,13 @@ async function main() {
       const fileName = `${String(surah).padStart(3, "0")}.mp3`;
       const apiBase = moshaf.server.endsWith("/") ? moshaf.server : `${moshaf.server}/`;
       const appUrl = `https://cdn.mp3quran.net/audio/${entry.localPath}/${fileName}`;
-      probeResults.push({
+      const probeMeta = {
         localId: entry.localId,
         apiReciterId: entry.matches.find((match) => match.selectedLocalMoshaf)?.apiReciterId,
         moshafId: moshaf.moshafId,
-        ...(await probeAudio(`${apiBase}${fileName}`, surah, "api-server")),
-        ...(await probeAudio(appUrl, surah, "app-cdn")),
-      });
+      };
+      probeResults.push({ ...probeMeta, ...(await probeAudio(`${apiBase}${fileName}`, surah, "api-server")) });
+      probeResults.push({ ...probeMeta, ...(await probeAudio(appUrl, surah, "app-cdn")) });
     }
   }
 
