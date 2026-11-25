@@ -35,4 +35,4 @@ jobs:
           bun run lint -- --rule='prettier/prettier: off'
 
       - name: Run local backup validation tests
-        run: bun run test -- src/test/backup.test.ts src/test/restore-journal.test.ts src/test/local-data-lock.test.ts
+        run: bun run test -- src/test/backup.test.ts src/test/restore-journal.test.ts src/test/local-data-lock.test.ts src/test/restore-import.test.ts
