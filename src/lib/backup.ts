@@ -35,6 +35,12 @@ export type LocalBackup = {
   }>;
 };
 
+function isValidCalendarDate(value: string): boolean {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const timestamp = Date.parse(`${value}T00:00:00.000Z`);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+}
+
 function parseStoredValue(storage: Pick<Storage, "getItem">, key: string): unknown | null {
   const raw = storage.getItem(key);
   if (raw === null) return null;
@@ -63,7 +69,7 @@ function validateLocalData(storage: Pick<Storage, "getItem">): LocalBackup["loca
   }
   if (values["sakina.khatma.v1"] !== null) {
     const plan = khatmaSchema.parse(values["sakina.khatma.v1"]);
-    if (Number.isNaN(Date.parse(`${plan.start}T00:00:00`)) || new Set(plan.done).size !== plan.done.length || plan.done.some((day) => day >= plan.days)) {
+    if (!isValidCalendarDate(plan.start) || new Set(plan.done).size !== plan.done.length || plan.done.some((day) => day >= plan.days)) {
       throw new Error("بيانات الختمة غير مكتملة أو غير متسقة.");
     }
   }
@@ -72,7 +78,7 @@ function validateLocalData(storage: Pick<Storage, "getItem">): LocalBackup["loca
     const progress = values["sakina.adhkar.progress.v1"];
     if (!progress || typeof progress !== "object" || Array.isArray(progress)) throw new Error("بيانات متابعة الأذكار غير صالحة.");
     const record = progress as Record<string, unknown>;
-    if (typeof record.date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(record.date) || !record.counts || typeof record.counts !== "object" || Array.isArray(record.counts)) {
+    if (typeof record.date !== "string" || !isValidCalendarDate(record.date) || !record.counts || typeof record.counts !== "object" || Array.isArray(record.counts)) {
       throw new Error("بيانات تاريخ متابعة الأذكار غير صالحة.");
     }
     for (const [key, count] of Object.entries(record.counts as Record<string, unknown>)) {
