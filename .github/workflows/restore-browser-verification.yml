@@ -38,7 +38,7 @@ jobs:
         run: bun add --no-save playwright@1.56.1
 
       - name: Install browser engines
-        run: bunx playwright install --with-deps chromium firefox webkit
+        run: bunx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Run real browser checks
         env:
