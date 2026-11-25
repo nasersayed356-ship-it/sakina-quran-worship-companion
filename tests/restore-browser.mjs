@@ -149,35 +149,47 @@ try {
   }
   await restoreContext.close();
 
-  // 1d. Exercise preserve-existing merge and collision handling in a real browser.
+  // 1d. Exercise preserve-existing merge using separate source and target browser profiles.
+  const sourceContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const sourcePage = await sourceContext.newPage();
+  await sourcePage.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+  await sourcePage.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
+  const backupPayload = await sourcePage.evaluate(async () => {
+    const { saveRecording } = await import("/src/lib/recordings-db.ts");
+    const { createLocalBackup } = await import("/src/lib/backup.ts");
+    const makeMeta = (id, title) => ({
+      id, title, surah: 1, surahName: "الفاتحة", from: 1, to: 7,
+      createdAt: "2026-11-23T10:00:00.000Z", durationMs: 5000, mimeType: "audio/webm",
+    });
+    localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await saveRecording(makeMeta("browser-shared-recording", "تسجيل النسخة المتعارض"), new Blob(["backup-conflict"], { type: "audio/webm" }));
+    await saveRecording(makeMeta("browser-incoming-recording", "تسجيل وارد"), new Blob(["incoming-audio"], { type: "audio/webm" }));
+    const backup = await createLocalBackup();
+    return { text: await backup.text(), size: backup.size };
+  });
+  await sourceContext.close();
+
   const mergeContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const mergePage = await mergeContext.newPage();
   await mergePage.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
   await mergePage.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
-  const mergeCheck = await mergePage.evaluate(async () => {
+  const mergeCheck = await mergePage.evaluate(async ({ backupText, backupSize }) => {
     let stage = "module imports";
     try {
       const { saveRecording, listRecordings, getRecordingAudio } = await import("/src/lib/recordings-db.ts");
-      const { createLocalBackup } = await import("/src/lib/backup.ts");
       const { restoreLocalBackupFile } = await import("/src/lib/restore-import.ts");
       const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
       const makeMeta = (id, title) => ({
         id, title, surah: 1, surahName: "الفاتحة", from: 1, to: 7,
         createdAt: "2026-11-23T10:00:00.000Z", durationMs: 5000, mimeType: "audio/webm",
       });
-      stage = "seed backup recordings";
-      localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
-      await saveRecording(makeMeta("browser-shared-recording", "تسجيل النسخة المتعارض"), new Blob(["backup-conflict"], { type: "audio/webm" }));
-      await saveRecording(makeMeta("browser-incoming-recording", "تسجيل وارد"), new Blob(["incoming-audio"], { type: "audio/webm" }));
-      stage = "create backup";
-      const backup = await createLocalBackup();
-      stage = "seed device recordings";
+      stage = "seed target device data";
       localStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
       await saveRecording(makeMeta("browser-shared-recording", "تسجيل الجهاز الأحدث"), new Blob(["device-audio"], { type: "audio/webm" }));
       await saveRecording(makeMeta("browser-device-only-recording", "تسجيل محلي فقط"), new Blob(["device-only-audio"], { type: "audio/webm" }));
       stage = "run preserve-existing restore";
       const result = await restoreLocalBackupFile(
-        { size: backup.size, text: () => backup.text() },
+        { size: backupSize, text: async () => backupText },
         "preserve-existing-recordings",
       );
       stage = "verify preserved and imported recordings";
@@ -203,7 +215,7 @@ try {
         errorStack: error instanceof Error ? error.stack : "",
       };
     }
-  });
+  }, { backupText: backupPayload.text, backupSize: backupPayload.size });
   const expectedMergeMetadata = [
     { id: "browser-device-only-recording", title: "تسجيل محلي فقط" },
     { id: "browser-incoming-recording", title: "تسجيل وارد" },
