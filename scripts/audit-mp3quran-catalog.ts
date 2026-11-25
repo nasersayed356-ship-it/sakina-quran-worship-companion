@@ -2,7 +2,7 @@
  * Read-only MP3Quran v3 catalog audit.
  *
  * Run with: bun scripts/audit-mp3quran-catalog.ts
- * This script never writes application data or changes the local reciter catalog.
+ * Does not modify application source or the local reciter catalog.
  */
 import { RECITERS } from "../src/lib/recitations";
 
@@ -42,6 +42,16 @@ function parseSurahs(value: string | undefined): number[] {
   ).sort((a, b) => a - b);
 }
 
+function serverMatchesLocalPath(server: string | undefined, localPath: string): boolean {
+  if (!server) return false;
+  try {
+    const pathname = new URL(server).pathname.replace(/\/+$/, "");
+    return pathname.endsWith(`/${localPath.replace(/^\/+|\/+$/g, "")}`);
+  } catch {
+    return false;
+  }
+}
+
 async function fetchWithTimeout(url: string, init: RequestInit = {}): Promise<Response> {
   return fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
 }
@@ -58,10 +68,9 @@ async function probeAudio(server: string, surah: number) {
       status: response.status,
       contentType: response.headers.get("content-type"),
       contentRange: response.headers.get("content-range"),
-      acceptedRange: response.headers.get("accept-ranges"),
-      ok: response.ok && /audio\/(mpeg|mp3)|application\/octet-stream/i.test(
+      ok: response.status === 206 && /audio\/(mpeg|mp3)|application\/octet-stream/i.test(
         response.headers.get("content-type") ?? "",
-      ),
+      ) && /^bytes 0-1023\//i.test(response.headers.get("content-range") ?? ""),
     };
     await response.body?.cancel();
     return result;
@@ -79,9 +88,7 @@ async function main() {
   const response = await fetchWithTimeout(API_URL, {
     headers: { Accept: "application/json" },
   });
-  if (!response.ok) {
-    throw new Error(`MP3Quran API returned HTTP ${response.status}`);
-  }
+  if (!response.ok) throw new Error(`MP3Quran API returned HTTP ${response.status}`);
 
   const payload = (await response.json()) as ApiResponse;
   if (!Array.isArray(payload.reciters)) {
@@ -91,69 +98,91 @@ async function main() {
   const apiReciters = payload.reciters;
   const report = RECITERS.map((local) => {
     const localName = normalize(local.name);
-    const matches = apiReciters.filter((remote) => {
+    const nameMatches = apiReciters.filter((remote) => {
       const remoteName = normalize(remote.name ?? "");
-      return remoteName === localName || remoteName.includes(localName) || localName.includes(remoteName);
+      return remoteName.length > 0 && (
+        remoteName === localName ||
+        remoteName.includes(localName) ||
+        localName.includes(remoteName)
+      );
     });
+    const pathMatches = apiReciters.filter((remote) =>
+      (remote.moshaf ?? []).some((moshaf) => serverMatchesLocalPath(moshaf.server, local.path)),
+    );
+    const candidateReciters = [...new Map(
+      [...pathMatches, ...nameMatches].map((remote) => [remote.id ?? remote.name, remote]),
+    ).values()];
+
+    const matches = candidateReciters.map((remote) => {
+      const allMoshaf = (remote.moshaf ?? []).map((moshaf) => ({
+        moshafId: moshaf.id,
+        name: moshaf.name,
+        server: moshaf.server,
+        surahTotal: moshaf.surah_total,
+        surahs: parseSurahs(moshaf.surah_list),
+        matchesLocalPath: serverMatchesLocalPath(moshaf.server, local.path),
+      }));
+      return {
+        apiReciterId: remote.id,
+        apiName: remote.name,
+        matchedByName: nameMatches.includes(remote),
+        matchedByPath: pathMatches.includes(remote),
+        selectedLocalMoshaf: allMoshaf.find((moshaf) => moshaf.matchesLocalPath) ?? null,
+        otherMoshaf: allMoshaf.filter((moshaf) => !moshaf.matchesLocalPath),
+      };
+    });
+
+    const selected = matches.find((match) => match.selectedLocalMoshaf)?.selectedLocalMoshaf ?? null;
+    const sourceSurahs = selected?.surahs ?? [];
+    const missingFromSource = local.surahs.filter((surah) => !sourceSurahs.includes(surah));
+    const extraInSource = sourceSurahs.filter((surah) => !local.surahs.includes(surah));
+
     return {
       localId: local.id,
       localName: local.name,
       localPath: local.path,
       localSurahCount: local.surahs.length,
       localCoverageVerified: local.coverageVerified,
-      matches: matches.map((remote) => ({
-        apiReciterId: remote.id,
-        apiName: remote.name,
-        moshaf: (remote.moshaf ?? []).map((moshaf) => ({
-          moshafId: moshaf.id,
-          name: moshaf.name,
-          server: moshaf.server,
-          surahTotal: moshaf.surah_total,
-          surahs: parseSurahs(moshaf.surah_list),
-          matchesLocalPath: (moshaf.server ?? "").includes(local.path),
-        })),
-      })),
+      matchCount: matches.length,
+      matches,
+      selectedLocalMoshaf: selected,
+      coverageComparison: selected ? {
+        apiSurahCount: sourceSurahs.length,
+        apiSurahTotal: selected.surahTotal,
+        localMissingFromApi: missingFromSource,
+        apiExtraNotInLocal: extraInSource,
+        exactListMatch: missingFromSource.length === 0 && extraInSource.length === 0,
+      } : null,
     };
   });
 
   const probeResults: Array<Record<string, unknown>> = [];
   for (const entry of report) {
-    for (const match of entry.matches) {
-      for (const moshaf of match.moshaf) {
-        if (!moshaf.server || moshaf.surahs.length === 0) continue;
-        const candidates = [...new Set([
-          moshaf.surahs[0],
-          moshaf.surahs[Math.floor((moshaf.surahs.length - 1) / 2)],
-          moshaf.surahs[moshaf.surahs.length - 1],
-          ...(entry.localId === "hazza" ? [8, 12, 17, 21, 22, 43, 45, 46] : []),
-        ])].filter((surah) => moshaf.surahs.includes(surah)).slice(0, MAX_PROBES_PER_MOSHAF);
-        for (const surah of candidates) {
-          probeResults.push({
-            localId: entry.localId,
-            apiReciterId: match.apiReciterId,
-            moshafId: moshaf.moshafId,
-            server: moshaf.server,
-            ...(await probeAudio(moshaf.server, surah)),
-          });
-        }
-      }
+    const moshaf = entry.selectedLocalMoshaf;
+    if (!moshaf?.server || moshaf.surahs.length === 0) continue;
+    const candidates = [...new Set([
+      moshaf.surahs[0],
+      moshaf.surahs[Math.floor((moshaf.surahs.length - 1) / 2)],
+      moshaf.surahs[moshaf.surahs.length - 1],
+    ])].slice(0, MAX_PROBES_PER_MOSHAF);
+    for (const surah of candidates) {
+      probeResults.push({
+        localId: entry.localId,
+        apiReciterId: entry.matches.find((match) => match.selectedLocalMoshaf)?.apiReciterId,
+        moshafId: moshaf.moshafId,
+        server: moshaf.server,
+        ...(await probeAudio(moshaf.server, surah)),
+      });
     }
   }
 
   const unmatched = report.filter((entry) => entry.matches.length === 0).map((entry) => entry.localId);
-  const pathMismatches = report.flatMap((entry) =>
-    entry.matches.flatMap((match) =>
-      match.moshaf
-        .filter((moshaf) => moshaf.server && !moshaf.matchesLocalPath)
-        .map((moshaf) => ({
-          localId: entry.localId,
-          localPath: entry.localPath,
-          apiServer: moshaf.server,
-          apiMoshafId: moshaf.moshafId,
-          apiMoshafName: moshaf.name,
-        })),
-    ),
-  );
+  const missingLocalPath = report
+    .filter((entry) => !entry.selectedLocalMoshaf)
+    .map((entry) => ({ localId: entry.localId, localPath: entry.localPath, matchedNames: entry.matches.map((match) => match.apiName) }));
+  const ambiguousNames = report
+    .filter((entry) => entry.matches.length > 1)
+    .map((entry) => ({ localId: entry.localId, candidates: entry.matches.map((match) => ({ id: match.apiReciterId, name: match.apiName, pathMatch: match.matchedByPath })) }));
 
   console.log(JSON.stringify({
     generatedAt: new Date().toISOString(),
@@ -161,17 +190,17 @@ async function main() {
     apiReciterCount: apiReciters.length,
     localReciterCount: RECITERS.length,
     unmatchedLocalReciters: unmatched,
-    pathMismatches,
+    missingLocalPath,
+    ambiguousNameMatches: ambiguousNames,
     reciters: report,
     audioProbes: probeResults,
     notes: [
-      "Name matching is advisory; manually verify ambiguous matches and riwayah/moshaf before changing production data.",
-      "Range probes sample only up to three surahs per moshaf and do not prove full catalog availability.",
-      "No application files or data are modified by this audit.",
+      "Exact API server-path match selects the local moshaf; other recitations by the same reciter are not treated as path errors.",
+      "Name matching is advisory. Any name-only match without an exact server-path match requires manual review.",
+      "Range probes test up to three files per selected moshaf and do not prove full playback or full catalog availability.",
+      "This audit writes no application source or user data and never changes the local reciter catalog.",
     ],
   }, null, 2));
-
-  if (unmatched.length > 0) process.exitCode = 2;
 }
 
 main().catch((error) => {
