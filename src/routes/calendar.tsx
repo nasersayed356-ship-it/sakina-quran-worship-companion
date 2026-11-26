@@ -23,7 +23,11 @@ function CalendarPage() {
   const { settings } = useSettings();
   const [today, setToday] = useState<Date | null>(null);
   useEffect(() => setToday(new Date()), []);
-  const days = today ? Array.from({ length: 14 }, (_, i) => new Date(today.getTime() + i * 86_400_000)) : [];
+  const days = today ? Array.from({ length: 14 }, (_, i) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() + i);
+    return date;
+  }) : [];
 
   return (
     <div className="space-y-6">
