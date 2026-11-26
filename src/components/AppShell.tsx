@@ -24,7 +24,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+              "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
               settings.seniorMode && "py-3.5 text-base font-medium",
               active
                 ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm shadow-gold/15"
@@ -80,7 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger
             aria-label="فتح القائمة"
-            className="rounded-lg p-2 text-sidebar-foreground hover:bg-sidebar-accent"
+            className="flex size-11 items-center justify-center rounded-xl text-sidebar-foreground transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/80 focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
           >
             <Menu className="size-6" />
           </SheetTrigger>
