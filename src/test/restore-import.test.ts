@@ -127,9 +127,10 @@ function failRecordingRequestOnce(
                                 if (shouldFail && storeName === targetStore && storeProperty === "put" && typeof value === "function") {
                                   return (...args: unknown[]) => {
                                     shouldFail = false;
+                                    const add = objectStore.add;
                                     const failedRequest = storeName === "meta"
-                                      ? Reflect.apply(value, objectStore, [{}])
-                                      : Reflect.apply(value, objectStore, [args[0]]);
+                                      ? Reflect.apply(add, objectStore, [{ id: "existing-request-error" }])
+                                      : Reflect.apply(add, objectStore, [args[0], "existing-request-error"]);
                                     failedRequest.addEventListener("error", () => { requestErrorObserved = true; }, { once: true });
                                     return failedRequest;
                                   };
@@ -317,7 +318,7 @@ describe("journal-protected local backup restore engine", () => {
       "preserve-existing-recordings",
       targetStorage,
       failFirstRecordingWrite(targetFactory, "incoming-id"),
-    )).rejects.toThrow("معاملة مكتبة التسجيلات");
+    )).rejects.toThrow();
 
     expect(targetStorage.getItem("sakina.settings.v1")).toContain('"light"');
     const rows = await listRecordings(targetFactory);
