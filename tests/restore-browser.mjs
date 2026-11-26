@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -462,6 +462,103 @@ try {
   } finally {
     await persistentContext?.close();
     await rm(persistentProfile, { recursive: true, force: true });
+  }
+
+  // 6. Chromium-only hard termination: kill every browser process using a
+  // disposable persistent profile, then verify recovery from the same profile.
+  if (browserName === "chromium") {
+    const abruptProfile = await mkdtemp(join(tmpdir(), "sakina-restore-abrupt-"));
+    let abruptContext;
+    try {
+      abruptContext = await browserType.launchPersistentContext(abruptProfile, {
+        headless: true,
+        viewport: { width: 390, height: 844 },
+      });
+      const beforeAbruptExit = await abruptContext.newPage();
+      await beforeAbruptExit.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+      await beforeAbruptExit.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
+      const abruptSnapshot = await beforeAbruptExit.evaluate(async () => {
+        const key = "sakina.settings.v1";
+        const original = JSON.stringify({
+          theme: "dark",
+          uiFontScale: 1,
+          quranFontScale: 1.2,
+          calculationMethod: "UmmAlQura",
+          madhab: "shafi",
+          location: null,
+          hijriAdjustment: 0,
+          seniorMode: false,
+          onboardingDone: false,
+        });
+        localStorage.setItem(key, original);
+        const { prepareLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+        await prepareLocalRestoreJournal();
+        localStorage.setItem(key, "__forced_browser_termination__");
+        return original;
+      });
+      const abruptJournalPending = await beforeAbruptExit.evaluate(async () => {
+        const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+        return hasPendingLocalRestoreJournal();
+      });
+      if (!abruptJournalPending) throw new Error("Forced-termination test did not persist its rollback journal.");
+
+      const browserConnection = abruptContext.browser();
+      if (!browserConnection) throw new Error("Could not obtain the Chromium connection for abrupt-termination verification.");
+      const disconnected = new Promise((resolve) => browserConnection.once("disconnected", resolve));
+      const processTable = execFileSync("ps", ["-eo", "pid=,args="], { encoding: "utf8" });
+      const matchingProcesses = processTable.split("\\n").flatMap((line) => {
+        const trimmed = line.trim();
+        const match = trimmed.match(/^(\\d+)\\s+(.*)$/);
+        if (!match || !match[2].includes(abruptProfile)) return [];
+        return [{ pid: Number(match[1]), args: match[2] }];
+      });
+      const mainProcess = matchingProcesses.find((entry) =>
+        entry.args.includes("--user-data-dir=") && !entry.args.includes("--type="),
+      );
+      if (!mainProcess) {
+        throw new Error("Could not identify the Chromium main process for the disposable profile. " +
+          JSON.stringify(matchingProcesses));
+      }
+      for (const entry of matchingProcesses.filter((item) => item.pid !== mainProcess.pid)) {
+        try { process.kill(entry.pid, "SIGKILL"); } catch {}
+      }
+      try { process.kill(mainProcess.pid, "SIGKILL"); } catch {}
+      await Promise.race([
+        disconnected,
+        delay(10000).then(() => { throw new Error("Chromium did not disconnect after forced process termination."); }),
+      ]);
+      abruptContext = undefined;
+
+      await delay(250);
+      abruptContext = await browserType.launchPersistentContext(abruptProfile, {
+        headless: true,
+        viewport: { width: 390, height: 844 },
+      });
+      const afterAbruptExit = await abruptContext.newPage();
+      await afterAbruptExit.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+      await afterAbruptExit.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
+      const recoveredAbruptValue = await afterAbruptExit.evaluate(() => localStorage.getItem("sakina.settings.v1"));
+      const abruptJournalRemains = await afterAbruptExit.evaluate(async () => {
+        const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+        return hasPendingLocalRestoreJournal();
+      });
+      if (recoveredAbruptValue !== abruptSnapshot || abruptJournalRemains) {
+        throw new Error(
+          "Forced Chromium process termination recovery mismatch: expected setting " + JSON.stringify(abruptSnapshot) +
+          ", received " + JSON.stringify(recoveredAbruptValue) + ", pending journal=" + String(abruptJournalRemains) + ".",
+        );
+      }
+    } finally {
+      await abruptContext?.close().catch(() => {});
+      const remaining = execFileSync("ps", ["-eo", "pid=,args="], { encoding: "utf8" });
+      for (const line of remaining.split("\\n")) {
+        const match = line.trim().match(/^(\\d+)\\s+(.*)$/);
+        if (match && match[2].includes(abruptProfile)) {
+          try { process.kill(Number(match[1]), "SIGKILL"); } catch {}
+        }
+      }
+      await rm(abruptProfile, { recursive: true, force: true });
+    }
   }
 
   await context.close();
