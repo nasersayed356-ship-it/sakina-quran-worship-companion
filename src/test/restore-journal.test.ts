@@ -52,9 +52,10 @@ function failRecordingMutation(
   factory: IDBFactory,
   targetStore: "meta" | "audio",
   targetMethod: "clear" | "put",
-): IDBFactory {
+ ): { factory: IDBFactory; observedRequestError: () => boolean } {
   let shouldFail = true;
-  return {
+  let requestErrorObserved = false;
+  const failingFactory = {
     open(name: string, version?: number) {
       const request = factory.open(name, version);
       return new Proxy(request, {
@@ -78,7 +79,8 @@ function failRecordingMutation(
                                 const value = Reflect.get(objectStore, storeProperty, objectStore);
                                 if (shouldFail && storeName === targetStore && storeProperty === targetMethod && typeof value === "function") {
                                   return (...args: unknown[]) => {
-                                    const request = Reflect.apply(value, objectStore, args);
+                                    const request = Reflect.apply(value, objectStore, args) as IDBRequest;
+                                    request.addEventListener("error", () => { requestErrorObserved = true; }, { once: true });
                                     shouldFail = false;
                                     queueMicrotask(() => transaction.abort());
                                     return request;
@@ -112,6 +114,7 @@ function failRecordingMutation(
       return factory.cmp(first, second);
     },
   } as IDBFactory;
+  return { factory: failingFactory, observedRequestError: () => requestErrorObserved };
 }
 
 function failJournalPutRequestOnce(
@@ -462,7 +465,8 @@ describe("crash-recoverable local restore journal", () => {
     storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
     await saveRecording(replacement, new Blob(["replacement-audio"], { type: "audio/webm" }), factory);
 
-    await expect(recoverPendingLocalRestore(storage, failRecordingMutation(factory, "audio", "put")))
+    const injected = failRecordingMutation(factory, "audio", "put");
+    await expect(recoverPendingLocalRestore(storage, injected.factory))
       .rejects.toThrow();
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
 
@@ -515,8 +519,10 @@ describe("crash-recoverable local restore journal", () => {
     storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
     await saveRecording(replacement, new Blob(["replacement-audio"], { type: "audio/webm" }), factory);
 
-    await expect(recoverPendingLocalRestore(storage, failRecordingMutation(factory, store, method)))
+    const injected = failRecordingMutation(factory, store, method);
+    await expect(recoverPendingLocalRestore(storage, injected.factory))
       .rejects.toThrow("معاملة التخزين المحلي");
+    expect(injected.observedRequestError()).toBe(true);
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
     const unchangedRows = await listRecordings(factory);
     expect(unchangedRows.map((item) => item.id).sort()).toEqual([original.id, replacement.id].sort());
