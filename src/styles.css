@@ -174,3 +174,29 @@ html.senior :focus-visible {
 html.senior input,
 html.senior select,
 html.senior [role="combobox"] { min-height: 3rem; }
+
+/* Signature home treatment: quiet geometric ornament, never competing with content. */
+.sakina-hero {
+  isolation: isolate;
+  background-image:
+    radial-gradient(ellipse at 90% 8%, color-mix(in oklab, var(--color-gold) 19%, transparent), transparent 34%),
+    linear-gradient(135deg, color-mix(in oklab, var(--color-emerald) 95%, black), var(--color-primary));
+}
+.sakina-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 17px, color-mix(in oklab, var(--color-gold) 30%, transparent) 18px 19px, transparent 20px 36px),
+    repeating-linear-gradient(-45deg, transparent 0 17px, color-mix(in oklab, var(--color-gold) 22%, transparent) 18px 19px, transparent 20px 36px);
+  mask-image: linear-gradient(115deg, transparent 4%, black 52%, transparent 100%);
+}
+.sakina-surface {
+  box-shadow: 0 8px 24px -22px oklch(0.2 0.06 160 / 45%);
+}
+.dark .sakina-surface {
+  box-shadow: 0 8px 24px -18px oklch(0.05 0.02 160 / 75%);
+}
