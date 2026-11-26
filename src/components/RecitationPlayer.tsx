@@ -132,7 +132,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
       onError={(e) => { if (ref.current === e.currentTarget) { setError(true); setLoading(false); setPlaying(false); } }}
       onTimeUpdate={(e) => { if (ref.current === e.currentTarget) setTime(e.currentTarget.currentTime); }}
       onLoadedMetadata={(e) => { if (ref.current === e.currentTarget) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }} />
-    {track && <section className="recitation-dock border-t border-border bg-card text-card-foreground" aria-label="مشغل التلاوات">
+    {track && <section className="recitation-dock border-t border-gold/35 bg-card/95 text-card-foreground shadow-[0_-8px_28px_-20px_hsl(var(--emerald)/0.5)] backdrop-blur-xl" aria-label="مشغل التلاوات">
       <div className="mx-auto grid max-w-5xl gap-2 px-4 py-3">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1"><Link className="block truncate font-medium text-primary" to="/quran" search={{ surah: track.surah, ayah: 1 }}>سورة {track.name}</Link><p className="truncate text-xs text-muted-foreground">{track.reciter.name}</p></div>
