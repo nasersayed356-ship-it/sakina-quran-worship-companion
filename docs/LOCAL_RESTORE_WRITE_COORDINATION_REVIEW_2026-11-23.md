@@ -175,3 +175,50 @@ The expanded browser matrix passed on the exact commit `a534a9230e3e7b527137a187
 https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45864834972
 
 This verifies a real tab-close/reopen boundary with persisted browser storage. It is not equivalent to forcibly killing the browser process or simulating power loss during an individual IndexedDB persistence operation. Those stronger crash scenarios and true per-request IndexedDB error injection remain outstanding. The restore UI remains preview-only and disabled.
+
+
+## IndexedDB request-error and browser-process restart follow-up — 2026-11-26
+
+### Individual request-error injection
+
+The unit suite now exercises asynchronous IndexedDB request errors at both recording-store `put` call boundaries:
+
+- Metadata-store `put` boundary: a duplicate-key `add` request is issued in the same read-write transaction to produce a genuine asynchronous `ConstraintError` request error.
+- Audio-store `put` boundary: the same duplicate-key request-error technique is applied to the audio object store.
+- Import/restore tests verify the failed transaction rolls back, prior local settings and recording metadata/audio remain intact, and the rollback journal is removed only after rollback succeeds.
+- Recovery tests verify the failed transaction leaves the journal pending and the current dataset unchanged, then a clean retry restores the protected snapshot and removes the journal.
+
+These are real asynchronous IndexedDB request-error events generated at the corresponding `put` mutation boundaries. The application handles the resulting transaction error/abort; it does not attach separate per-request `onerror` handlers.
+
+The `clear` boundaries remain covered by transaction-abort injection immediately after each `clear` call is queued. An independent native request-error injection for `clear` is not yet covered. This distinction is intentional and must remain visible in the verification record.
+
+### Browser tab-close and process-restart checks
+
+The browser script now seeds a known valid settings snapshot before preparing the journal in both interruption scenarios. This avoids treating the app's normal creation of default settings after successful recovery as a restore mismatch.
+
+The process-restart scenario uses a persistent temporary browser profile, closes the Playwright persistent context (clean browser-process shutdown), then launches a new persistent context against the same profile. It verifies the pending journal is recovered before Settings becomes visible and that the exact prior settings snapshot is restored.
+
+This is a clean process shutdown/relaunch test. It is not a forced process kill, OS crash, or power-loss simulation.
+
+### Verification
+
+- Unit/application verification on commit `d9862b51a07eca2184e096c2844e4c3574209010`: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45870815025
+  - ESLint passed.
+  - 14/14 test files passed.
+  - 141/141 tests passed, including the metadata/audio request-error cases in both import and recovery paths.
+  - Production build passed.
+- Real-browser matrix on commit `f2978aac1ac2e552d1b95f0887e05723ff8a78dc`: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45871050566
+  - Chromium: success.
+  - Firefox: success.
+  - WebKit: success.
+  - All three engines passed the read-only preview checks, mobile/desktop RTL layout checks, journal-protected restore/recording checks, two-tab Web Locks contention, recovery after a simulated storage-write interruption, tab-close/reopen recovery, and clean browser-process restart/recovery.
+
+The current branch head at the time of this update is `f2978aac1ac2e552d1b95f0887e05723ff8a78dc`. The unit/application verification above ran on its immediate predecessor; the only subsequent change was the browser-test fixture that seeds explicit settings snapshots, and the browser matrix passed on the current head.
+
+### Remaining gates — restore stays disabled
+
+- Native request-error injection for the IndexedDB `clear` requests remains outstanding; the current coverage is transaction abort after scheduling each clear.
+- Forced abrupt browser-process termination or power-loss simulation at selected persistence boundaries remains outstanding.
+- Perform a final source/runtime review before considering activation.
+
+The restore UI remains preview-only and disabled. No merge to `main`, deployment, production data mutation, Quran text/source change, authentication/RLS change, or live-service configuration change was made.
