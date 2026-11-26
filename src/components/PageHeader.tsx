@@ -15,7 +15,7 @@ export function PageHeader({
 }) {
   return (
     <header className="relative flex items-start gap-4 overflow-hidden rounded-2xl border border-gold/25 bg-card/65 p-4 shadow-sm shadow-emerald/5 backdrop-blur-sm sm:p-5">
-      <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-gold/35 bg-gradient-to-br from-primary to-emerald text-gold shadow-inner shadow-black/10 sm:size-14">
+      <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-gold/35 bg-gradient-to-br from-primary to-emerald text-[#F8F5E9] shadow-inner shadow-black/10 sm:size-14">
         <Icon className="size-6 sm:size-7" aria-hidden />
       </div>
       <div className="min-w-0 flex-1 py-0.5">
