@@ -127,7 +127,7 @@ try {
     return {
       importedRecordings: result.importedRecordings,
       skippedConflicts: result.skippedConflicts,
-      theme: JSON.parse(localStorage.getItem("sakina.quran.reading.v1") || "null")?.theme,
+      theme: JSON.parse(localStorage.getItem("sakina.settings.v1") || "null")?.theme,
       recordingIds: recordings.map((item) => item.id),
       restoredAudio: await audio?.text(),
       journalPending: await hasPendingLocalRestoreJournal(),
@@ -203,7 +203,7 @@ try {
       return {
         importedRecordings: result.importedRecordings,
         skippedConflicts: result.skippedConflicts,
-        theme: JSON.parse(localStorage.getItem("sakina.quran.reading.v1") || "null")?.theme,
+        theme: JSON.parse(localStorage.getItem("sakina.settings.v1") || "null")?.theme,
         metadata: recordings.map(({ id, title }) => ({ id, title })).sort((a, b) => a.id.localeCompare(b.id)),
         sharedAudio: await sharedAudio?.text(),
         incomingAudio: await incomingAudio?.text(),
@@ -341,7 +341,7 @@ try {
   // now retries recovery without the injected adapter and verifies full restore.
   await recoveryPage.reload({ waitUntil: "networkidle" });
   await recoveryPage.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
-  const recoveredValue = await recoveryPage.evaluate(() => localStorage.getItem("sakina.quran.reading.v1"));
+  const recoveredValue = await recoveryPage.evaluate(() => localStorage.getItem("sakina.settings.v1"));
   if (recoveredValue !== originalValue) {
     throw new Error("Startup retry did not restore the pre-existing localStorage value from the pending journal.");
   }
