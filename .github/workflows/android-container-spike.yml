@@ -1,0 +1,82 @@
+name: Android WebView container spike
+
+on:
+  push:
+    branches:
+      - sakina-android-container-spike
+    paths:
+      - ".github/workflows/android-container-spike.yml"
+      - "android/**"
+      - "package.json"
+      - "vite.android-spike.config.ts"
+      - "src/**"
+      - "public/**"
+      - "tests/android-container-contract.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sakina-android-container-spike
+  cancel-in-progress: true
+
+jobs:
+  package-debug-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out isolated container spike
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: sakina-android-container-spike
+
+      - name: Set up Java 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+
+      - name: Install exact locked web dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build experimental web SPA shell
+        run: bun run build:android-spike
+
+      - name: Package generated web assets into Android app
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .output/public/_shell.html
+          mkdir -p android/app/src/main/assets
+          cp -a .output/public/. android/app/src/main/assets/
+          test -s android/app/src/main/assets/_shell.html
+          echo "Packaged $(find android/app/src/main/assets -type f | wc -l) web files."
+
+      - name: Verify Android container routing and security contract
+        run: node tests/android-container-contract.mjs
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 35 platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Assemble debug APK
+        run: gradle --no-daemon --stacktrace -p android :app:assembleDebug
+
+      - name: Upload debug APK for isolated inspection
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: sakina-android-container-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: warn
+          retention-days: 7
