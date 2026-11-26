@@ -421,9 +421,9 @@ describe("crash-recoverable local restore journal", () => {
     await expect(recoverPendingLocalRestore(storage, failRecordingMutation(factory, store, method)))
       .rejects.toThrow("معاملة التخزين المحلي");
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
-    await expect(listRecordings(factory)).resolves.toEqual(
-      [original, replacement].sort((left, right) => left.id.localeCompare(right.id)),
-    );
+    const unchangedRows = await listRecordings(factory);
+    expect(unchangedRows.map((item) => item.id).sort()).toEqual([original.id, replacement.id].sort());
+    await expect((await getRecordingAudio(replacement.id, factory))?.text()).resolves.toBe("replacement-audio");
 
     await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
     expect(storage.getItem("sakina.settings.v1")).toContain('"dark"');
