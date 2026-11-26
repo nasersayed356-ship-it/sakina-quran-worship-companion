@@ -53,6 +53,7 @@ function failRecordingMutation(
   targetStore: "meta" | "audio",
   targetMethod: "clear" | "put",
 ): IDBFactory {
+  let shouldFail = true;
   return {
     open(name: string, version?: number) {
       const request = factory.open(name, version);
@@ -75,9 +76,10 @@ function failRecordingMutation(
                             return new Proxy(store, {
                               get(objectStore, storeProperty) {
                                 const value = Reflect.get(objectStore, storeProperty, objectStore);
-                                if (storeName === targetStore && storeProperty === targetMethod && typeof value === "function") {
+                                if (shouldFail && storeName === targetStore && storeProperty === targetMethod && typeof value === "function") {
                                   return (...args: unknown[]) => {
                                     const request = Reflect.apply(value, objectStore, args);
+                                    shouldFail = false;
                                     transaction.abort();
                                     return request;
                                   };
