@@ -56,8 +56,9 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   // Publish playback metadata and transport controls to supported browser/OS media surfaces.
   // This is a progressive enhancement; it does not replace a native Android media service.
   useEffect(() => {
-    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    if (typeof navigator === "undefined") return;
     const session = navigator.mediaSession;
+    if (!session) return;
     if (!track) {
       try { session.metadata = null; session.playbackState = "none"; } catch { /* Browser exposes a read-only or partial Media Session implementation. */ }
       return;
@@ -110,8 +111,10 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   }, [track, begin, move]);
 
   useEffect(() => {
-    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
-    try { navigator.mediaSession.playbackState = !track ? "none" : playing ? "playing" : "paused"; } catch { /* Media Session state is best-effort on partial implementations. */ }
+    if (typeof navigator === "undefined") return;
+    const session = navigator.mediaSession;
+    if (!session) return;
+    try { session.playbackState = !track ? "none" : playing ? "playing" : "paused"; } catch { /* Media Session state is best-effort on partial implementations. */ }
   }, [track, playing]);
   const move = useCallback((step: -1 | 1) => {
     if (!track) return;
