@@ -34,6 +34,50 @@ jobs:
       - name: Build experimental TanStack Start SPA shell
         run: bun run build:android-spike
 
+      - name: Smoke test direct app routes through the generated Cloudflare worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 dev --config .output/server/wrangler.json --local --port 8787 --ip 127.0.0.1 > /tmp/sakina-wrangler.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 40); do
+            if curl --silent --fail http://127.0.0.1:8787/_shell.html >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            cat /tmp/sakina-wrangler.log
+            echo "ERROR: local Cloudflare worker did not become ready"
+            exit 1
+          fi
+
+          for route in "/" "/quran?surah=2&ayah=1" "/audio" "/settings" "/adhkar" "/memorization"; do
+            status="$(curl --silent --output /tmp/sakina-route.html --write-out '%{http_code}' "http://127.0.0.1:8787$route")"
+            content_type="$(curl --silent --head "http://127.0.0.1:8787$route" | tr -d '\r' | awk 'BEGIN{IGNORECASE=1} /^content-type:/ {print tolower($0); exit}')"
+            echo "$route -> HTTP $status $content_type"
+            if [[ "$status" != "200" ]]; then
+              cat /tmp/sakina-wrangler.log
+              exit 1
+            fi
+            if ! grep -q '<html lang="ar" dir="rtl"' /tmp/sakina-route.html; then
+              echo "ERROR: route did not return the Arabic RTL app document: $route"
+              exit 1
+            fi
+          done
+
+          asset_path="$(grep -oE 'href="/assets/[^"]+\.css"' .output/public/_shell.html | head -1 | cut -d '"' -f2)"
+          if [[ -z "$asset_path" ]]; then
+            echo "ERROR: no CSS asset reference found in SPA shell"
+            exit 1
+          fi
+          asset_status="$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:8787$asset_path")"
+          echo "SPA CSS asset $asset_path -> HTTP $asset_status"
+          test "$asset_status" = "200"
+
       - name: Verify shell and inspect generated output
         shell: bash
         run: |
