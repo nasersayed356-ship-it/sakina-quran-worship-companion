@@ -20,6 +20,14 @@ assert.doesNotMatch(activity, /addJavascriptInterface\s*\(/, "no JavaScript brid
 assert.match(activity, /isClientRoute\(uri\.path\.orEmpty\(\)\)/);
 assert.match(activity, /reserved\.none/, "server/API-looking routes must not use SPA fallback");
 assert.match(activity, /return notFound\(\)/, "missing non-route resources must fail closed");
+assert.match(activity, /TRUSTED_REMOTE_RESOURCE_HOSTS/, "remote resources must use an explicit host allowlist");
+assert.match(activity, /uri\.host in TRUSTED_REMOTE_RESOURCE_HOSTS/, "only allowlisted HTTPS hosts may load remotely");
+assert.match(activity, /!request\.isForMainFrame/, "remote hosts must never become top-level documents");
+assert.match(activity, /request\.method == "GET"/, "remote resource requests must be read-only GETs");
+for (const host of ["fonts.googleapis.com", "fonts.gstatic.com", "cdn.mp3quran.net"]) {
+  assert.ok(activity.includes(`"${host}"`), `required remote resource host is missing: ${host}`);
+}
+assert.doesNotMatch(activity, /return if \(uri\.scheme == "http"\) notFound\(\) else null/);
 
 if (!existsSync(join(assetsRoot, "_shell.html"))) {
   throw new Error("Packaged SPA shell is missing; build and copy .output/public before Gradle.");
