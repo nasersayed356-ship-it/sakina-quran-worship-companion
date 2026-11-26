@@ -1,0 +1,31 @@
+name: SAKINA visual identity checks
+
+on:
+  push:
+    branches:
+      - sakina-visual-identity-emerald-gold
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sakina-visual-identity-checks
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out visual identity branch
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Run ESLint correctness rules
+        run: bun run lint -- --rule='prettier/prettier: off'
+      - name: Run unit tests
+        run: bun run test
+      - name: Build production application
+        run: bun run build
