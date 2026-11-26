@@ -124,6 +124,34 @@ try {
   await page.evaluate(() => window.__sakinaMediaSessionTest.handlers.play());
   await page.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).waitFor({ state: "visible", timeout: 8000 });
 
+  // OS transport actions must navigate tracks and control the current audio element.
+  await page.evaluate(() => window.__sakinaMediaSessionTest.handlers.nexttrack());
+  await page.getByRole("link", { name: "سورة البقرة", exact: true }).waitFor({ state: "visible" });
+  await page.waitForFunction(() => [...document.querySelectorAll("audio")].some((audio) => audio.currentSrc.endsWith("/002.mp3")));
+  await page.evaluate(() => window.__sakinaMediaSessionTest.handlers.previoustrack());
+  await page.getByRole("link", { name: "سورة الفاتحة", exact: true }).waitFor({ state: "visible" });
+  await page.waitForFunction(() => [...document.querySelectorAll("audio")].some((audio) => audio.currentSrc.endsWith("/001.mp3")));
+
+  const seekResult = await page.evaluate(() => {
+    const audio = document.querySelector("audio[data-recitation-audio]");
+    window.__sakinaMediaSessionTest.handlers.seekto({ seekTime: 3 });
+    return { currentTime: audio.currentTime, duration: audio.duration };
+  });
+  if (seekResult.duration <= 3 || seekResult.currentTime < 2.5) {
+    throw new Error("Media Session seekto did not update the active audio position: " + JSON.stringify(seekResult));
+  }
+  await page.evaluate(() => window.__sakinaMediaSessionTest.handlers.seekbackward({ seekOffset: 2 }));
+  await page.waitForFunction(() => document.querySelector("audio[data-recitation-audio]").currentTime < 2);
+  await page.evaluate(() => window.__sakinaMediaSessionTest.handlers.seekforward({ seekOffset: 4 }));
+  await page.waitForFunction(() => document.querySelector("audio[data-recitation-audio]").currentTime > 3);
+
+  await page.evaluate(() => window.__sakinaMediaSessionTest.handlers.stop());
+  await page.getByRole("button", { name: "تشغيل التلاوة" }).waitFor({ state: "visible" });
+  const stoppedPosition = await page.locator("audio[data-recitation-audio]").evaluate((audio) => audio.currentTime);
+  if (stoppedPosition > 0.25) throw new Error("Media Session stop did not reset playback position: " + stoppedPosition);
+  await page.evaluate(() => window.__sakinaMediaSessionTest.handlers.play());
+  await page.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).waitFor({ state: "visible", timeout: 8000 });
+
   // Pause and resume must update the real audio element state.
   await page.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).click();
   await page.getByRole("button", { name: "تشغيل التلاوة" }).waitFor({ state: "visible" });
