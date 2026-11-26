@@ -125,6 +125,43 @@ try {
     throw new Error("Global recitation playback did not survive navigation as a single active audio element: " + JSON.stringify(navigationPlayback));
   }
 
+  // Switching reciters while the previous track is actively playing must replace it, not overlap it.
+  await page.getByRole("link", { name: /سعود الشريم/ }).click();
+  await page.getByRole("heading", { name: "سعود الشريم" }).waitFor({ state: "visible" });
+  await page.getByRole("link", { name: /جميع القرّاء/ }).click();
+  await page.getByRole("heading", { name: "القرّاء والتلاوات" }).waitFor({ state: "visible" });
+  await page.getByRole("link", { name: /عبدالرحمن السديس/ }).click();
+  await page.getByRole("heading", { name: "عبدالرحمن السديس" }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "تشغيل سورة الفاتحة" }).click();
+  await page.waitForFunction(() => {
+    const audio = document.querySelector("audio[data-recitation-audio]");
+    return Boolean(audio && audio.currentSrc.endsWith("/abdulrahman-sudais/r1/001.mp3") && !audio.paused);
+  }, { timeout: 12000 });
+  const switchedPlayback = await page.evaluate(() => ({
+    source: document.querySelector("audio[data-recitation-audio]")?.currentSrc ?? "",
+    recitationAudioCount: document.querySelectorAll("audio[data-recitation-audio]").length,
+    playingAudioCount: [...document.querySelectorAll("audio")].filter((audio) => !audio.paused && !audio.ended).length,
+  }));
+  if (!switchedPlayback.source.endsWith("/abdulrahman-sudais/r1/001.mp3") ||
+      switchedPlayback.recitationAudioCount !== 1 ||
+      switchedPlayback.playingAudioCount !== 1) {
+    throw new Error("Switching reciters during active playback left duplicate or overlapping audio: " + JSON.stringify(switchedPlayback));
+  }
+  await page.getByRole("link", { name: /جميع القرّاء/ }).click();
+  await page.getByRole("heading", { name: "القرّاء والتلاوات" }).waitFor({ state: "visible" });
+  const afterSwitchNavigation = await page.evaluate(() => ({
+    source: document.querySelector("audio[data-recitation-audio]")?.currentSrc ?? "",
+    paused: document.querySelector("audio[data-recitation-audio]")?.paused ?? true,
+    recitationAudioCount: document.querySelectorAll("audio[data-recitation-audio]").length,
+    playingAudioCount: [...document.querySelectorAll("audio")].filter((audio) => !audio.paused && !audio.ended).length,
+  }));
+  if (!afterSwitchNavigation.source.endsWith("/abdulrahman-sudais/r1/001.mp3") ||
+      afterSwitchNavigation.paused ||
+      afterSwitchNavigation.recitationAudioCount !== 1 ||
+      afterSwitchNavigation.playingAudioCount !== 1) {
+    throw new Error("New reciter playback did not persist through navigation as a single active audio element: " + JSON.stringify(afterSwitchNavigation));
+  }
+
   const dockLayout = await page.evaluate(() => {
     const dock = document.querySelector(".recitation-dock");
     const quickNav = document.querySelector('nav[aria-label="التنقل السريع"]');
