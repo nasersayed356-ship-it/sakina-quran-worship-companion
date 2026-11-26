@@ -113,3 +113,27 @@ Restore therefore remains preview-only and must not be enabled. The next test se
 - CI for that exact commit succeeded: 13/13 test files, 112/112 tests, production build, dependency audits, and audit lint.
 - Security verification run: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45235524193
 - Audit lint run: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45235524199
+
+
+## Browser verification follow-up — 2026-11-26
+
+The earlier browser-gate status above is historical and is superseded for the checks listed here. On branch `sakina-visual-identity-emerald-gold`, commit `076d99e56bb3b17db51950d46b8906af4a281989`, the real-browser workflow completed successfully in Chromium, Firefox, and WebKit:
+
+- Workflow run: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45862821732
+- All three browser jobs completed with a successful conclusion.
+- Each engine exercised the settings/backup UI, verified that import remains preview-only and the restore button stays disabled for both recording policies, and checked Arabic RTL/no horizontal overflow at mobile and desktop viewport sizes.
+- Each engine exercised the actual journal-protected replacement and preserve-existing merge paths with isolated browser profiles, including verification of local settings, recording metadata/audio, conflict preservation, and journal cleanup.
+- The workflow exercised real two-tab Web Locks contention using the application's lock helper.
+- It created a pending rollback journal, simulated a recovery storage-write interruption, verified that the journal remained pending, then reloaded the application and verified that startup recovery restored the prior localStorage value and removed the completed journal before the Settings heading rendered.
+- The application CI on the same work branch also passed ESLint, the complete unit suite, and the production build (workflow run 45859075600).
+
+These results close the previously listed real-browser multi-tab contention and basic pending-journal startup-recovery checks for the tested Chromium, Firefox, and WebKit engines. The startup test verifies recovery before the Settings page becomes visible; it is not a literal browser-process kill/power-loss test.
+
+### Remaining gates — do not enable restore yet
+
+- Add explicit IndexedDB request-level failure injection for each relevant `clear` and `put` request (metadata and audio stores), verifying transaction abort, rollback, retained journal, and successful retry. Existing unit coverage exercises a transaction abort after a recording write request is issued, but does not independently fail every request.
+- Test abrupt tab/process termination at carefully selected persistence boundaries in an isolated disposable browser profile, where feasible, and verify recovery on the next launch.
+- Re-run the complete application CI and browser matrix on the exact final commit after any further changes.
+- Keep the user-facing restore action disabled until the outstanding failure gates and final review are complete.
+
+No production data, Quran source/text, authentication, RLS, remote services, deployment, merge to main, or live configuration was changed by this verification. Restore remains preview-only.
