@@ -267,7 +267,7 @@ function SettingsPage() {
           accept=".json,application/json"
           aria-label="اختيار ملف نسخة سكينة الاحتياطية"
           disabled={checkingBackup}
-          className="block w-full text-sm file:me-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-medium file:text-primary-foreground"
+          className="block min-h-11 w-full text-sm file:me-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-medium file:text-primary-foreground"
           onChange={async (event: ChangeEvent<HTMLInputElement>) => {
             const file = event.target.files?.[0];
             setBackupPreview(null);
