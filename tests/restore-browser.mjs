@@ -380,7 +380,16 @@ try {
     return hasPendingLocalRestoreJournal();
   });
   if (afterTabRestart !== terminationSnapshot || journalAfterTabRestart) {
-    throw new Error("Closing and reopening a tab did not complete pending startup recovery.");
+    const startupBody = await restartedTab.locator("body").innerText().catch(() => "(body unavailable)");
+    throw new Error(
+      "Closing and reopening a tab did not complete pending startup recovery. " +
+      JSON.stringify({
+        expectedSetting: terminationSnapshot,
+        actualSetting: afterTabRestart,
+        journalPending: journalAfterTabRestart,
+        startupBody,
+      }),
+    );
   }
   await terminationContext.close();
 
