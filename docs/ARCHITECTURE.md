@@ -39,3 +39,6 @@ The current TanStack Start SSR/Nitro web application has no native Windows backg
 | Compass heading | DeviceOrientation API, user-initiated permission | Untested on a physical phone |
 | Khatma plan + progress | localStorage `sakina.khatma.v1` | Done |
 | Tasbih counters | localStorage `sakina.tasbih.v1` | Done; morning/evening adhkar await a verified dataset (e.g. Hisn al-Muslim) |
+
+## Quran reader automatic scrolling (desktop-friendly)
+The Quran reader includes an optional, user-started smooth auto-scroll control. Readers can pause/resume it, adjust speed (10–120 CSS pixels per second), and use Alt+ArrowDown to start or Alt+ArrowUp to pause. Manual wheel/touch scrolling or navigation keys pause auto-scroll so it does not fight the reader. It stops at the document end. This is a page-level browser feature and does not depend on the Windows tray/background runtime; it does not claim to keep scrolling while the app is minimized or closed.
