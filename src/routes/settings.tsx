@@ -166,7 +166,7 @@ function SettingsPage() {
               <span className="text-sm text-muted-foreground" dir="ltr">
                 {arabicDigits(settings.location.latitude)}، {arabicDigits(settings.location.longitude)}
               </span>
-              <Button variant="outline" size="sm" onClick={() => update({ location: null })}>
+              <Button variant="outline" size="sm" className="min-h-11" onClick={() => update({ location: null })}>
                 حذف الموقع
               </Button>
             </>
