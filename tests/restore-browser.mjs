@@ -506,9 +506,9 @@ try {
       if (!browserConnection) throw new Error("Could not obtain the Chromium connection for abrupt-termination verification.");
       const disconnected = new Promise((resolve) => browserConnection.once("disconnected", resolve));
       const processTable = execFileSync("ps", ["-eo", "pid=,args="], { encoding: "utf8" });
-      const matchingProcesses = processTable.split("\\n").flatMap((line) => {
+      const matchingProcesses = processTable.split("\n").flatMap((line) => {
         const trimmed = line.trim();
-        const match = trimmed.match(/^(\\d+)\\s+(.*)$/);
+        const match = trimmed.match(/^(\d+)\s+(.*)$/);
         if (!match || !match[2].includes(abruptProfile)) return [];
         return [{ pid: Number(match[1]), args: match[2] }];
       });
@@ -551,8 +551,8 @@ try {
     } finally {
       await abruptContext?.close().catch(() => {});
       const remaining = execFileSync("ps", ["-eo", "pid=,args="], { encoding: "utf8" });
-      for (const line of remaining.split("\\n")) {
-        const match = line.trim().match(/^(\\d+)\\s+(.*)$/);
+      for (const line of remaining.split("\n")) {
+        const match = line.trim().match(/^(\d+)\s+(.*)$/);
         if (match && match[2].includes(abruptProfile)) {
           try { process.kill(Number(match[1]), "SIGKILL"); } catch {}
         }
