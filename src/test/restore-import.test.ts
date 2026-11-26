@@ -306,8 +306,9 @@ describe("journal-protected local backup restore engine", () => {
     expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
   });
 
-  it("rolls back a failed preserve-existing merge without losing conflicting or device-only recordings", async () => {
+  it("rolls back a failed preserve-existing merge and succeeds on retry without losing device recordings", async () => {
     const sourceStorage = memoryStorage();
+    sourceStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
     await saveRecording(meta("shared-id", "نسخة النسخ الاحتياطي"), new Blob(["backup-conflict"], { type: "audio/webm" }), sourceFactory);
     await saveRecording(meta("incoming-id", "تسجيل وارد"), new Blob(["incoming-audio"], { type: "audio/webm" }), sourceFactory);
     const backup = await createLocalBackup(sourceStorage, sourceFactory);
@@ -331,6 +332,24 @@ describe("journal-protected local backup restore engine", () => {
     expect(rows.find((item) => item.id === "device-only")).toEqual(meta("device-only", "تسجيل محلي"));
     await expect((await getRecordingAudio("shared-id", targetFactory))?.text()).resolves.toBe("device-audio");
     await expect((await getRecordingAudio("device-only", targetFactory))?.text()).resolves.toBe("device-only-audio");
+    expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
+
+    const retry = await restoreLocalBackupFile(
+      fileFrom(backup),
+      "preserve-existing-recordings",
+      targetStorage,
+      targetFactory,
+    );
+    expect(retry.importedRecordings).toBe(1);
+    expect(retry.skippedConflicts).toBe(1);
+    expect(targetStorage.getItem("sakina.settings.v1")).toContain('"dark"');
+    const retriedRows = await listRecordings(targetFactory);
+    expect(retriedRows.map((item) => item.id).sort()).toEqual(["device-only", "incoming-id", "shared-id"]);
+    expect(retriedRows.find((item) => item.id === "shared-id")).toEqual(meta("shared-id", "تسجيل الجهاز الأحدث"));
+    expect(retriedRows.find((item) => item.id === "device-only")).toEqual(meta("device-only", "تسجيل محلي"));
+    await expect((await getRecordingAudio("shared-id", targetFactory))?.text()).resolves.toBe("device-audio");
+    await expect((await getRecordingAudio("device-only", targetFactory))?.text()).resolves.toBe("device-only-audio");
+    await expect((await getRecordingAudio("incoming-id", targetFactory))?.text()).resolves.toBe("incoming-audio");
     expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
   });
 
