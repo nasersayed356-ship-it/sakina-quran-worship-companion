@@ -308,3 +308,18 @@ describe("read-only local backup preview", () => {
       .rejects.toThrow("حجم أو ترميز أحد الملفات الصوتية غير متطابق");
   });
 });
+
+
+describe("valid calendar dates in backup snapshots", () => {
+  it("exports and previews valid khatma and adhkar dates", async () => {
+    const factory = new IDBFactory();
+    const storage = memoryStorage();
+    storage.setItem("sakina.khatma.v1", JSON.stringify({ days: 30, start: "2026-11-26", done: [0] }));
+    storage.setItem("sakina.adhkar.progress.v1", JSON.stringify({ date: "2026-11-26", counts: {} }));
+
+    const blob = await createLocalBackup(storage, factory);
+    const preview = await previewLocalBackupFile({ size: blob.size, text: () => blob.text() }, factory);
+
+    expect(preview.completedKhatmaDays).toBe(1);
+  });
+});
