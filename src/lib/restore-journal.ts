@@ -165,12 +165,26 @@ export async function recoverPendingLocalRestore(
   // Most launches have no pending restore. Older browsers without Web Locks
   // must still be able to open normally when there is nothing to recover.
   if (typeof window !== "undefined" && !(navigator.locks?.request)) {
-    const pending = await hasPendingLocalRestoreJournal(factory);
-    if (!pending) {
-      await deleteJournalDatabase(factory);
-      return false;
+    const journal = await openJournal(factory);
+    try {
+      const tx = journal.transaction([JOURNAL_STORE, JOURNAL_AUDIO_STORE], "readonly");
+      const done = transactionDone(tx);
+      const [snapshot, audioKeys] = await Promise.all([
+        requestValue(tx.objectStore(JOURNAL_STORE).get("active")),
+        requestValue<IDBValidKey[]>(tx.objectStore(JOURNAL_AUDIO_STORE).getAllKeys()),
+      ]);
+      await done;
+      if (snapshot) {
+        throw new Error("يوجد استرداد غير مكتمل، لكن المتصفح لا يدعم قفل النوافذ المطلوب لإتمامه بأمان. افتح سكينة بمتصفح حديث يدعم Web Locks.");
+      }
+      if (audioKeys.length > 0) {
+        throw new Error("عُثر على ملفات صوتية بلا سجل حماية؛ احتُفظ بقاعدة الحماية ولم تُمسح.");
+      }
+    } finally {
+      journal.close();
     }
-    throw new Error("يوجد استرداد غير مكتمل، لكن المتصفح لا يدعم قفل النوافذ المطلوب لإتمامه بأمان. افتح سكينة بمتصفح حديث يدعم Web Locks.");
+    await deleteJournalDatabase(factory);
+    return false;
   }
 
   return withLocalDataRestoreLock(() => recoverPendingLocalRestoreUnlocked(storage, factory));
