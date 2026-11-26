@@ -154,7 +154,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
         {!surah && reading.last && <Button variant="secondary" onClick={() => { if (reading.last) open(reading.last); }}><BookOpen />متابعة القراءة</Button>}
       </div>
 
-      {showBookmarks && <section className="border-y border-border py-4" aria-label="العلامات المحفوظة">
+      {showBookmarks && <section className="sakina-surface rounded-2xl border border-gold/20 bg-card/65 p-4 shadow-sm backdrop-blur-sm" aria-label="العلامات المحفوظة" aria-label="العلامات المحفوظة">
         <h2 className="mb-3 font-semibold">العلامات المحفوظة</h2>
         {!reading.bookmarks.length ? <p className="text-sm text-muted-foreground">لا توجد علامات محفوظة.</p> : <ul className="space-y-2">{reading.bookmarks.map((b) => <li key={verseKey(b)} className="flex items-center justify-between gap-2">
           <Button variant="link" className="h-auto whitespace-normal text-start" onClick={() => { open(b); setShowBookmarks(false); }}>{data.surahs[b.surah - 1]?.name} · الآية {ar(b.ayah)}</Button>
@@ -176,7 +176,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
           {surah.bismillah && <p className="mt-4 font-quran" lang="ar">{surah.bismillah}</p>}
         </header>
         <SurahRecitation surah={surah.id} name={surah.name} />
-        <div className="flex flex-wrap items-end gap-4 border-b border-border pb-4">
+        <div className="flex flex-wrap items-end gap-4 border-b border-gold/20 pb-4">
           <label className="min-w-40 flex-1 space-y-3"><span className="block text-xs">حجم خط القرآن: {ar(Math.round(settings.quranFontScale * 100))}٪</span><Slider dir="rtl" aria-label="حجم خط القرآن" min={0.8} max={2} step={0.1} value={[settings.quranFontScale]} onValueChange={([v]) => { if (v !== undefined) update({ quranFontScale: v }); }} /></label>
           <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); const n = Number(jump); if (Number.isInteger(n) && n >= 1 && n <= surah.count) open({ surah: surah.id, ayah: n }); else toast.error("رقم الآية غير صحيح"); }}>
             <label className="space-y-1 text-xs">الانتقال إلى آية<NumericInput className="w-20" aria-label="رقم الآية" value={jump} onValueChange={setJump} /></label><Button type="submit" variant="outline">انتقال</Button>
@@ -187,7 +187,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
           <label className="space-y-1 text-xs">إلى آية<NumericInput className="w-20" aria-label="إلى آية" value={to} onValueChange={setTo} /></label>
           <Button variant="outline" onClick={chooseRange}>تحديد النطاق</Button>
         </div>
-        {selected.length > 0 && <div className="sticky top-16 z-10 flex flex-wrap items-center gap-2 border border-border bg-card p-3 lg:top-2" aria-label="الآيات المحددة">
+        {selected.length > 0 && <div className="sakina-surface sticky top-16 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-gold/30 bg-card/95 p-3 shadow-md backdrop-blur-lg lg:top-2" aria-label="الآيات المحددة">
           <span className="text-sm">{ar(selected.length)} آيات محددة</span>
           <Button variant="outline" onClick={() => copy(selected)}><Copy />نسخ المحدد</Button>
           {canShare && <Button variant="outline" onClick={share}><Share2 />مشاركة</Button>}
@@ -208,7 +208,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
             <p className="font-quran break-words text-start" dir="rtl" lang="ar" data-verse-text>{v.text} <span className="whitespace-nowrap text-gold" aria-label={`الآية ${ar(v.id)}`}>﴿{ar(v.id)}﴾</span></p>
           </article>;
         })}</div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gold/20 pt-4">
           <Button variant="outline" disabled={!position || !adjacentVerse(data, position, -1)} onClick={() => { if (position) { const p = adjacentVerse(data, position, -1); if (p) open(p); } }}><ArrowRight />الآية السابقة</Button>
           <span className="text-xs text-muted-foreground">موضع القراءة المحفوظ: {ar(reading.last?.surah === surah.id ? reading.last.ayah : position?.ayah ?? 1)}</span>
           <Button variant="outline" disabled={!position || !adjacentVerse(data, position, 1)} onClick={() => { if (position) { const p = adjacentVerse(data, position, 1); if (p) open(p); } }}>الآية التالية<ArrowLeft /></Button>
