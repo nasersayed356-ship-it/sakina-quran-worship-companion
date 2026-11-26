@@ -262,3 +262,21 @@ The next step is a security-focused backend-origin/authentication contract test
 for any operation that actually requires Supabase, then a minimal Android
 container spike. This review does not authorize changing the auth model, RLS,
 secrets, or user data.
+
+
+## Public client-bundle boundary test
+
+Run `45787721016` completed successfully on 2026-11-26:
+
+- Scanned 60 public HTML, JavaScript, JSON, and web-manifest files.
+- No `SUPABASE_SERVICE_ROLE_KEY` literal, `supabaseAdmin` client, or
+  `client.server` module was present in the public output.
+- No secret-looking `sb_secret_` key value was present.
+- The literal `sb_secret_` prefix used by the client-side key-type helper is
+  not itself a credential; the test rejects a value following that prefix,
+  not the harmless prefix text.
+
+The same run passed the SSR build, SPA build, six direct Worker route probes,
+the static-shell Chromium hydration test, and the output artifact upload.
+This check protects the current build output; it does not replace secret
+management or a review of future changes to Vite-exposed environment variables.
