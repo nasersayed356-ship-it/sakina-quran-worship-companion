@@ -39,7 +39,7 @@ const METHODS: { value: Settings["calculationMethod"]; label: string }[] = [
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+    <section className="sakina-surface space-y-4 rounded-2xl border border-gold/20 bg-card/75 p-5 shadow-sm shadow-emerald/5 backdrop-blur-sm">
       <h2 className="font-semibold text-card-foreground">{title}</h2>
       {children}
     </section>
