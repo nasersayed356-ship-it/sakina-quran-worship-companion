@@ -216,3 +216,49 @@ permissions.
 The next engineering gate is a focused inventory and test of server-dependent
 operations and the app's network-origin strategy, followed by Android WebView
 integration only after that contract is clear.
+
+
+## Server/client boundary inventory — source review
+
+A targeted source review of the route tree, router bootstrap, feature components,
+and Supabase integration found the following:
+
+- The app route tree contains ordinary client routes; no API route modules or
+  route-level server handlers were present in the inspected route set.
+- The inspected route loaders for Quran, memorization, khatma, favorites, and
+  reciter details load bundled/local data through the TanStack Query cache.
+- The tested Quran, audio-library, and settings routes hydrated from the
+  static shell without issuing server-only requests.
+- `src/start.ts` still registers global request middleware (error handling and
+  CSRF protection) and function middleware that attaches a Supabase session
+  bearer token to any TanStack server-function call.
+- A Supabase browser client and server-side auth/admin helpers exist in the
+  source tree. Their existence is not proof that the current tested screens
+  invoke them. The server-side admin helper must remain server-only because it
+  uses a service-role key and bypasses RLS.
+- The inspected application routes did not declare `createServerFn` or
+  `createAPIFileRoute`. This is a bounded source review, not a claim that every
+  possible external integration or future feature is server-independent.
+
+### Android hosting contract for the current scope
+
+1. Package the SPA client shell and its generated static assets in the Android
+   WebView only after a reproducible production build is established.
+2. Keep any future server functions/API routes on a trusted HTTPS server origin;
+   never package service-role credentials in the APK or expose them to the
+   browser.
+3. Keep Supabase publishable configuration client-side only; authenticated
+   database access must rely on user sessions and RLS.
+4. Keep local Quran, reading position, bookmarks, tasbih, settings, and personal
+   recordings local-first as currently designed. Do not silently migrate local
+   recordings to cloud storage.
+5. Define a strict origin and network policy before adding account sync:
+   allow only required API/backend origins, handle offline requests explicitly,
+   and test token refresh, session expiry, and logout.
+6. Do not add Capacitor or Android native permissions until the WebView client
+   build and backend contract have separate passing tests.
+
+The next step is a security-focused backend-origin/authentication contract test
+for any operation that actually requires Supabase, then a minimal Android
+container spike. This review does not authorize changing the auth model, RLS,
+secrets, or user data.
