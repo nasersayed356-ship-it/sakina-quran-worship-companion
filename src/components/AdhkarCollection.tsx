@@ -124,7 +124,7 @@ export function AdhkarCollection() {
           const text = period === "morning" ? item.morningText : item.eveningText;
           const quranSurahs = item.quranSurahs?.flatMap((id) => { const surah = quranData?.surahs[id - 1]; return surah ? [surah] : []; });
           return (
-            <article key={item.id} className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <article key={item.id} className="space-y-3 rounded-2xl border border-gold/20 bg-card/75 p-4 shadow-sm shadow-emerald/5 backdrop-blur-sm sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h2 className="font-semibold">{item.title}</h2>
                 {done && <span className="inline-flex items-center gap-1 rounded-full bg-emerald/10 px-2 py-1 text-xs text-emerald"><Check className="size-4" />{item.repeatNote ? "تمت المتابعة" : "اكتمل"}</span>}
