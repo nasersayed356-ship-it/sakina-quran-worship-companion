@@ -254,3 +254,20 @@ This verifies abrupt Chromium browser-process termination with a pending durable
 - Final source/runtime review is still required before any future decision to enable restore.
 
 The restore UI remains preview-only and disabled. No production data, Quran source/text, authentication/RLS, remote services, deployment, or live configuration was changed.
+
+
+## IndexedDB clear-request failure semantics review — 2026-11-26
+
+A targeted attempt was made to observe an individual native `IDBRequest` error event on each `IDBObjectStore.clear()` request by aborting the transaction immediately after scheduling the clear. The deterministic unit-test implementation does not dispatch an individual error event for those not-yet-processed clear requests when the transaction is aborted in that way. An assertion that assumed otherwise failed in CI and was removed; no test is allowed to claim an event that the engine did not emit.
+
+The remaining coverage is now described precisely:
+
+- Each metadata/audio `clear` call has a dedicated transaction-abort boundary test in both backup import and journal recovery.
+- Separate tests produce genuine asynchronous IndexedDB `ConstraintError` request-error events in the metadata and audio stores by issuing duplicate-key `add` requests.
+- Those request errors occur in the same read-write transaction after the two clear operations have been queued. The tests verify that the entire transaction rolls back atomically, so neither clear nor any later write is partially committed.
+- Import tests verify the pre-existing settings, metadata, and audio remain intact after rollback.
+- Recovery tests verify the journal remains pending after failure and that a subsequent clean recovery restores the protected snapshot and removes the journal.
+
+A deterministic, portable way to force the native `clear()` request itself to fail independently of its transaction was not established. `clear()` has no key/value constraint input that can reliably induce a `ConstraintError`; low-level storage/I/O failures are engine/environment failures rather than deterministic application-level fixtures. The test suite therefore covers the transaction-level consequence of a genuine request error after clears are queued, while explicitly not claiming independent native `clear.onerror` injection.
+
+The failed experimental assertions were reverted. Production restore/recovery code was not changed. The UI remains preview-only and the restore action remains disabled. No merge, deployment, live data mutation, Quran content/source change, or auth/RLS change was made.
