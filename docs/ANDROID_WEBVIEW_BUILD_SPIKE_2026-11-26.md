@@ -280,3 +280,62 @@ The same run passed the SSR build, SPA build, six direct Worker route probes,
 the static-shell Chromium hydration test, and the output artifact upload.
 This check protects the current build output; it does not replace secret
 management or a review of future changes to Vite-exposed environment variables.
+
+
+## Focused client/server source review — 2026-11-26
+
+The following files were reviewed directly on this branch:
+
+- `src/start.ts`
+- `src/integrations/supabase/auth-attacher.ts`
+- `src/integrations/supabase/auth-middleware.ts`
+- `src/integrations/supabase/client.ts`
+- `src/integrations/supabase/client.server.ts`
+- `src/routes/__root.tsx`, `index.tsx`, `settings.tsx`, `quran.tsx`,
+  `audio.tsx`, `memorization.tsx`, `khatma.tsx`, `favorites.tsx`,
+  `adhkar.tsx`, `prayer-times.tsx`, and `qibla.tsx`.
+
+Findings:
+
+1. The inspected app routes do not import the Supabase client, call
+   `createServerFn`, or declare server route handlers. Their tested Quran,
+   audio, and settings screens use local/bundled data and client-side routing.
+2. `src/start.ts` registers a global client function middleware that attaches
+   the current Supabase access token to TanStack server-function requests,
+   plus server request error handling and CSRF protection for server functions.
+3. `src/integrations/supabase/client.ts` is a browser-capable client using
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` at build time,
+   with a server-side environment fallback for SSR. It persists the auth
+   session through its configured storage adapter and auto-refreshes tokens.
+4. `auth-middleware.ts` validates a bearer token with Supabase `getClaims`
+   and creates a user-scoped client using the publishable key. The separate
+   `client.server.ts` uses `SUPABASE_SERVICE_ROLE_KEY` and bypasses RLS;
+   it must remain exclusively server-side.
+5. The reviewed route set contains no active use of these auth/server helpers.
+   This is a bounded review of the named files, not proof that every file,
+   future feature, or external integration is server-independent.
+
+## Android origin and authentication implications
+
+- Do not use an untrusted `file://` origin as the WebView application origin.
+  The client shell expects root-relative asset paths such as `/assets/...`.
+  The Android packaging stage must define a stable local HTTPS origin (for
+  example, via AndroidX WebKit WebViewAssetLoader) or use the trusted hosted
+  HTTPS origin, and verify that asset paths resolve correctly.
+- Any future TanStack server functions must target a trusted HTTPS server
+  origin and preserve the framework's same-origin/CSRF expectations. Do not
+  redirect all requests to the static shell: only app document routes should
+  receive the SPA fallback; assets and server endpoints must be routed or
+  rejected explicitly.
+- Supabase browser auth must use only publishable configuration and a user
+  session. Never embed a service-role key in Android assets, resources, build
+  config, or APK/AAB.
+- Before enabling account sync, test session persistence/refresh, expiry,
+  logout, offline behavior, CORS/origin allow-lists, and RLS isolation with
+  separate test users. The current static-shell browser test is not an auth
+  or RLS test.
+- Keep the local-first data and personal recording policy unchanged; do not
+  upload IndexedDB recordings as part of the Android packaging work.
+
+This source review does not authorize changes to authentication, Supabase
+configuration, RLS policies, user data, or production deployment.
