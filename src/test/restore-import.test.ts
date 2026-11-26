@@ -36,7 +36,11 @@ function meta(id: string, title: string): RecordingMeta {
   };
 }
 
-function failFirstRecordingWrite(factory: IDBFactory, abortOnAudioId?: string): IDBFactory {
+function failFirstRecordingWrite(
+  factory: IDBFactory,
+  abortOnAudioId?: string,
+  targetStore: "meta" | "audio" = "audio",
+): IDBFactory {
   let shouldFail = true;
   return {
     open(name: string, version?: number) {
@@ -60,10 +64,13 @@ function failFirstRecordingWrite(factory: IDBFactory, abortOnAudioId?: string): 
                             return new Proxy(store, {
                               get(objectStore, storeProperty) {
                                 const value = Reflect.get(objectStore, storeProperty, objectStore);
-                                if (storeName === "audio" && storeProperty === "put" && typeof value === "function") {
+                                if (storeName === targetStore && storeProperty === "put" && typeof value === "function") {
                                   return (...args: unknown[]) => {
                                     const result = Reflect.apply(value, objectStore, args);
-                                    if (shouldFail && (!abortOnAudioId || args[1] === abortOnAudioId)) {
+                                    const writeId = targetStore === "meta"
+                                      ? (args[0] as { id?: string } | undefined)?.id
+                                      : args[1];
+                                    if (shouldFail && (!abortOnAudioId || writeId === abortOnAudioId)) {
                                       shouldFail = false;
                                       transaction.abort();
                                     }
@@ -306,7 +313,9 @@ describe("journal-protected local backup restore engine", () => {
     expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
   });
 
-  it("rolls back a failed preserve-existing merge and succeeds on retry without losing device recordings", async () => {
+  it.each(["meta", "audio"] as const)(
+    "rolls back a preserve-existing merge when the %s write fails, then succeeds on retry",
+    async (failedStore) => {
     const sourceStorage = memoryStorage();
     sourceStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
     await saveRecording(meta("shared-id", "نسخة النسخ الاحتياطي"), new Blob(["backup-conflict"], { type: "audio/webm" }), sourceFactory);
@@ -322,7 +331,7 @@ describe("journal-protected local backup restore engine", () => {
       fileFrom(backup),
       "preserve-existing-recordings",
       targetStorage,
-      failFirstRecordingWrite(targetFactory, "incoming-id"),
+      failFirstRecordingWrite(targetFactory, "incoming-id", failedStore),
     )).rejects.toThrow();
 
     expect(targetStorage.getItem("sakina.settings.v1")).toContain('"light"');
@@ -351,7 +360,8 @@ describe("journal-protected local backup restore engine", () => {
     await expect((await getRecordingAudio("device-only", targetFactory))?.text()).resolves.toBe("device-only-audio");
     await expect((await getRecordingAudio("incoming-id", targetFactory))?.text()).resolves.toBe("incoming-audio");
     expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
-  });
+    },
+  );
 
   it("rolls back partial localStorage writes when a restore write fails", async () => {
     const sourceStorage = memoryStorage();
