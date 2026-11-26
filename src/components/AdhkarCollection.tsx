@@ -160,7 +160,7 @@ export function AdhkarCollection() {
                   ) : (
                     <span className="min-w-16 text-center text-lg font-semibold tabular-nums" aria-live="polite">{count.toLocaleString("ar-EG-u-nu-arab")} / {item.repeat.toLocaleString("ar-EG-u-nu-arab")}</span>
                   )}
-                  <Button onClick={() => increment(item.id, item.repeat)} disabled={done} aria-label={item.repeatNote ? `تسجيل متابعة ${item.title}` : `احتساب مرة من ${item.title}`}>{item.repeatNote ? "تسجيل المتابعة" : "احتساب مرة"}</Button>
+                  <Button className="min-h-11" onClick={() => increment(item.id, item.repeat)} disabled={done} aria-label={item.repeatNote ? `تسجيل متابعة ${item.title}` : `احتساب مرة من ${item.title}`}>{item.repeatNote ? "تسجيل المتابعة" : "احتساب مرة"}</Button>
                   <Button variant="ghost" size="icon" onClick={() => reset(item.id)} aria-label={`إعادة عداد ${item.title}`} title="إعادة العداد"><RotateCcw /></Button>
                 </div>
               </div>
