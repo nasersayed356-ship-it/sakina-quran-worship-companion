@@ -348,12 +348,46 @@ try {
   });
   if (pending) throw new Error("Startup recovery left a completed rollback journal behind.");
 
+  // 4. Close a tab after its rollback journal is durable but before recovery starts.
+  // A newly opened tab must recover the snapshot before exposing Settings.
+  const terminationContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const interruptedTab = await terminationContext.newPage();
+  await interruptedTab.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+  await interruptedTab.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
+  const terminationSnapshot = await interruptedTab.evaluate(async () => {
+    const key = "sakina.settings.v1";
+    const original = localStorage.getItem(key);
+    const { prepareLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+    await prepareLocalRestoreJournal();
+    localStorage.setItem(key, "__closed_tab_interruption__");
+    return original;
+  });
+  const terminationJournalPending = await interruptedTab.evaluate(async () => {
+    const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+    return hasPendingLocalRestoreJournal();
+  });
+  if (!terminationJournalPending) throw new Error("Tab-close interruption test did not persist its rollback journal.");
+  await interruptedTab.close();
+  const restartedTab = await terminationContext.newPage();
+  await restartedTab.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+  await restartedTab.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
+  const afterTabRestart = await restartedTab.evaluate(() => localStorage.getItem("sakina.settings.v1"));
+  const journalAfterTabRestart = await restartedTab.evaluate(async () => {
+    const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+    return hasPendingLocalRestoreJournal();
+  });
+  if (afterTabRestart !== terminationSnapshot || journalAfterTabRestart) {
+    throw new Error("Closing and reopening a tab did not complete pending startup recovery.");
+  }
+  await terminationContext.close();
+
   await context.close();
   console.log("PASS: " + browserName + " settings + backup download + read-only preview at mobile viewport.");
   console.log("PASS: " + browserName + " desktop viewport Arabic RTL direction and no horizontal overflow.");
   console.log("PASS: " + browserName + " journal-protected restore replaces and verifies local data + recording audio.");
   console.log("PASS: Two-tab Web Locks serialization using the app's lock helper.");
   console.log("PASS: " + browserName + " startup recovery retains the journal after an injected interruption and succeeds on retry.");
+  console.log("PASS: " + browserName + " tab-close interruption after durable journal and recovery on a fresh tab.");
 } finally {
   await browser.close();
   server.kill("SIGTERM");
