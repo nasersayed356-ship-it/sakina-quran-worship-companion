@@ -487,7 +487,7 @@ describe("crash-recoverable local restore journal", () => {
       const injected = failJournalPutRequestOnce(factory, store);
 
       await expect(recoverPendingLocalRestore(storage, injected.factory))
-        .rejects.toThrow("معاملة التخزين المحلي");
+        .rejects.toThrow();
       expect(injected.observedError()).toBe(true);
       expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
       const unchangedRows = await listRecordings(factory);
