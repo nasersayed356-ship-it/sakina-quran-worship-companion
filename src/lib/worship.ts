@@ -118,8 +118,9 @@ export async function saveTasbih(storage: Pick<Storage, "setItem">, counts: Reco
 /** Day index of a khatma plan for `today` (local dates), or null if not started / finished period. */
 export function khatmaDayIndex(plan: Pick<KhatmaPlan, "start" | "days">, today: Date): number | null {
   const [y, m, d] = plan.start.split("-").map(Number);
-  const start = new Date(y!, m! - 1, d!);
-  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const idx = Math.round((t.getTime() - start.getTime()) / 86400000);
+  // Compare calendar-day ordinals in UTC to avoid 23/25-hour local days at DST changes.
+  const startDay = Date.UTC(y!, m! - 1, d!);
+  const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const idx = (todayDay - startDay) / 86400000;
   return idx >= 0 && idx < plan.days ? idx : null;
 }
