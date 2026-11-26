@@ -127,7 +127,7 @@ try {
     return {
       importedRecordings: result.importedRecordings,
       skippedConflicts: result.skippedConflicts,
-      theme: JSON.parse(localStorage.getItem("sakina.settings.v1") || "null")?.theme,
+      theme: JSON.parse(localStorage.getItem("sakina.quran.reading.v1") || "null")?.theme,
       recordingIds: recordings.map((item) => item.id),
       restoredAudio: await audio?.text(),
       journalPending: await hasPendingLocalRestoreJournal(),
@@ -203,7 +203,7 @@ try {
       return {
         importedRecordings: result.importedRecordings,
         skippedConflicts: result.skippedConflicts,
-        theme: JSON.parse(localStorage.getItem("sakina.settings.v1") || "null")?.theme,
+        theme: JSON.parse(localStorage.getItem("sakina.quran.reading.v1") || "null")?.theme,
         metadata: recordings.map(({ id, title }) => ({ id, title })).sort((a, b) => a.id.localeCompare(b.id)),
         sharedAudio: await sharedAudio?.text(),
         incomingAudio: await incomingAudio?.text(),
@@ -341,7 +341,7 @@ try {
   // now retries recovery without the injected adapter and verifies full restore.
   await recoveryPage.reload({ waitUntil: "networkidle" });
   await recoveryPage.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
-  const recoveredValue = await recoveryPage.evaluate(() => localStorage.getItem("sakina.settings.v1"));
+  const recoveredValue = await recoveryPage.evaluate(() => localStorage.getItem("sakina.quran.reading.v1"));
   if (recoveredValue !== originalValue) {
     throw new Error("Startup retry did not restore the pre-existing localStorage value from the pending journal.");
   }
@@ -358,17 +358,10 @@ try {
   await interruptedTab.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
   await interruptedTab.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
   const terminationSnapshot = await interruptedTab.evaluate(async () => {
-    const key = "sakina.settings.v1";
+    const key = "sakina.quran.reading.v1";
     const original = JSON.stringify({
-      theme: "dark",
-      uiFontScale: 1,
-      quranFontScale: 1.2,
-      calculationMethod: "UmmAlQura",
-      madhab: "shafi",
-      location: null,
-      hijriAdjustment: 0,
-      seniorMode: false,
-      onboardingDone: false,
+      last: { surah: 2, ayah: 4 },
+      bookmarks: [],
     });
     localStorage.setItem(key, original);
     const { prepareLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
@@ -385,7 +378,7 @@ try {
   const restartedTab = await terminationContext.newPage();
   await restartedTab.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
   await restartedTab.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
-  const afterTabRestart = await restartedTab.evaluate(() => localStorage.getItem("sakina.settings.v1"));
+  const afterTabRestart = await restartedTab.evaluate(() => localStorage.getItem("sakina.quran.reading.v1"));
   const journalAfterTabRestart = await restartedTab.evaluate(async () => {
     const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
     return hasPendingLocalRestoreJournal();
@@ -417,17 +410,10 @@ try {
     await beforeProcessRestart.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
     await beforeProcessRestart.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
     const processRestartSnapshot = await beforeProcessRestart.evaluate(async () => {
-      const key = "sakina.settings.v1";
+      const key = "sakina.quran.reading.v1";
       const original = JSON.stringify({
-        theme: "dark",
-        uiFontScale: 1,
-        quranFontScale: 1.2,
-        calculationMethod: "UmmAlQura",
-        madhab: "shafi",
-        location: null,
-        hijriAdjustment: 0,
-        seniorMode: false,
-        onboardingDone: false,
+        last: { surah: 2, ayah: 4 },
+        bookmarks: [],
       });
       localStorage.setItem(key, original);
       const { prepareLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
@@ -448,14 +434,14 @@ try {
     const afterProcessRestart = await persistentContext.newPage();
     await afterProcessRestart.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
     await afterProcessRestart.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
-    const processRestartValue = await afterProcessRestart.evaluate(() => localStorage.getItem("sakina.settings.v1"));
+    const processRestartValue = await afterProcessRestart.evaluate(() => localStorage.getItem("sakina.quran.reading.v1"));
     const processRestartJournalRemains = await afterProcessRestart.evaluate(async () => {
       const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
       return hasPendingLocalRestoreJournal();
     });
     if (processRestartValue !== processRestartSnapshot || processRestartJournalRemains) {
       throw new Error(
-        "Browser process restart recovery mismatch: expected setting " + JSON.stringify(processRestartSnapshot) +
+        "Browser process restart recovery mismatch: expected reading position " + JSON.stringify(processRestartSnapshot) +
         ", received " + JSON.stringify(processRestartValue) + ", pending journal=" + String(processRestartJournalRemains) + ".",
       );
     }
@@ -478,17 +464,10 @@ try {
       await beforeAbruptExit.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
       await beforeAbruptExit.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
       const abruptSnapshot = await beforeAbruptExit.evaluate(async () => {
-        const key = "sakina.settings.v1";
+        const key = "sakina.quran.reading.v1";
         const original = JSON.stringify({
-          theme: "dark",
-          uiFontScale: 1,
-          quranFontScale: 1.2,
-          calculationMethod: "UmmAlQura",
-          madhab: "shafi",
-          location: null,
-          hijriAdjustment: 0,
-          seniorMode: false,
-          onboardingDone: false,
+          last: { surah: 2, ayah: 4 },
+          bookmarks: [],
         });
         localStorage.setItem(key, original);
         const { prepareLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
@@ -537,14 +516,14 @@ try {
       const afterAbruptExit = await abruptContext.newPage();
       await afterAbruptExit.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
       await afterAbruptExit.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
-      const recoveredAbruptValue = await afterAbruptExit.evaluate(() => localStorage.getItem("sakina.settings.v1"));
+      const recoveredAbruptValue = await afterAbruptExit.evaluate(() => localStorage.getItem("sakina.quran.reading.v1"));
       const abruptJournalRemains = await afterAbruptExit.evaluate(async () => {
         const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
         return hasPendingLocalRestoreJournal();
       });
       if (recoveredAbruptValue !== abruptSnapshot || abruptJournalRemains) {
         throw new Error(
-          "Forced Chromium process termination recovery mismatch: expected setting " + JSON.stringify(abruptSnapshot) +
+          "Forced Chromium process termination recovery mismatch: expected reading position " + JSON.stringify(abruptSnapshot) +
           ", received " + JSON.stringify(recoveredAbruptValue) + ", pending journal=" + String(abruptJournalRemains) + ".",
         );
       }
