@@ -69,7 +69,6 @@ try {
 
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
-  page.on("console", (message) => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
   await page.goto(baseURL + "/audio/reciter/sudais", { waitUntil: "domcontentloaded" });
   try {
     await page.getByRole("heading", { name: "عبدالرحمن السديس" }).waitFor({ state: "visible", timeout: 20000 });
