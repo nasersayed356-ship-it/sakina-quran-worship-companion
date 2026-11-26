@@ -37,7 +37,7 @@ export function Onboarding() {
           <DialogTitle className="font-display text-2xl">{s.title}</DialogTitle>
           <DialogDescription className="text-base leading-8">{s.body}</DialogDescription>
           {last && (
-            <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-border p-3 text-start">
+            <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-gold/30 bg-card/70 p-3 text-start shadow-sm backdrop-blur-sm">
               <Label htmlFor="onb-senior" className="flex items-center gap-2"><Type className="size-5 text-primary" aria-hidden />وضع كبار السن (خط أكبر وقائمة مبسطة)</Label>
               <Switch id="onb-senior" dir="ltr" checked={settings.seniorMode} onCheckedChange={(v) => update({ seniorMode: v })} />
             </div>
