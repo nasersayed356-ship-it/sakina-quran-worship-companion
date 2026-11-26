@@ -168,3 +168,51 @@ shell CSS delivery. This is enough to proceed to a separate static-fallback
 routing test and a browser hydration test. It is not yet evidence of offline
 cold start, full client-side route navigation, authenticated server-function
 calls, IndexedDB recovery inside Android WebView, or native background audio.
+
+
+## Static SPA browser hydration result
+
+Run `45786908609` completed successfully on 2026-11-26 using Ubuntu 24.04
+and Chromium:
+
+- The ordinary SSR build and the experimental SPA build both succeeded.
+- The generated local Cloudflare Worker returned HTTP 200 for the six
+  previously listed application routes, each with Arabic RTL document markup.
+- The stylesheet referenced by the SPA shell returned HTTP 200.
+- A separate assets-only static server applied the documented SPA fallback:
+  extensionless application routes served `/_shell.html`, while missing
+  assets and server-only endpoints were not silently rewritten to HTML.
+- Chromium opened `/quran?surah=2&ayah=1` directly, hydrated the Quran route,
+  and verified the local recovery gate completed, RTL remained active, and
+  there was no horizontal overflow at a 390px viewport.
+- Chromium opened `/audio` directly and verified the local reciter catalog
+  rendered.
+- Chromium opened `/settings` directly, then used client-side navigation back
+  to the Quran route.
+- The browser test reported no same-origin HTTP errors, JavaScript page errors,
+  or server-only requests from these tested screens.
+- The build artifact was uploaded successfully (artifact ID
+  `15101440369`).
+
+The first browser-test attempt used GitHub's Ubuntu 26.04 runner, which
+Playwright 1.56.1 did not support. This was an environment compatibility issue,
+not an application failure. The isolated workflow was pinned to Ubuntu 24.04;
+the complete rerun then passed.
+
+## What this establishes — and what it does not
+
+The app can hydrate from the generated SPA shell on Chromium when served by a
+static host with an SPA fallback. The tested Quran, audio-library, and settings
+screens did not request server-only endpoints during this probe. This is a
+meaningful proof of concept for a packaged WebView client shell.
+
+It does not establish that every app feature is server-independent. Account
+flows, Supabase operations, data synchronization, and any route that uses
+TanStack server functions still require a compatible server origin. The test
+also does not cover Android WebView, offline cold start after installation,
+audio playback, background execution, lock-screen controls, or native device
+permissions.
+
+The next engineering gate is a focused inventory and test of server-dependent
+operations and the app's network-origin strategy, followed by Android WebView
+integration only after that contract is clear.
