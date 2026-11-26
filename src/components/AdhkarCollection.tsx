@@ -147,7 +147,7 @@ export function AdhkarCollection() {
               ) : (
                 <p dir="rtl" lang="ar" className="font-quran text-lg leading-[2.2] text-foreground">{text}</p>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gold/20 pt-3">
                 <div className="min-w-0 text-xs leading-6 text-muted-foreground">
                   <p>{item.source}</p>
                   <p>الحكم: {item.grading}</p>
