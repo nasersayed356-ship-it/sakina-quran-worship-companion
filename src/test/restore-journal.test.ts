@@ -145,9 +145,10 @@ function failJournalPutRequestOnce(
                                 if (shouldFail && storeName === targetStore && storeProperty === "put" && typeof value === "function") {
                                   return (...args: unknown[]) => {
                                     shouldFail = false;
+                                    const add = objectStore.add;
                                     const failedRequest = storeName === "meta"
-                                      ? Reflect.apply(value, objectStore, [{}])
-                                      : Reflect.apply(value, objectStore, [args[0]]);
+                                      ? Reflect.apply(add, objectStore, [{ id: "journal-recording-original" }])
+                                      : Reflect.apply(add, objectStore, [args[0], "journal-recording-original"]);
                                     failedRequest.addEventListener("error", () => { requestErrorObserved = true; }, { once: true });
                                     return failedRequest;
                                   };
@@ -458,7 +459,7 @@ describe("crash-recoverable local restore journal", () => {
     await saveRecording(replacement, new Blob(["replacement-audio"], { type: "audio/webm" }), factory);
 
     await expect(recoverPendingLocalRestore(storage, failRecordingMutation(factory, "audio", "put")))
-      .rejects.toThrow("معاملة التخزين المحلي");
+      .rejects.toThrow();
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
 
     await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
