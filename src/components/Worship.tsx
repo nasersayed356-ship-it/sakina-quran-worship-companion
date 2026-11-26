@@ -17,7 +17,7 @@ function useNow(ms = 30000) {
   return now;
 }
 
-const card = "rounded-lg border border-border bg-card p-4";
+const card = "rounded-2xl border border-gold/20 bg-card/75 p-4 shadow-sm shadow-emerald/5 backdrop-blur-sm";
 
 function NeedLocation({ children }: { children: (loc: NonNullable<ReturnType<typeof useSettings>["settings"]["location"]>) => ReactNode }) {
   const { settings, ready } = useSettings();
@@ -47,7 +47,7 @@ export function PrayerTimesView() {
         <p className="font-display text-3xl">{PRAYER_NAMES[next.key]} · {formatTime(next.time)}</p>
         <p className="text-sm">بعد {formatCountdown(next.time.getTime() - now.getTime())}</p>
       </div>
-      <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+      <ul className="divide-y divide-border rounded-2xl border border-gold/20 bg-card/75 shadow-sm shadow-emerald/5 backdrop-blur-sm">
         {(Object.keys(PRAYER_NAMES) as (keyof typeof PRAYER_NAMES)[]).map((k) => <li key={k} className={"flex justify-between p-4 " + (k === next.key ? "font-bold text-primary" : "")}>
           <span>{PRAYER_NAMES[k]}</span><span className="tabular-nums">{formatTime(t[k])}</span></li>)}
       </ul>
@@ -70,7 +70,7 @@ export function QiyamView() {
     const inLastThird = now >= n.lastThird && now < n.fajr;
     return <div className="space-y-4">
       <div className={card} role="status"><p className="font-medium">{inLastThird ? "أنت الآن في الثلث الأخير من الليل" : now < n.lastThird ? `يبدأ الثلث الأخير بعد ${formatCountdown(n.lastThird.getTime() - now.getTime())}` : "انتهى الليل؛ تظهر ليلة اليوم بعد المغرب"}</p></div>
-      <ul className="divide-y divide-border rounded-lg border border-border bg-card">{rows.map(([l, d]) => <li key={l} className="flex justify-between p-4"><span>{l}</span><span className="tabular-nums">{formatTime(d)}</span></li>)}</ul>
+      <ul className="divide-y divide-border rounded-2xl border border-gold/20 bg-card/75 shadow-sm shadow-emerald/5 backdrop-blur-sm">{rows.map(([l, d]) => <li key={l} className="flex justify-between p-4"><span>{l}</span><span className="tabular-nums">{formatTime(d)}</span></li>)}</ul>
       <p className="text-xs leading-6 text-muted-foreground">الليل محسوب من المغرب إلى الفجر التالي ومقسوم إلى أثلاث. لا توجد منبّهات في نسخة الويب.</p>
       <CalcNote />
     </div>;
@@ -179,7 +179,7 @@ export function KhatmaView({ counts, names }: { counts: number[]; names: string[
     <div className={card} role="status"><p className="font-medium">أُنجز {completed.toLocaleString("ar-EG-u-nu-arab")} من {plan.days.toLocaleString("ar-EG-u-nu-arab")} وِردًا</p>
       <div className="mt-2 h-2 rounded bg-muted"><div className="h-2 rounded bg-emerald" style={{ width: `${(completed / plan.days) * 100}%` }} /></div></div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <ol className="divide-y divide-border rounded-lg border border-border bg-card">{portions.map((p, i) => { const done = plan.done.includes(i); return <li key={i} className={"flex flex-wrap items-center gap-2 p-3 " + (i === today ? "bg-secondary" : "")}>
+    <ol className="divide-y divide-border rounded-2xl border border-gold/20 bg-card/75 shadow-sm shadow-emerald/5 backdrop-blur-sm">{portions.map((p, i) => { const done = plan.done.includes(i); return <li key={i} className={"flex flex-wrap items-center gap-2 p-3 " + (i === today ? "bg-secondary" : "")}>
       <span className="w-16 text-sm">اليوم {(i + 1).toLocaleString("ar-EG-u-nu-arab")}</span>
       <Link className="min-w-0 flex-1 text-sm text-primary underline" to="/quran" search={{ surah: p.from.surah, ayah: p.from.ayah }}>{ref(p.from)} ← {ref(p.to)}</Link>
       <Button size="sm" variant={done ? "default" : "outline"} aria-pressed={done} onClick={() => { void persist({ ...plan, done: done ? plan.done.filter((x) => x !== i) : [...plan.done, i] }); }}>{done ? "تمّ ✓" : "تحديد كمنجز"}</Button>
