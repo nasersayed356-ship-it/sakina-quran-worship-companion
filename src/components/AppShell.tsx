@@ -27,7 +27,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
               "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
               settings.seniorMode && "py-3.5 text-base font-medium",
               active
-                ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm shadow-gold/15"
                 : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
             )}
           >
@@ -70,12 +70,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col gap-6 overflow-y-auto border-e border-sidebar-border bg-sidebar p-4 lg:flex">
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col gap-6 overflow-y-auto border-e border-gold/20 bg-gradient-to-b from-sidebar via-sidebar to-emerald/90 p-4 shadow-xl shadow-emerald/10 lg:flex">
         <Brand />
         <NavList />
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-sidebar-border bg-sidebar px-4 py-3 lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gold/25 bg-sidebar/95 px-4 py-3 shadow-sm backdrop-blur-xl lg:hidden">
         <Brand />
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger
@@ -99,7 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="التنقل السريع"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-gold/25 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_-18px_rgba(12,55,39,0.35)] backdrop-blur-xl lg:hidden"
       >
         {primary.map((item) => {
           const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
