@@ -80,6 +80,15 @@ jobs:
           echo "SPA CSS asset $asset_path -> HTTP $asset_status"
           test "$asset_status" = "200"
 
+      - name: Install isolated Playwright runner
+        run: bun add --no-save playwright@1.56.1
+
+      - name: Install Chromium for static-shell hydration test
+        run: bunx playwright install --with-deps chromium
+
+      - name: Verify direct deep links and client hydration from static SPA fallback
+        run: node tests/android-spa-shell-browser.mjs
+
       - name: Verify shell and inspect generated output
         shell: bash
         run: |
