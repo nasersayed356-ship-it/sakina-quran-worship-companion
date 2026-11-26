@@ -59,20 +59,21 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     const session = navigator.mediaSession;
     if (!track) {
-      session.metadata = null;
-      session.playbackState = "none";
+      try { session.metadata = null; session.playbackState = "none"; } catch { /* Browser exposes a read-only or partial Media Session implementation. */ }
       return;
     }
     if ("MediaMetadata" in window) {
-      session.metadata = new MediaMetadata({
-        title: `سورة ${track.name}`,
-        artist: track.reciter.name,
-        album: "سَكِينَة",
-        artwork: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-        ],
-      });
+      try {
+        session.metadata = new MediaMetadata({
+          title: `سورة ${track.name}`,
+          artist: track.reciter.name,
+          album: "سَكِينَة",
+          artwork: [
+            { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+            { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+          ],
+        });
+      } catch { /* Metadata is optional; audio playback must remain unaffected. */ }
     }
     const audio = () => ref.current;
     const seekBy = (offset: number) => {
@@ -104,14 +105,13 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
       for (const [action] of handlers) {
         try { session.setActionHandler(action, null); } catch { /* Action is not supported by this browser. */ }
       }
-      session.metadata = null;
-      session.playbackState = "none";
+      try { session.metadata = null; session.playbackState = "none"; } catch { /* Browser exposes a read-only or partial Media Session implementation. */ }
     };
   }, [track, begin, move]);
 
   useEffect(() => {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
-    navigator.mediaSession.playbackState = !track ? "none" : playing ? "playing" : "paused";
+    try { navigator.mediaSession.playbackState = !track ? "none" : playing ? "playing" : "paused"; } catch { /* Media Session state is best-effort on partial implementations. */ }
   }, [track, playing]);
   const move = useCallback((step: -1 | 1) => {
     if (!track) return;
