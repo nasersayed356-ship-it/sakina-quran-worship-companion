@@ -125,6 +125,30 @@ try {
     throw new Error("Global recitation playback did not survive navigation as a single active audio element: " + JSON.stringify(navigationPlayback));
   }
 
+  const dockLayout = await page.evaluate(() => {
+    const dock = document.querySelector(".recitation-dock");
+    const quickNav = document.querySelector('nav[aria-label="التنقل السريع"]');
+    const main = document.querySelector("main");
+    if (!dock || !quickNav || !main) return null;
+    const dockRect = dock.getBoundingClientRect();
+    const navRect = quickNav.getBoundingClientRect();
+    return {
+      dockTop: dockRect.top,
+      dockBottom: dockRect.bottom,
+      dockHeight: dockRect.height,
+      navTop: navRect.top,
+      navBottom: navRect.bottom,
+      mainPaddingBottom: Number.parseFloat(getComputedStyle(main).paddingBottom),
+      viewportHeight: window.innerHeight,
+    };
+  });
+  if (!dockLayout ||
+      dockLayout.dockTop < 0 ||
+      dockLayout.dockBottom > dockLayout.navTop + 1 ||
+      dockLayout.dockBottom > dockLayout.viewportHeight ||
+      dockLayout.mainPaddingBottom < dockLayout.dockHeight) {
+    throw new Error("Mobile recitation dock overlaps quick navigation or is not safely laid out: " + JSON.stringify(dockLayout));
+  }
   const layout = await page.evaluate(() => ({
     direction: getComputedStyle(document.body).direction,
     viewportWidth: window.innerWidth,
