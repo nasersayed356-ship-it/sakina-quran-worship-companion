@@ -170,7 +170,7 @@ function abortAfterRecordingMutation(
   factory: IDBFactory,
   targetStore: "meta" | "audio",
   targetMethod: "clear" | "put",
- ): { factory: IDBFactory; observedRequestError: () => boolean } {
+): { factory: IDBFactory; observedRequestError: () => boolean } {
   let shouldAbort = true;
   let requestErrorObserved = false;
   const failingFactory = {
