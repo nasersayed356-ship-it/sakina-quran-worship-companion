@@ -20,7 +20,7 @@ export function ReciterLibrary() {
   const [query, setQuery] = useState("");
   const list = searchReciters(query);
   return <div className="space-y-6">
-    <PageHeader title="القرّاء والتلاوات" icon={Headphones} status="ready" />
+    <PageHeader title="القرّاء والتلاوات" icon={Headphones} status="partial" />
     <div className="relative"><Search className="absolute start-3 top-3 size-4 text-muted-foreground" /><Input aria-label="بحث عن قارئ" placeholder="بحث عن قارئ" className="ps-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
     {!list.length ? <p role="status" className="py-8 text-center text-muted-foreground">لا يوجد قارئ مطابق للبحث.</p> : <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="sakina-surface flex items-center gap-4 rounded-2xl border border-gold/20 bg-card/75 p-4 shadow-sm shadow-emerald/5 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-gold/50 hover:shadow-md"><Headphones className="size-7 shrink-0 text-primary" /><div><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">قائمة السور مطابقة لفهرس المصدر · لم يُختبر كل ملف صوتي</p></div></Link>)}</div>}
     <AudioSourceNote />
@@ -32,7 +32,7 @@ export function ReciterDetail({ reciter, data }: { reciter: Reciter; data: Quran
   const surahs = searchSurahs(data.surahs, query).filter((s) => reciter.surahs.includes(s.id));
   return <div className="space-y-6">
     <Button asChild variant="outline"><Link to="/audio"><Headphones />جميع القرّاء</Link></Button>
-    <PageHeader title={reciter.name} icon={Headphones} status="ready" />
+    <PageHeader title={reciter.name} icon={Headphones} status="partial" />
     <p className="text-sm text-muted-foreground">حفص عن عاصم · مرتل · قائمة السور مطابقة لفهرس المصدر؛ لم يُختبر كل ملف صوتي</p>
     <Input aria-label="بحث عن سورة للقارئ" placeholder="بحث عن سورة" value={query} onChange={(e) => setQuery(e.target.value)} />
     {!surahs.length ? <p role="status">لا توجد سور مطابقة.</p> : <div className="divide-y divide-border">{surahs.map((s) => <div key={s.id} className="flex items-center gap-3 py-3">
