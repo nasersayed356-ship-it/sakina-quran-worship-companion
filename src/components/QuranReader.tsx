@@ -154,7 +154,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
         {!surah && reading.last && <Button variant="secondary" onClick={() => { if (reading.last) open(reading.last); }}><BookOpen />متابعة القراءة</Button>}
       </div>
 
-      {showBookmarks && <section className="sakina-surface rounded-2xl border border-gold/20 bg-card/65 p-4 shadow-sm backdrop-blur-sm" aria-label="العلامات المحفوظة" aria-label="العلامات المحفوظة">
+      {showBookmarks && <section className="sakina-surface rounded-2xl border border-gold/20 bg-card/65 p-4 shadow-sm backdrop-blur-sm" aria-label="العلامات المحفوظة">
         <h2 className="mb-3 font-semibold">العلامات المحفوظة</h2>
         {!reading.bookmarks.length ? <p className="text-sm text-muted-foreground">لا توجد علامات محفوظة.</p> : <ul className="space-y-2">{reading.bookmarks.map((b) => <li key={verseKey(b)} className="flex items-center justify-between gap-2">
           <Button variant="link" className="h-auto whitespace-normal text-start" onClick={() => { open(b); setShowBookmarks(false); }}>{data.surahs[b.surah - 1]?.name} · الآية {ar(b.ayah)}</Button>
