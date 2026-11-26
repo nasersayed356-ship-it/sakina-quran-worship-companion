@@ -69,9 +69,11 @@ jobs:
             fi
           done
 
-          asset_path="$(grep -oE 'href="/assets/[^"]+[.]css"' .output/public/_shell.html | head -1 | cut -d '"' -f2)"
+          asset_path="$(grep -aoE 'href="[^"]+[.]css"' .output/public/_shell.html | head -1 | cut -d '"' -f2)"
           if [[ -z "$asset_path" ]]; then
             echo "ERROR: no CSS asset reference found in SPA shell"
+            echo "Available generated CSS files:"
+            find .output/public -type f -name '*.css' -print
             exit 1
           fi
           asset_status="$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:8787$asset_path")"
