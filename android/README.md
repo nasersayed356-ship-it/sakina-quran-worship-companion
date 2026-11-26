@@ -23,8 +23,13 @@ always package assets from the same CI build that produced the SPA shell.
 - API/server-looking paths are not rewritten to the SPA shell.
 - JavaScript is enabled for the React app; no JavaScript bridge is exposed.
 - File/content access and mixed content are disabled; cleartext HTTP is disabled.
-- Top-level navigation is restricted to the packaged app origin. Remote HTTPS
-  subresources remain available to the page for existing API/audio use.
+- Top-level navigation is restricted to the packaged app origin.
+- Remote subresources are restricted to exact HTTPS GET hosts observed in the
+  packaged app: `fonts.googleapis.com`, `fonts.gstatic.com`, and
+  `cdn.mp3quran.net`. Remote main-frame navigation, non-GET requests, custom
+  ports, HTTP, and all other remote hosts are rejected.
+- This allowlist is specific to the inspected build. Any future API/CDN host
+  must be reviewed and added deliberately; do not broaden it to arbitrary HTTPS.
 
 ## Explicitly not implemented
 
