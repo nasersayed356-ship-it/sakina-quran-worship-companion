@@ -22,7 +22,7 @@ export function FeaturePlaceholder({
     <div className="space-y-6">
       <PageHeader title={title} icon={icon} description={description} status="planned" />
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-2xl border border-border bg-card p-5">
+        <section className="rounded-2xl border border-gold/20 bg-card/75 p-5 shadow-sm shadow-emerald/5 backdrop-blur-sm">
           <h2 className="mb-3 font-semibold text-card-foreground">ما سيتضمنه هذا القسم</h2>
           <ul className="list-disc space-y-1.5 ps-5 text-sm text-muted-foreground">
             {planned.map((p) => (
