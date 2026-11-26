@@ -339,3 +339,43 @@ Findings:
 
 This source review does not authorize changes to authentication, Supabase
 configuration, RLS policies, user data, or production deployment.
+
+
+## Deep-link refresh regression result
+
+Run `45788437812` completed successfully on 2026-11-26 for test commit
+`23720d488839e76da3fcb2769f45300c3e62d3f0`:
+
+- Existing SSR production build: passed.
+- Experimental SPA build: passed.
+- Public client-bundle boundary scan: passed (60 files, no server-only
+  credential/admin markers or secret-looking key value).
+- Local generated Worker route smoke test: passed for all six app routes and
+  the referenced CSS asset (HTTP 200).
+- Chromium static-shell hydration: passed for Quran, audio, and settings.
+- New direct deep-link reload assertions: passed for Quran, audio, and settings.
+- Client-side navigation, Arabic RTL, local-data recovery gate, same-origin
+  assets, and no server-only calls from the tested screens: passed.
+- Build artifact uploaded as
+  `sakina-android-spa-build-output`, artifact ID `15102001371`.
+
+The reload assertions establish that a document refresh at the tested nested
+routes can be served by the static fallback and rehydrated in Chromium. They
+remain browser tests, not Android WebView or offline-install tests.
+
+## Android platform implementation reference
+
+The native container should serve packaged web assets through AndroidX
+`WebViewAssetLoader` using its reserved HTTPS origin
+`https://appassets.androidplatform.net`, rather than enabling broad
+`file://` access. This preserves web-like origin behavior and same-origin
+asset resolution. The Android WebView implementation must still explicitly
+separate local packaged assets from remote trusted API/backend origins.
+
+For background audio, the platform implementation should use one AndroidX
+Media3 `MediaSessionService` hosting the ExoPlayer and MediaSession, with the
+required media-playback foreground-service declaration and permissions for the
+target Android SDK. The existing HTML audio player must not continue as a
+second competing playback engine once native playback is active. These are
+implementation requirements from Android's official guidance, not features
+implemented or tested in this repository yet.
