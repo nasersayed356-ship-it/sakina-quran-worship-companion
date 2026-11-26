@@ -4,7 +4,7 @@ import { z } from "zod";
 export const SETTINGS_STORAGE_KEY = "sakina.settings.v1";
 
 const contentCategorySchema = z.enum(["quran", "hadith", "adhkar", "benefit"]);
-const clockTimeSchema = z.string().regex(/^([01]\\d|2[0-3]):[0-5]\\d$/, "Invalid 24-hour clock time");
+const clockTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Invalid 24-hour clock time");
 
 export const dailyContentWidgetSchema = z.object({
   /** User preference only; the native desktop runtime must confirm actual availability. */
