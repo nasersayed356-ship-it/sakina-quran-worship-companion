@@ -53,6 +53,11 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const play = (next: Track) => {
     if (track?.reciter.id === next.reciter.id && track.surah === next.surah) begin(); else setTrack(next);
   };
+  const move = useCallback((step: -1 | 1) => {
+    if (!track) return;
+    const surah = nextAvailableSurah(track.reciter, track.surah, step);
+    if (surah) setTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}` });
+  }, [track]);
   // Publish playback metadata and transport controls to supported browser/OS media surfaces.
   // This is a progressive enhancement; it does not replace a native Android media service.
   useEffect(() => {
@@ -116,11 +121,6 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     if (!session) return;
     try { session.playbackState = !track ? "none" : playing ? "playing" : "paused"; } catch { /* Media Session state is best-effort on partial implementations. */ }
   }, [track, playing]);
-  const move = useCallback((step: -1 | 1) => {
-    if (!track) return;
-    const surah = nextAvailableSurah(track.reciter, track.surah, step);
-    if (surah) setTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}` });
-  }, [track]);
   return <PlayerContext.Provider value={{ track, play }}>
     <div className={track ? "has-recitation" : undefined}>{children}</div>
     <audio key={track ? `${track.reciter.id}:${track.surah}` : "idle"} ref={ref} preload="none" data-recitation-audio
