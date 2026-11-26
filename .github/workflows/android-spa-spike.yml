@@ -38,7 +38,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes wrangler@4 dev --config .output/server/wrangler.json --local --port 8787 --ip 127.0.0.1 > /tmp/sakina-wrangler.log 2>&1 &
+          (cd /tmp && npx --yes wrangler@4 dev --config "$GITHUB_WORKSPACE/.output/server/wrangler.json" --local --port 8787 --ip 127.0.0.1) > /tmp/sakina-wrangler.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           ready=0
