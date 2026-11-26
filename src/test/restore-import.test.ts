@@ -129,7 +129,7 @@ function abortAfterRecordingMutation(
                                   return (...args: unknown[]) => {
                                     const request = Reflect.apply(value, objectStore, args);
                                     shouldAbort = false;
-                                    transaction.abort();
+                                    queueMicrotask(() => transaction.abort());
                                     return request;
                                   };
                                 }
