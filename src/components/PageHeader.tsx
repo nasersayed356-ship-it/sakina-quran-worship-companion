@@ -14,13 +14,13 @@ export function PageHeader({
   status?: FeatureStatus;
 }) {
   return (
-    <header className="flex items-start gap-4">
-      <div className="rounded-2xl bg-primary p-3 text-gold">
-        <Icon className="size-7" aria-hidden />
+    <header className="relative flex items-start gap-4 overflow-hidden rounded-2xl border border-gold/25 bg-card/65 p-4 shadow-sm shadow-emerald/5 backdrop-blur-sm sm:p-5">
+      <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-gold/35 bg-gradient-to-br from-primary to-emerald text-gold shadow-inner shadow-black/10 sm:size-14">
+        <Icon className="size-6 sm:size-7" aria-hidden />
       </div>
-      <div className="flex-1">
+      <div className="min-w-0 flex-1 py-0.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-display text-3xl text-foreground">{title}</h1>
+          <h1 className="font-display text-2xl text-foreground sm:text-3xl">{title}</h1>
           {status && (
             <span
               className={cn(
