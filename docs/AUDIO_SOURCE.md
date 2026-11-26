@@ -330,3 +330,23 @@ bun scripts/audit-mp3quran-catalog.ts
 - سجل WebKit أكد نجاح تخزين التسجيلات واختبارات المشغل، ونجاح اختبارات الاستعادة الخمسة، مع RTL بعرض 390 بكسل دون تجاوز أفقي أو أخطاء صفحة في سجل المشغل.
 
 **حدود الإثبات:** نجاح الاختبارات الآلية لا يثبت تجربة على هاتف Android فعلي، أو استمرار الصوت بعد قفل الشاشة، أو الاستماع دون اتصال، أو سلامة كل ملفات MP3 الـ2,029 حتى نهايتها. لم تتغير قوائم القراء أو روابط الصوت أو `coverageVerified`، ولم يحدث دمج إلى `main` أو نشر.
+
+
+## اختبار أوامر Media Session والبحث الزمني — ٢٦ نوفمبر ٢٠٢٦
+
+أُضيف اختبار إلى `tests/recitation-player-browser.mjs` للتحقق من تسجيل واستدعاء معالجات Media Session الخاصة بالتشغيل والتحكم:
+- `play` و`pause` و`stop`.
+- `previoustrack` و`nexttrack`.
+- `seekto` و`seekbackward` و`seekforward`.
+
+كشف التشغيل الأول للاختبار أن محاولة البحث الزمني بدأت قبل توفر بيانات المقطع الصوتي. عُدّل الاختبار ليَنتظر ظهور مصدر الفاتحة، ثم `readyState >= 1` ومدة صوتية محددة وصالحة قبل تنفيذ تأكيدات البحث. هذا تعديل لتوقيت الاختبار، ولا يُعد بحد ذاته تغييرًا في سلوك المشغل أو إثباتًا لدعم تشغيل Android الأصلي.
+
+**نتائج CI على الالتزام** `4b7cdf1a080cb0c45f4943de41a2eaa25632ba51`:
+- **Audit lint:** نجح فحص ESLint والتدقيق التشخيصي لفهرس MP3Quran. [سير التشغيل](https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45782076069)
+- **Security verification:** نجح التحقق الأمني من Vite والاعتماديات. [سير التشغيل](https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45782076075)
+- **Recording storage browser probe:** نجحت اختبارات Chromium وWebKit وFirefox. [سير التشغيل](https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45782076061)
+- **Restore browser verification:** نجحت اختبارات Chromium وWebKit وFirefox. [سير التشغيل](https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45782076122)
+
+**حدود الإثبات:** اختبار معالجات Media Session والتحكم الزمني في هذه الجولة اختبار متصفح باستخدام بيئة الاختبار وملفاتها الصوتية؛ لا يثبت أن النظام أو Android ينفذ هذه الأوامر في كل جهاز. تبقى عينات MP3 الحقيقية الـ59 السابقة مثبتة في Chromium فقط، ولا تعني اختبارات WAV في Firefox وWebKit تشغيل MP3 حقيقيًا فيهما. لم يُختبر هاتف Android فعلي، أو استمرار التشغيل بعد قفل الشاشة، أو التشغيل دون اتصال. لا يوجد في هذه النتيجة إثبات لخدمة Android أمامية (Foreground Service).
+
+لم تتغير قوائم القراء أو مسارات الصوت أو `coverageVerified: false`. التغيير والاختبارات على فرع `sakina-security-audit` فقط؛ لم يحدث دمج إلى `main` أو نشر.
