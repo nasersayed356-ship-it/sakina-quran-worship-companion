@@ -72,4 +72,9 @@ describe("khatmaDayIndex", () => {
     expect(khatmaDayIndex(plan, new Date(2026, 9, 31))).toBeNull();
     expect(khatmaDayIndex(plan, new Date(2026, 11, 1))).toBeNull();
   });
+
+  it("uses calendar dates across month, year and leap-day boundaries", () => {
+    expect(khatmaDayIndex({ start: "2024-02-28", days: 5 }, new Date(2024, 1, 29, 23, 59))).toBe(1);
+    expect(khatmaDayIndex({ start: "2024-12-31", days: 3 }, new Date(2025, 0, 1, 0, 1))).toBe(1);
+  });
 });
