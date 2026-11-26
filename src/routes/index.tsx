@@ -28,7 +28,7 @@ function Index() {
 
   return (
     <div className="space-y-8">
-      <section className="sakina-hero relative overflow-hidden rounded-[2rem] border border-gold/30 bg-primary p-6 text-primary-foreground shadow-xl shadow-emerald/15 sm:p-8">
+      <section className="sakina-hero relative overflow-hidden rounded-[2rem] border border-gold/30 bg-primary p-6 text-[#F8F5E9] shadow-xl shadow-emerald/15 sm:p-8">
         <p className="text-sm text-gold">{now ? formatGregorianAr(now) : "\u00a0"}</p>
         <h1 className="mt-2 font-display text-4xl sm:text-5xl">السلام عليكم</h1>
         <p className="mt-3 font-display text-2xl text-gold">
