@@ -2,16 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { validateQuran, type QuranData } from "@/lib/quran";
 import { Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { loadAdhkarProgress, saveAdhkarProgress, VERIFIED_ADHKAR, type AdhkarPeriod } from "@/lib/adhkar";
-
-function localDateKey() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
+import { loadAdhkarProgress, localDateKey, saveAdhkarProgress, VERIFIED_ADHKAR, type AdhkarPeriod } from "@/lib/adhkar";
 
 export function AdhkarCollection() {
   const [period, setPeriod] = useState<AdhkarPeriod>("morning");
@@ -74,9 +65,12 @@ export function AdhkarCollection() {
     };
     window.addEventListener("focus", refreshForNewDay);
     document.addEventListener("visibilitychange", refreshForNewDay);
+    // Also refresh while the app remains open and visible across local midnight.
+    const midnightCheck = window.setInterval(refreshForNewDay, 60_000);
     return () => {
       window.removeEventListener("focus", refreshForNewDay);
       document.removeEventListener("visibilitychange", refreshForNewDay);
+      window.clearInterval(midnightCheck);
     };
   }, [date, hydrated]);
 
