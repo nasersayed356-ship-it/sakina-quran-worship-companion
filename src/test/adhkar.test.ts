@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADHKAR_PROGRESS_STORAGE_KEY, loadAdhkarProgress, saveAdhkarProgress, VERIFIED_ADHKAR } from "@/lib/adhkar";
+import { ADHKAR_PROGRESS_STORAGE_KEY, loadAdhkarProgress, localDateKey, saveAdhkarProgress, VERIFIED_ADHKAR } from "@/lib/adhkar";
 
 describe("verified adhkar catalogue", () => {
   it("contains only complete entries with source, grading and references", () => {
@@ -82,5 +82,12 @@ describe("adhkar progress persistence", () => {
     expect(loadAdhkarProgress(store, "2026-11-23")).toEqual({});
     expect(await saveAdhkarProgress(store, "2026-11-23", { "morning:subhan-allah-wa-bihamdih": 500 })).toBe(true);
     expect(loadAdhkarProgress(store, "2026-11-23")["morning:subhan-allah-wa-bihamdih"]).toBe(100);
+  });
+});
+
+
+describe("local adhkar date key", () => {
+  it("uses the device's local calendar date rather than UTC", () => {
+    expect(localDateKey(new Date(2026, 10, 26, 23, 59))).toBe("2026-11-26");
   });
 });
