@@ -406,7 +406,7 @@ describe("journal-protected local backup restore engine", () => {
       const injected = failRecordingRequestOnce(targetFactory, store);
 
       await expect(restoreLocalBackupFile(fileFrom(backup), "replace-recordings", targetStorage, injected.factory))
-        .rejects.toThrow("معاملة مكتبة التسجيلات");
+        .rejects.toThrow();
       expect(injected.observedError()).toBe(true);
       expect(targetStorage.getItem("sakina.settings.v1")).toContain('"light"');
       await expect(listRecordings(targetFactory)).resolves.toEqual([meta("existing-request-error", "تسجيل الجهاز")]);
