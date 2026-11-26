@@ -238,7 +238,7 @@ function SettingsPage() {
           تتم العملية محليًا على هذا الجهاز دون رفع بياناتك إلى أي خادم. احفظ الملف في مكان آمن؛ فالنسخة الواحدة تدعم تسجيلات صوتية بإجمالي يصل إلى ٣٢ ميجابايت. هذه النسخة مخصصة للتصدير حاليًا، والاستعادة الآمنة ستُضاف بعد اختبارها.
         </p>
         <Button
-          className="w-full sm:w-auto"
+          className="min-h-11 w-full sm:w-auto"
           disabled={exportingBackup}
           onClick={async () => {
             setExportingBackup(true);
