@@ -136,7 +136,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       streamRef.current = null;
       Object.values(audioUrlsRef.current).forEach((url) => URL.revokeObjectURL(url));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
