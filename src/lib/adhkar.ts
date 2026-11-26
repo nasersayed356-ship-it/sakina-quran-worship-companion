@@ -81,6 +81,14 @@ export const VERIFIED_ADHKAR: VerifiedDhikr[] = [
 
 export const ADHKAR_PROGRESS_STORAGE_KEY = "sakina.adhkar.progress.v1";
 
+/** Returns a local calendar date key (not a UTC date) for daily progress. */
+export function localDateKey(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function loadAdhkarProgress(
   storage: Pick<Storage, "getItem">,
   date: string,
