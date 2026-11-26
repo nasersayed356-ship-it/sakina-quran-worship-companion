@@ -156,6 +156,7 @@ export function TasbihView() {
 }
 
 export function KhatmaView({ counts, names }: { counts: number[]; names: string[] }) {
+  const now = useNow(60_000);
   const [plan, setPlan] = useState<KhatmaPlan | null | undefined>(undefined);
   const [days, setDays] = useState("30");
   const [error, setError] = useState<string | null>(null);
@@ -173,7 +174,7 @@ export function KhatmaView({ counts, names }: { counts: number[]; names: string[
     <p className="text-xs text-muted-foreground">تُقسم آيات المصحف (٦٢٣٦ آية) بالتساوي على الأيام. تُحفظ الخطة على هذا الجهاز.</p>
   </form>;
   const ref = (r: { surah: number; ayah: number }) => `${names[r.surah - 1]} ${r.ayah.toLocaleString("ar-EG-u-nu-arab")}`;
-  const today = khatmaDayIndex(plan, new Date()) ?? -1;
+  const today = khatmaDayIndex(plan, now ?? new Date()) ?? -1;
   const completed = new Set(plan.done.filter((day) => Number.isInteger(day) && day >= 0 && day < plan.days)).size;
   return <div className="space-y-4">
     <div className={card} role="status"><p className="font-medium">أُنجز {completed.toLocaleString("ar-EG-u-nu-arab")} من {plan.days.toLocaleString("ar-EG-u-nu-arab")} وِردًا</p>
