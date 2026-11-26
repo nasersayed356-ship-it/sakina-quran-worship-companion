@@ -359,7 +359,18 @@ try {
   await interruptedTab.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
   const terminationSnapshot = await interruptedTab.evaluate(async () => {
     const key = "sakina.settings.v1";
-    const original = localStorage.getItem(key);
+    const original = JSON.stringify({
+      theme: "dark",
+      uiFontScale: 1,
+      quranFontScale: 1.2,
+      calculationMethod: "UmmAlQura",
+      madhab: "shafi",
+      location: null,
+      hijriAdjustment: 0,
+      seniorMode: false,
+      onboardingDone: false,
+    });
+    localStorage.setItem(key, original);
     const { prepareLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
     await prepareLocalRestoreJournal();
     localStorage.setItem(key, "__closed_tab_interruption__");
@@ -407,7 +418,18 @@ try {
     await beforeProcessRestart.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
     const processRestartSnapshot = await beforeProcessRestart.evaluate(async () => {
       const key = "sakina.settings.v1";
-      const original = localStorage.getItem(key);
+      const original = JSON.stringify({
+        theme: "dark",
+        uiFontScale: 1,
+        quranFontScale: 1.2,
+        calculationMethod: "UmmAlQura",
+        madhab: "shafi",
+        location: null,
+        hijriAdjustment: 0,
+        seniorMode: false,
+        onboardingDone: false,
+      });
+      localStorage.setItem(key, original);
       const { prepareLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
       await prepareLocalRestoreJournal();
       localStorage.setItem(key, "__browser_process_restart_interruption__");
