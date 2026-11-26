@@ -56,7 +56,7 @@ function Index() {
       </section>
 
       <details className="group rounded-2xl border border-border bg-card p-4">
-        <summary className="cursor-pointer list-none text-base font-semibold text-card-foreground">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-base font-semibold text-card-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2">
           جميع الأقسام <span className="text-sm font-normal text-muted-foreground">({(NAV_ITEMS.length - 1).toLocaleString("ar-EG-u-nu-arab")})</span>
         </summary>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
