@@ -54,6 +54,24 @@ try {
 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    const state = { metadata: null, playbackState: "none", handlers: {} };
+    class TestMediaMetadata {
+      constructor(init) { Object.assign(this, init); }
+    }
+    Object.defineProperty(window, "MediaMetadata", { configurable: true, value: TestMediaMetadata });
+    Object.defineProperty(navigator, "mediaSession", {
+      configurable: true,
+      value: {
+        get metadata() { return state.metadata; },
+        set metadata(value) { state.metadata = value; },
+        get playbackState() { return state.playbackState; },
+        set playbackState(value) { state.playbackState = value; },
+        setActionHandler(action, handler) { state.handlers[action] = handler; },
+      },
+    });
+    window.__sakinaMediaSessionTest = state;
+  });
   const requested = [];
   const wav = silentWav();
   await page.route("https://cdn.mp3quran.net/audio/**", async (route) => {
@@ -78,6 +96,27 @@ try {
   await loading.waitFor({ state: "visible", timeout: 5000 });
   await page.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).waitFor({ state: "visible", timeout: 12000 });
   if (!requested.some((path) => path.endsWith("/001.mp3"))) throw new Error("The first surah did not request the app CDN URL.");
+
+  // Media Session metadata and system transport handlers are registered for the active recitation.
+  const mediaSession = await page.evaluate(() => ({
+    title: window.__sakinaMediaSessionTest.metadata?.title,
+    artist: window.__sakinaMediaSessionTest.metadata?.artist,
+    album: window.__sakinaMediaSessionTest.metadata?.album,
+    playbackState: window.__sakinaMediaSessionTest.playbackState,
+    actions: Object.keys(window.__sakinaMediaSessionTest.handlers).filter((action) => typeof window.__sakinaMediaSessionTest.handlers[action] === "function").sort(),
+  }));
+  const expectedMediaActions = ["nexttrack", "pause", "play", "previoustrack", "seekbackward", "seekforward", "seekto", "stop"];
+  if (mediaSession.title !== "سورة الفاتحة" ||
+      mediaSession.artist !== "عبدالرحمن السديس" ||
+      mediaSession.album !== "سَكِينَة" ||
+      mediaSession.playbackState !== "playing" ||
+      expectedMediaActions.some((action) => !mediaSession.actions.includes(action))) {
+    throw new Error("Media Session metadata/actions were not registered correctly: " + JSON.stringify(mediaSession));
+  }
+  await page.evaluate(() => window.__sakinaMediaSessionTest.handlers.pause());
+  await page.getByRole("button", { name: "تشغيل التلاوة" }).waitFor({ state: "visible" });
+  await page.evaluate(() => window.__sakinaMediaSessionTest.handlers.play());
+  await page.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).waitFor({ state: "visible", timeout: 8000 });
 
   // Pause and resume must update the real audio element state.
   await page.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" }).click();
