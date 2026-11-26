@@ -52,7 +52,7 @@ function failRecordingMutation(
   factory: IDBFactory,
   targetStore: "meta" | "audio",
   targetMethod: "clear" | "put",
- ): { factory: IDBFactory; observedRequestError: () => boolean } {
+): { factory: IDBFactory; observedRequestError: () => boolean } {
   let shouldFail = true;
   let requestErrorObserved = false;
   const failingFactory = {
@@ -468,6 +468,7 @@ describe("crash-recoverable local restore journal", () => {
     const injected = failRecordingMutation(factory, "audio", "put");
     await expect(recoverPendingLocalRestore(storage, injected.factory))
       .rejects.toThrow();
+    expect(injected.observedRequestError()).toBe(true);
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
 
     await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
