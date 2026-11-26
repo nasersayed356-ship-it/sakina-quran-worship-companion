@@ -128,9 +128,13 @@ function failRecordingRequestOnce(
                                   return (...args: unknown[]) => {
                                     shouldFail = false;
                                     const add = objectStore.add;
-                                    const failedRequest = storeName === "meta"
-                                      ? Reflect.apply(add, objectStore, [{ id: "existing-request-error" }])
-                                      : Reflect.apply(add, objectStore, [args[0], "existing-request-error"]);
+                                    const injectedValue = storeName === "meta" ? { id: "request-error-injected" } : args[0];
+                                    const injectedKey = storeName === "meta" ? undefined : "request-error-injected";
+                                    if (injectedKey === undefined) Reflect.apply(add, objectStore, [injectedValue]);
+                                    else Reflect.apply(add, objectStore, [injectedValue, injectedKey]);
+                                    const failedRequest = injectedKey === undefined
+                                      ? Reflect.apply(add, objectStore, [injectedValue])
+                                      : Reflect.apply(add, objectStore, [injectedValue, injectedKey]);
                                     failedRequest.addEventListener("error", () => { requestErrorObserved = true; }, { once: true });
                                     return failedRequest;
                                   };
