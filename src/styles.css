@@ -180,7 +180,7 @@ html.senior [role="combobox"] { min-height: 3rem; }
   isolation: isolate;
   background-image:
     radial-gradient(ellipse at 90% 8%, color-mix(in oklab, var(--color-gold) 19%, transparent), transparent 34%),
-    linear-gradient(135deg, color-mix(in oklab, var(--color-emerald) 95%, black), var(--color-primary));
+    linear-gradient(135deg, #123D30, #174D3A);
 }
 .sakina-hero::after {
   content: "";
