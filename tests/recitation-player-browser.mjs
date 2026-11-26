@@ -59,17 +59,19 @@ try {
     class TestMediaMetadata {
       constructor(init) { Object.assign(this, init); }
     }
-    Object.defineProperty(window, "MediaMetadata", { configurable: true, value: TestMediaMetadata });
-    Object.defineProperty(navigator, "mediaSession", {
-      configurable: true,
-      value: {
-        get metadata() { return state.metadata; },
-        set metadata(value) { state.metadata = value; },
-        get playbackState() { return state.playbackState; },
-        set playbackState(value) { state.playbackState = value; },
-        setActionHandler(action, handler) { state.handlers[action] = handler; },
-      },
-    });
+    try { Object.defineProperty(window, "MediaMetadata", { configurable: true, value: TestMediaMetadata }); } catch {}
+    try {
+      Object.defineProperty(navigator, "mediaSession", {
+        configurable: true,
+        value: {
+          get metadata() { return state.metadata; },
+          set metadata(value) { state.metadata = value; },
+          get playbackState() { return state.playbackState; },
+          set playbackState(value) { state.playbackState = value; },
+          setActionHandler(action, handler) { state.handlers[action] = handler; },
+        },
+      });
+    } catch {}
     window.__sakinaMediaSessionTest = state;
   });
   const requested = [];
@@ -88,7 +90,12 @@ try {
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto(baseURL + "/audio/reciter/sudais", { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "عبدالرحمن السديس" }).waitFor({ state: "visible", timeout: 20000 });
+  try {
+    await page.getByRole("heading", { name: "عبدالرحمن السديس" }).waitFor({ state: "visible", timeout: 20000 });
+  } catch (error) {
+    const body = await page.locator("body").innerText().catch(() => "");
+    throw new Error("Reciter page did not render. Page errors: " + JSON.stringify(pageErrors) + ". Body: " + body + ". Original: " + error.message);
+  }
 
   // Start an actual browser audio element from the first surah.
   await page.getByRole("button", { name: "تشغيل سورة الفاتحة" }).click();
