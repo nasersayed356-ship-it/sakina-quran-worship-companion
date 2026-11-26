@@ -13,11 +13,11 @@ export function FavoriteVerses({ data }: { data: QuranData }) {
   if (!ready) return <p role="status">جارٍ تحميل الآيات المحفوظة…</p>;
   const bookmarks = reading.bookmarks.filter((p) => validPosition(data, p));
   return <section className="space-y-4" aria-label="الآيات المفضلة">
-    {!bookmarks.length ? <p className="py-8 text-center text-muted-foreground">لا توجد آيات محفوظة في المفضلة.</p> : bookmarks.map((p) => {
+    {!bookmarks.length ? <div className="sakina-surface rounded-2xl border border-gold/20 bg-card/65 px-5 py-10 text-center text-muted-foreground shadow-sm"><BookOpen className="mx-auto mb-3 size-8 text-gold" /><p>لا توجد آيات محفوظة في المفضلة.</p><p className="mt-1 text-sm">يمكنك حفظ أي آية أثناء القراءة لتصل إليها هنا.</p></div> : bookmarks.map((p) => {
       const s = data.surahs[p.surah - 1];
       const v = s?.verses[p.ayah - 1];
       if (!s || !v) return null;
-      return <article key={verseKey(p)} className="space-y-3 border-b border-border py-4">
+      return <article key={verseKey(p)} className="sakina-surface space-y-3 rounded-2xl border border-gold/20 bg-card/70 p-4 shadow-sm shadow-emerald/5 backdrop-blur-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button asChild variant="outline"><Link to="/quran" search={{ surah: p.surah, ayah: p.ayah }}><BookOpen />{s.name} · الآية {p.ayah.toLocaleString("ar-EG-u-nu-arab")}</Link></Button>
           <Button variant="ghost" size="icon" title="إزالة من المفضلة" aria-label={`إزالة ${verseKey(p)} من المفضلة`} onClick={async () => {
