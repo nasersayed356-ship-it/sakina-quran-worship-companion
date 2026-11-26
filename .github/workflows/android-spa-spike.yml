@@ -50,7 +50,7 @@ jobs:
           find .output dist -maxdepth 4 -type f -print 2>/dev/null | sort | head -250 || true
 
       - name: Preserve build outputs for inspection
-        uses: actions/upload-artifact@ea8dadc0e75b2a2f1a3b5e7b8c5e8c5c0a5c6d8e # v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: sakina-android-spa-build-output
