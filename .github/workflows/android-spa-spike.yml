@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - sakina-android-spike
+    paths:
+      - ".github/workflows/android-spa-spike.yml"
+      - "package.json"
+      - "vite.android-spike.config.ts"
+      - "src/**"
+      - "public/**"
+      - "tests/android-spa-shell-browser.mjs"
 
 permissions:
   contents: read
