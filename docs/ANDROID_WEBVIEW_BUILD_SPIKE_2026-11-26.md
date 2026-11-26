@@ -111,3 +111,18 @@ The workflow now includes a local Wrangler smoke test for direct requests to
 `/`, `/quran?surah=2&ayah=1`, `/audio`, `/settings`, `/adhkar`,
 and `/memorization`, plus a CSS asset request. Its result is tracked
 separately from the build-only pass.
+
+
+## Local worker smoke-test environment correction
+
+The first local route smoke-test attempt did not reach the worker. Running
+`npx wrangler` from the repository root caused npm to read the application's
+dependency overrides and stop with `EOVERRIDE` (the `zod` override conflicts
+with the direct dependency). This is a test-tool installation conflict, not
+evidence of an application route failure.
+
+The workflow now launches Wrangler from `/tmp` and points it at the generated
+`.output/server/wrangler.json`, keeping Wrangler's temporary install outside
+the application's dependency tree. Per-request curl timeouts were also added.
+The direct-route smoke test remains unverified until this corrected run
+completes.
