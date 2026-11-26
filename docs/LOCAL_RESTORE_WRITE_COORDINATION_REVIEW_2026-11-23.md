@@ -159,3 +159,19 @@ This is transaction-abort fault injection at each mutation boundary. It does not
 - Real-browser workflow: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45863930364 — successful in Chromium, Firefox, and WebKit.
 
 The restore action remains disabled. Remaining gates are individual IndexedDB request-error injection, abrupt browser/tab termination testing at selected persistence boundaries, and final review on the exact commit intended for any future activation.
+
+
+## Tab-close interruption verification — 2026-11-26
+
+The browser verification script now includes a separate durable-journal/tab-close scenario. In an isolated browser context, it:
+1. Waits until the app startup gate has completed.
+2. Creates a rollback journal from the current local state.
+3. Changes the protected setting to a deliberate test-only tampered value.
+4. Confirms the journal is pending, then closes the tab before invoking recovery.
+5. Opens a fresh tab in the same browser context and navigates to Settings.
+6. Verifies that startup recovery restores the original setting and removes the journal before the Settings heading becomes visible.
+
+The expanded browser matrix passed on the exact commit `a534a9230e3e7b527137a187b391642e2bc57568` in Chromium, Firefox, and WebKit:
+https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45864834972
+
+This verifies a real tab-close/reopen boundary with persisted browser storage. It is not equivalent to forcibly killing the browser process or simulating power loss during an individual IndexedDB persistence operation. Those stronger crash scenarios and true per-request IndexedDB error injection remain outstanding. The restore UI remains preview-only and disabled.
