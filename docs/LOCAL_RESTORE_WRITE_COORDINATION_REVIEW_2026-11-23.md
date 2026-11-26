@@ -213,7 +213,7 @@ This is a clean process shutdown/relaunch test. It is not a forced process kill,
   - WebKit: success.
   - All three engines passed the read-only preview checks, mobile/desktop RTL layout checks, journal-protected restore/recording checks, two-tab Web Locks contention, recovery after a simulated storage-write interruption, tab-close/reopen recovery, and clean browser-process restart/recovery.
 
-The current branch head at the time of this update is `f2978aac1ac2e552d1b95f0887e05723ff8a78dc`. The unit/application verification above ran on its immediate predecessor; the only subsequent change was the browser-test fixture that seeds explicit settings snapshots, and the browser matrix passed on the current head.
+The browser-test fixture commit verified by the matrix above is `f2978aac1ac2e552d1b95f0887e05723ff8a78dc`. Subsequent changes further isolated interruption snapshots from the settings provider and added a Chromium-only forced-process-termination scenario; those changes are recorded below.
 
 ### Remaining gates — restore stays disabled
 
@@ -222,3 +222,35 @@ The current branch head at the time of this update is `f2978aac1ac2e552d1b95f088
 - Perform a final source/runtime review before considering activation.
 
 The restore UI remains preview-only and disabled. No merge to `main`, deployment, production data mutation, Quran text/source change, authentication/RLS change, or live-service configuration change was made.
+
+
+## Forced Chromium process-termination verification — 2026-11-26
+
+A Chromium-only hard-termination scenario was added using a disposable persistent profile:
+
+1. Start Chromium with a unique temporary user-data directory.
+2. Wait for the startup gate and Settings page to become ready.
+3. Seed a known Quran reading-position snapshot, persist the rollback journal, and change the allowlisted reading-position value to a test-only tampered marker.
+4. Identify all Chromium processes associated with that exact temporary profile and terminate them with `SIGKILL`, rather than closing the Playwright context cleanly.
+5. Relaunch Chromium against the same persistent profile.
+6. Wait for the app startup gate, then verify that the original reading-position snapshot has been restored and the pending journal has been removed before Settings becomes visible.
+
+The test uses the Quran reading-position key rather than the settings key so that the Settings provider cannot overwrite the test value with its normal in-memory defaults while the tab is being closed or the browser is relaunched.
+
+### Exact verification result
+
+- Code commit: `ac625c610d45443572cc5b05050232eaebccd48e`
+- Browser workflow: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45872382196
+- Overall result: successful.
+- Chromium: successful, including the forced process-termination and same-profile recovery scenario.
+- Firefox: successful for the full browser matrix.
+- WebKit: successful for the full browser matrix.
+
+This verifies abrupt Chromium browser-process termination with a pending durable journal and recovery on the next launch. It does not simulate an operating-system crash, power loss, or storage hardware losing writes that had not reached durable media.
+
+### Remaining gates — restore stays disabled
+
+- Independent native `IDBRequest.onerror` injection for each IndexedDB `clear` request remains outstanding. The current tests cover transaction abort immediately after scheduling each clear, and genuine asynchronous request errors at metadata/audio `put` boundaries.
+- Final source/runtime review is still required before any future decision to enable restore.
+
+The restore UI remains preview-only and disabled. No production data, Quran source/text, authentication/RLS, remote services, deployment, or live configuration was changed.
