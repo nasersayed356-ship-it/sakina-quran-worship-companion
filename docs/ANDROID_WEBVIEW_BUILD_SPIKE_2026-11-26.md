@@ -126,3 +126,45 @@ The workflow now launches Wrangler from `/tmp` and points it at the generated
 the application's dependency tree. Per-request curl timeouts were also added.
 The direct-route smoke test remains unverified until this corrected run
 completes.
+
+
+## Direct-route and asset smoke-test result
+
+Run `45786352082` completed successfully on 2026-11-26:
+
+- The unchanged SSR production build succeeded.
+- The experimental SPA build succeeded and generated
+  `.output/public/_shell.html`.
+- The generated shell's 26 referenced local assets were checked; the Arabic
+  `lang="ar"` / `dir="rtl"` shell and web manifest were verified.
+- The referenced stylesheet
+  `/assets/styles-B3RJjN47.css` returned HTTP 200 from the local Worker.
+- Direct requests through the generated local Cloudflare/Nitro Worker returned
+  HTTP 200 and an Arabic RTL HTML document for `/`,
+  `/quran?surah=2&ayah=1`, `/audio`, `/settings`, `/adhkar`, and
+  `/memorization`.
+- The build artifact was successfully uploaded, including hidden
+  `.output/` files, for inspection.
+
+Important scope distinction: these route requests were handled by the generated
+Nitro Worker. They prove direct-route handling when the server runtime is
+present; they do **not** prove that an assets-only host can resolve those routes
+or that a packaged WebView can operate without the Worker. The SPA shell is a
+startup/recovery guard screen, and the client JavaScript must hydrate before
+the full app appears.
+
+TanStack's SPA deployment guidance requires a fallback rewrite to
+`/_shell.html` for client-side routes, while server-function and server-route
+paths must continue to be forwarded to a compatible server. The Android design
+must therefore keep these paths separate rather than treating every request as
+a static file. See the official
+[SPA mode guide](https://tanstack.com/start/latest/docs/framework/react/guide/spa-mode).
+
+## Current conclusion
+
+The build spike is now green for SSR preservation, SPA shell generation,
+direct-route responses through the Worker, RTL document delivery, and local
+shell CSS delivery. This is enough to proceed to a separate static-fallback
+routing test and a browser hydration test. It is not yet evidence of offline
+cold start, full client-side route navigation, authenticated server-function
+calls, IndexedDB recovery inside Android WebView, or native background audio.
