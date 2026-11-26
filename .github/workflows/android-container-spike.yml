@@ -58,11 +58,18 @@ jobs:
       - name: Verify Android container routing and security contract
         run: node tests/android-container-contract.mjs
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android 35 platform and build tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android SDK components from the hosted runner SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?GitHub-hosted Ubuntu runner must provide ANDROID_HOME}"
+          sdkmanager_bin="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          if [[ -z "$sdkmanager_bin" ]]; then
+            echo "ERROR: Android SDK command-line tools were not found under $ANDROID_HOME"
+            exit 1
+          fi
+          yes | "$sdkmanager_bin" --licenses >/dev/null
+          "$sdkmanager_bin" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
