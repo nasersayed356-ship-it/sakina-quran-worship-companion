@@ -4,7 +4,7 @@
 
 **In progress — implementation kickoff on the isolated desktop branch `sakina-desktop-adhan`.**
 
-The user-approved requirements are finalized and implementation work is being tracked here. The native widget, settings UI, scheduler integration, and Windows behavior are **not yet implemented or tested**. This status must not be represented as a completed feature.
+The user-approved requirements are finalized and implementation work is being tracked here. The settings model and Arabic settings UI are implemented on this branch. The native popup/tray widget, background scheduler integration, content delivery, and Windows behavior are **not yet implemented or tested**. Automated tests have been added but have not yet been executed. This status must not be represented as a completed feature.
 
 Keep all work on `sakina-desktop-adhan`. Do not merge to `main`, publish, deploy, or alter the existing web app without the user's separate explicit approval.
 
@@ -86,13 +86,14 @@ Selection behavior is mandatory:
 
 - [x] User requirements and multi-select behavior documented.
 - [ ] Inspect the current desktop branch architecture and choose a compatible native popup/tray integration.
-- [ ] Implement the settings model, validation, and local persistence.
-- [ ] Implement the Arabic RTL settings UI with multi-select, select-all, and clear-all.
-- [ ] Implement per-category/shared scheduling and quiet-hour rules.
+- [x] Implement the settings model, validation, and local persistence through the existing versioned local settings store.
+- [x] Implement the Arabic RTL settings UI with multi-select, select-all, and clear-all.
+- [x] Implement shared/per-category interval preferences, display windows, quiet-hour preferences, and a pure scheduling-eligibility function; native timer execution remains pending.
 - [ ] Connect scheduling to the native background runtime and adhan suppression.
 - [ ] Add verified, rights-cleared content catalog and offline cache with provenance metadata.
 - [ ] Implement popup/panel actions: dismiss, snooze, next, close, and open source.
-- [ ] Add automated tests for selection, persistence, scheduling, duplicate suppression, and offline behavior.
+- [x] Add automated unit-test coverage for settings defaults/parsing, category selection data, clock windows, quiet hours, and adhan suppression (execution still pending).
+- [ ] Add native integration tests for persistence across desktop restarts, duplicate suppression, and offline delivery.
 - [ ] Verify behavior on real Windows 10/11 systems, including tray lifecycle, focus behavior, sleep/wake, and adhan overlap.
 - [ ] Record actual test results before calling the feature ready.
 
