@@ -3,6 +3,7 @@ import { Settings as SettingsIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageHeader";
+import { DailyContentWidgetSettings } from "@/components/DailyContentWidgetSettings";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -218,6 +219,8 @@ function SettingsPage() {
           </Select>
         </div>
       </Card>
+
+      <DailyContentWidgetSettings />
 
       <Button
         variant="outline"
