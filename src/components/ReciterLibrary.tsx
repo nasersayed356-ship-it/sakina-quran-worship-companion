@@ -17,7 +17,7 @@ export function AudioSourceNote({ style = "التلاوة المرتلة" }: { s
 }
 export function ReciterLibrary() {
   const [query, setQuery] = useState("");
-  const list = searchReciters(query);
+  const list = searchReciters(query).filter((r) => r.id !== "minshawi-muallim");
   return <div className="space-y-6">
     <PageHeader title="القرّاء والتلاوات" icon={Headphones} status="ready" />
     <section className="space-y-3" aria-labelledby="muallim-heading">
@@ -43,7 +43,7 @@ export function ReciterLibrary() {
       </div>
     </section>
     <div className="relative"><Search className="absolute start-3 top-3 size-4 text-muted-foreground" /><Input aria-label="بحث عن قارئ" placeholder="بحث عن قارئ" className="ps-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-    {!list.length ? <p role="status" className="py-8 text-center text-muted-foreground">لا يوجد قارئ مطابق للبحث.</p> : <div className="grid gap-3 sm:grid-cols-2">{list.filter((r) => r.id !== "minshawi-muallim").map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">{r.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة · حفص عن عاصم</p></div></Link>)}</div>}
+    {!list.length ? <p role="status" className="py-8 text-center text-muted-foreground">لا يوجد قارئ مطابق للبحث.</p> : <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">{r.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة · حفص عن عاصم</p></div></Link>)}</div>}
     <AudioSourceNote />
   </div>;
 }
