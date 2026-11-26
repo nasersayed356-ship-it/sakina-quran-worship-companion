@@ -96,6 +96,71 @@ function failFirstRecordingWrite(factory: IDBFactory, abortOnAudioId?: string): 
   } as IDBFactory;
 }
 
+function failRecordingRequestOnce(
+  factory: IDBFactory,
+  targetStore: "meta" | "audio",
+): { factory: IDBFactory; observedError: () => boolean } {
+  let shouldFail = true;
+  let requestErrorObserved = false;
+  const failingFactory = {
+    open(name: string, version?: number) {
+      const request = factory.open(name, version);
+      return new Proxy(request, {
+        get(target, property) {
+          if (property === "result" && name === "sakina.memorization.v1") {
+            const database = target.result;
+            return new Proxy(database, {
+              get(db, dbProperty) {
+                if (dbProperty === "transaction") {
+                  return (storeNames: string | string[], mode?: IDBTransactionMode) => {
+                    const tx = db.transaction(storeNames, mode);
+                    if (mode !== "readwrite" || !Array.isArray(storeNames) ||
+                        !storeNames.includes("meta") || !storeNames.includes("audio")) return tx;
+                    return new Proxy(tx, {
+                      get(transaction, txProperty) {
+                        if (txProperty === "objectStore") {
+                          return (storeName: string) => {
+                            const store = transaction.objectStore(storeName);
+                            return new Proxy(store, {
+                              get(objectStore, storeProperty) {
+                                const value = Reflect.get(objectStore, storeProperty, objectStore);
+                                if (shouldFail && storeName === targetStore && storeProperty === "put" && typeof value === "function") {
+                                  return (...args: unknown[]) => {
+                                    shouldFail = false;
+                                    const failedRequest = storeName === "meta"
+                                      ? Reflect.apply(value, objectStore, [{}])
+                                      : Reflect.apply(value, objectStore, [args[0]]);
+                                    failedRequest.addEventListener("error", () => { requestErrorObserved = true; }, { once: true });
+                                    return failedRequest;
+                                  };
+                                }
+                                return typeof value === "function" ? value.bind(objectStore) : value;
+                              },
+                            });
+                          };
+                        }
+                        const value = Reflect.get(transaction, txProperty, transaction);
+                        return typeof value === "function" ? value.bind(transaction) : value;
+                      },
+                    });
+                  };
+                }
+                const value = Reflect.get(db, dbProperty, db);
+                return typeof value === "function" ? value.bind(db) : value;
+              },
+            });
+          }
+          const value = Reflect.get(target, property, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    },
+    deleteDatabase: factory.deleteDatabase.bind(factory),
+    cmp: factory.cmp.bind(factory),
+  } as IDBFactory;
+  return { factory: failingFactory, observedError: () => requestErrorObserved };
+}
+
 function abortAfterRecordingMutation(
   factory: IDBFactory,
   targetStore: "meta" | "audio",
@@ -321,6 +386,29 @@ describe("journal-protected local backup restore engine", () => {
     await expect((await getRecordingAudio("old-1", targetFactory))?.text()).resolves.toBe("old-audio");
     expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
   });
+
+  it.each(["meta", "audio"] as const)(
+    "rolls back after a real %s IndexedDB put request error",
+    async (store) => {
+      const sourceStorage = memoryStorage();
+      sourceStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+      await saveRecording(meta("incoming-request-error", "تسجيل النسخة"), new Blob(["backup-audio"], { type: "audio/webm" }), sourceFactory);
+      const backup = await createLocalBackup(sourceStorage, sourceFactory);
+
+      const targetStorage = memoryStorage();
+      targetStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
+      await saveRecording(meta("existing-request-error", "تسجيل الجهاز"), new Blob(["existing-audio"], { type: "audio/webm" }), targetFactory);
+      const injected = failRecordingRequestOnce(targetFactory, store);
+
+      await expect(restoreLocalBackupFile(fileFrom(backup), "replace-recordings", targetStorage, injected.factory))
+        .rejects.toThrow("معاملة مكتبة التسجيلات");
+      expect(injected.observedError()).toBe(true);
+      expect(targetStorage.getItem("sakina.settings.v1")).toContain('"light"');
+      await expect(listRecordings(targetFactory)).resolves.toEqual([meta("existing-request-error", "تسجيل الجهاز")]);
+      await expect((await getRecordingAudio("existing-request-error", targetFactory))?.text()).resolves.toBe("existing-audio");
+      expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
+    },
+  );
 
   it.each([
     ["metadata clear", "meta", "clear"],
