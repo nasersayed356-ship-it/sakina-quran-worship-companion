@@ -271,3 +271,18 @@ The remaining coverage is now described precisely:
 A deterministic, portable way to force the native `clear()` request itself to fail independently of its transaction was not established. `clear()` has no key/value constraint input that can reliably induce a `ConstraintError`; low-level storage/I/O failures are engine/environment failures rather than deterministic application-level fixtures. The test suite therefore covers the transaction-level consequence of a genuine request error after clears are queued, while explicitly not claiming independent native `clear.onerror` injection.
 
 The failed experimental assertions were reverted. Production restore/recovery code was not changed. The UI remains preview-only and the restore action remains disabled. No merge, deployment, live data mutation, Quran content/source change, or auth/RLS change was made.
+
+
+## No-Web-Locks orphan preservation hardening — 2026-11-26
+
+The startup recovery path for browsers without Web Locks previously checked only whether the active snapshot record existed before deleting an otherwise empty journal database. That could discard orphaned audio rows if the snapshot record were missing.
+
+The fail-closed path now reads both the active snapshot and the journal audio-store keys before any database deletion:
+
+- If a snapshot exists, startup remains blocked with the existing Web Locks requirement.
+- If no snapshot exists but audio rows remain, startup is blocked and the journal database is preserved for inspection; no orphaned audio is deleted.
+- The journal database is deleted only when both the active snapshot and audio store are empty.
+
+A unit test stubs a browser environment without `navigator.locks`, seeds orphan journal audio without a snapshot, verifies recovery rejects with the orphan warning, and reads the audio-store keys back to prove the orphan row remains.
+
+This is a fail-closed data-preservation fix. It does not enable restore, change normal local writes, or touch user recording data outside the recovery journal. CI verification for this change is pending; recent GitHub Actions attempts have failed before exposing any job steps or downloadable logs, so those failures are not being represented as test results.
