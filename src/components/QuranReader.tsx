@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Bookmark, Copy, Share2, ArrowRight, ArrowLeft, Search, X, WifiOff } from "lucide-react";
+import { BookOpen, Bookmark, Copy, Share2, ArrowRight, ArrowLeft, Search, X, WifiOff, Play, Pause } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,8 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   const [canShare, setCanShare] = useState(false);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const [autoScroll, setAutoScroll] = useState(false);
+  const [scrollSpeed, setScrollSpeed] = useState(35);
   const [jump, setJump] = useState("1");
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState("1");
@@ -55,6 +57,53 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     });
     return () => cancelAnimationFrame(frame);
   }, [position]);
+
+  // Optional smooth page scrolling for hands-free Quran reading.
+  // Manual scrolling/navigation always takes priority over automation.
+  useEffect(() => {
+    if (!autoScroll) return;
+    let frame = 0;
+    let previous = 0;
+    const tick = (now: number) => {
+      if (previous) {
+        const elapsed = Math.min(now - previous, 50);
+        window.scrollBy(0, (scrollSpeed * elapsed) / 1000);
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+          setAutoScroll(false);
+          return;
+        }
+      }
+      previous = now;
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    const pauseForManualScroll = () => setAutoScroll(false);
+    const pauseForNavigation = (event: KeyboardEvent) => {
+      if (event.altKey && event.key === "ArrowDown") return;
+      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) {
+        setAutoScroll(false);
+      }
+    };
+    window.addEventListener("wheel", pauseForManualScroll, { passive: true });
+    window.addEventListener("touchstart", pauseForManualScroll, { passive: true });
+    window.addEventListener("keydown", pauseForNavigation);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("wheel", pauseForManualScroll);
+      window.removeEventListener("touchstart", pauseForManualScroll);
+      window.removeEventListener("keydown", pauseForNavigation);
+    };
+  }, [autoScroll, scrollSpeed]);
+
+  useEffect(() => {
+    const shortcuts = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "ArrowDown") { event.preventDefault(); setAutoScroll(true); }
+      if (event.key === "ArrowUp") { event.preventDefault(); setAutoScroll(false); }
+    };
+    window.addEventListener("keydown", shortcuts);
+    return () => window.removeEventListener("keydown", shortcuts);
+  }, []);
 
   // Save the verse nearest the reading viewport, without changing the explicit
   // selection/highlight or forcing scroll position updates while the user reads.
@@ -176,6 +225,16 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
           {surah.bismillah && <p className="mt-4 font-quran" lang="ar">{surah.bismillah}</p>}
         </header>
         <SurahRecitation surah={surah.id} name={surah.name} />
+        <section className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/70 p-3" aria-label="القراءة التلقائية">
+          <Button variant={autoScroll ? "secondary" : "outline"} onClick={() => setAutoScroll((active) => !active)} aria-pressed={autoScroll}>
+            {autoScroll ? <><Pause />إيقاف مؤقت</> : <><Play />بدء القراءة التلقائية</>}
+          </Button>
+          <label className="min-w-48 flex-1 space-y-2">
+            <span className="block text-xs text-muted-foreground">سرعة التمرير: {ar(scrollSpeed)} بكسل/ثانية</span>
+            <Slider dir="rtl" aria-label="سرعة القراءة التلقائية" min={10} max={120} step={5} value={[scrollSpeed]} onValueChange={([value]) => { if (value !== undefined) setScrollSpeed(value); }} />
+          </label>
+          <span className="text-xs text-muted-foreground">Alt + ↓ تشغيل · Alt + ↑ إيقاف</span>
+        </section>
         <div className="flex flex-wrap items-end gap-4 border-b border-border pb-4">
           <label className="min-w-40 flex-1 space-y-3"><span className="block text-xs">حجم خط القرآن: {ar(Math.round(settings.quranFontScale * 100))}٪</span><Slider dir="rtl" aria-label="حجم خط القرآن" min={0.8} max={2} step={0.1} value={[settings.quranFontScale]} onValueChange={([v]) => { if (v !== undefined) update({ quranFontScale: v }); }} /></label>
           <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); const n = Number(jump); if (Number.isInteger(n) && n >= 1 && n <= surah.count) open({ surah: surah.id, ayah: n }); else toast.error("رقم الآية غير صحيح"); }}>
