@@ -423,7 +423,10 @@ try {
       return hasPendingLocalRestoreJournal();
     });
     if (processRestartValue !== processRestartSnapshot || processRestartJournalRemains) {
-      throw new Error("Browser process restart did not recover the pending journal before Settings rendered.");
+      throw new Error(
+        "Browser process restart recovery mismatch: expected setting " + JSON.stringify(processRestartSnapshot) +
+        ", received " + JSON.stringify(processRestartValue) + ", pending journal=" + String(processRestartJournalRemains) + ".",
+      );
     }
   } finally {
     await persistentContext?.close();
