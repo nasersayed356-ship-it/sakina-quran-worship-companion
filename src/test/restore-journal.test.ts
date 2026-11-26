@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import { getRecordingAudio, listRecordings, saveRecording, type RecordingMeta } from "@/lib/recordings-db";
 import {
@@ -235,6 +235,31 @@ async function createOrphanJournalAudio(factory: IDBFactory): Promise<void> {
   }
 }
 
+async function listJournalAudioKeys(factory: IDBFactory): Promise<IDBValidKey[]> {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = factory.open("sakina.restore-journal.v1", 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    const tx = db.transaction("audio", "readonly");
+    const done = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
+      const request = tx.objectStore("audio").getAllKeys();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await done;
+    return keys;
+  } finally {
+    db.close();
+  }
+}
+
 async function removeRecordingAudio(factory: IDBFactory, id: string): Promise<void> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const request = factory.open("sakina.memorization.v1", 1);
@@ -435,6 +460,20 @@ describe("crash-recoverable local restore journal", () => {
     await expect(recoverPendingLocalRestore(storage, factory)).rejects.toThrow("ملف صوتي تالف");
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
     await expect(listRecordings(factory)).resolves.toEqual([original]);
+  });
+
+  it("preserves orphaned recovery audio when Web Locks are unavailable", async () => {
+    await createOrphanJournalAudio(factory);
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("navigator", {});
+
+    try {
+      await expect(recoverPendingLocalRestore(memoryStorage(), factory)).rejects.toThrow("ملفات صوتية يتيمة");
+      await expect(listJournalAudioKeys(factory)).resolves.toEqual(["orphan-audio-id"]);
+      expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("refuses to overwrite orphaned audio left in an old journal database", async () => {
