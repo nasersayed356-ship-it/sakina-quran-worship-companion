@@ -80,3 +80,34 @@ The first artifact-upload attempt did not include the hidden `.output`
 directory because hidden files were excluded by default. The workflow was
 corrected to include hidden files so the next run can preserve the build output
 for inspection.
+
+
+## Artifact inspection
+
+The successful rerun produced artifact
+`sakina-android-spa-build-output` (artifact ID `15099965661`).
+The downloaded ZIP was inspected directly:
+
+- `.output/public/_shell.html` is present and has Arabic `lang="ar"`
+  and `dir="rtl"`.
+- The shell's initial body is the existing local-data recovery gate
+  ("حماية بيانات سكينة" / checking local data), not a bypass around it.
+- Client assets are under `.output/public/assets/`, with a referenced CSS
+  bundle and route chunks.
+- The package entry is `./server/index.mjs`.
+- `.output/nitro.json` identifies the `cloudflare-module` preset.
+- `.output/server/wrangler.json` binds the public assets directory to
+  `ASSETS` and sets `main: "index.mjs"`.
+- The archive contains the server runtime, SSR route chunks, and
+  `.output/server/index.mjs`.
+
+Therefore, the tested output is a Cloudflare Worker + assets deployment
+shape, not a static-only WebView payload. The HTML shell by itself cannot
+provide the server functions or route handlers. It also relies on same-origin
+asset URLs (for example `/assets/...`), so a packaged shell would need an
+explicit asset base strategy and server/API origin strategy.
+
+The workflow now includes a local Wrangler smoke test for direct requests to
+`/`, `/quran?surah=2&ayah=1`, `/audio`, `/settings`, `/adhkar`,
+and `/memorization`, plus a CSS asset request. Its result is tracked
+separately from the build-only pass.
