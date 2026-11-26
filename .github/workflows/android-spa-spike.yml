@@ -69,7 +69,7 @@ jobs:
             fi
           done
 
-          asset_path="$(grep -oE 'href="/assets/[^"]+\.css"' .output/public/_shell.html | head -1 | cut -d '"' -f2)"
+          asset_path="$(grep -oE 'href="/assets/[^"]+[.]css"' .output/public/_shell.html | head -1 | cut -d '"' -f2)"
           if [[ -z "$asset_path" ]]; then
             echo "ERROR: no CSS asset reference found in SPA shell"
             exit 1
