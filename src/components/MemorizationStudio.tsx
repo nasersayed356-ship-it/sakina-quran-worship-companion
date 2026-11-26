@@ -404,7 +404,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       )}
 
       {/* Range selection */}
-      <section className="space-y-4 rounded-2xl border border-border bg-card p-5" aria-label="اختيار المقطع">
+      <section className="sakina-surface space-y-4 rounded-2xl border border-gold/20 bg-card/75 p-5 shadow-sm shadow-emerald/5 backdrop-blur-sm" aria-label="اختيار المقطع">
         <h2 className="font-semibold">اختيار السورة والآيات</h2>
         <div className="flex flex-wrap items-end gap-3">
           <label className="space-y-1 text-xs">
@@ -471,7 +471,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         )}
 
         {(showText || (testActive && revealed)) && rangeOk && surah && (
-          <div className="space-y-3 rounded-xl border border-border p-4" aria-label="النص الموثّق للمقطع">
+          <div className="space-y-3 rounded-2xl border border-gold/20 bg-card/45 p-4" aria-label="النص الموثّق للمقطع">
             {verses.map((v) => (
               <p key={v.id} className="font-quran break-words text-start leading-loose" dir="rtl" lang="ar">
                 {v.text} <span className="whitespace-nowrap text-gold">﴿{ar(v.id)}﴾</span>
@@ -511,7 +511,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         </div>
 
         {pending && (
-          <div className="space-y-3 rounded-xl border border-border p-4" aria-label="التسجيل الجاهز للحفظ">
+          <div className="space-y-3 rounded-2xl border border-gold/20 bg-card/45 p-4" aria-label="التسجيل الجاهز للحفظ">
             <p className="text-sm">اكتمل التسجيل ({formatDuration(pending.durationMs)}). استمع إليه ثم احفظه أو أعد التسجيل.</p>
             {pendingUrl && <ArabicAudio src={pendingUrl} label="استماع للتسجيل قبل الحفظ" />}
             <div className="flex flex-wrap items-end gap-2">
@@ -533,7 +533,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         )}
 
         {testActive && revealed && (
-          <div className="space-y-3 rounded-xl border border-gold/40 bg-gold/10 p-4" aria-label="المقارنة والمراجعة">
+          <div className="space-y-3 rounded-2xl border border-gold/35 bg-gold/10 p-4" aria-label="المقارنة والمراجعة">
             <p className="text-sm">قارن تلاوتك بالنص الموثّق أعلاه بنفسك؛ التطبيق لا يقيّم النطق أو التجويد تلقائياً.</p>
             <label className="block space-y-1 text-xs">
               ملاحظاتك (اختياري)
@@ -594,7 +594,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         ) : (
           <ul className="space-y-3">
             {filteredLibrary.map((meta) => (
-              <li key={meta.id} className="space-y-3 rounded-xl border border-border p-4">
+              <li key={meta.id} className="space-y-3 rounded-2xl border border-gold/20 bg-card/45 p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   {editingId === meta.id ? (
                     <>
@@ -647,7 +647,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         ) : (
           <ul className="space-y-3">
             {review.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4">
+              <li key={item.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-gold/20 bg-card/45 p-4">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">
                     سورة {item.surahName} · الآيات {ar(item.from)}–{ar(item.to)}
