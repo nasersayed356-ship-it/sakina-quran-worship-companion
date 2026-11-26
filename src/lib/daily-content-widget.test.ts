@@ -5,11 +5,12 @@ import {
   isWithinClockWindow,
   parseSettings,
 } from "@/lib/settings";
+import type { DailyContentWidgetSettings } from "@/lib/settings";
 
-const base = {
+const base: DailyContentWidgetSettings = {
   ...defaultSettings.dailyContentWidget,
   enabled: true,
-  selectedCategories: ["quran"] as const,
+  selectedCategories: ["quran"],
 };
 
 describe("daily content widget settings", () => {
