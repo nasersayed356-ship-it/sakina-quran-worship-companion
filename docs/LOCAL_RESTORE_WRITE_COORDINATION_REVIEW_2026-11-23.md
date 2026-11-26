@@ -137,3 +137,25 @@ These results close the previously listed real-browser multi-tab contention and 
 - Keep the user-facing restore action disabled until the outstanding failure gates and final review are complete.
 
 No production data, Quran source/text, authentication, RLS, remote services, deployment, merge to main, or live configuration was changed by this verification. Restore remains preview-only.
+
+
+## IndexedDB mutation-boundary fault injection — 2026-11-26
+
+The restore engine and recovery tests now inject a transaction abort immediately after each of the four recording-store mutation calls has been queued:
+
+- metadata store `clear`
+- audio store `clear`
+- metadata store `put`
+- audio store `put`
+
+For the import/restore path, each case verifies that the pre-import local data, recording metadata, and audio remain intact after rollback and that the journal is cleared only after rollback succeeds. For the recovery path, each case verifies that an aborted transaction leaves the journal pending and the current dataset unchanged, then a clean retry restores the protected snapshot and removes the journal.
+
+This is transaction-abort fault injection at each mutation boundary. It does not yet simulate every individual `IDBRequest.onerror` event independently, nor a literal browser process termination at every persistence boundary; those remain separate hardening work.
+
+### Verification on the exact tested commit
+
+- Commit: `576999d8a4493dccec308785430bc974fb44ceb7`
+- Application verification workflow: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45863930461 — successful; ESLint, 14 test files, 137 tests, and production build all passed.
+- Real-browser workflow: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/45863930364 — successful in Chromium, Firefox, and WebKit.
+
+The restore action remains disabled. Remaining gates are individual IndexedDB request-error injection, abrupt browser/tab termination testing at selected persistence boundaries, and final review on the exact commit intended for any future activation.
