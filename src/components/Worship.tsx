@@ -181,9 +181,9 @@ export function KhatmaView({ counts, names }: { counts: number[]; names: string[
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <ol className="divide-y divide-border rounded-2xl border border-gold/20 bg-card/75 shadow-sm shadow-emerald/5 backdrop-blur-sm">{portions.map((p, i) => { const done = plan.done.includes(i); return <li key={i} className={"flex flex-wrap items-center gap-2 p-3 " + (i === today ? "bg-secondary" : "")}>
       <span className="w-16 text-sm">اليوم {(i + 1).toLocaleString("ar-EG-u-nu-arab")}</span>
-      <Link className="min-w-0 flex-1 text-sm text-primary underline" to="/quran" search={{ surah: p.from.surah, ayah: p.from.ayah }}>{ref(p.from)} ← {ref(p.to)}</Link>
-      <Button size="sm" variant={done ? "default" : "outline"} aria-pressed={done} onClick={() => { void persist({ ...plan, done: done ? plan.done.filter((x) => x !== i) : [...plan.done, i] }); }}>{done ? "تمّ ✓" : "تحديد كمنجز"}</Button>
+      <Link className="inline-flex min-h-11 min-w-0 flex-1 items-center text-sm text-primary underline" to="/quran" search={{ surah: p.from.surah, ayah: p.from.ayah }}>{ref(p.from)} ← {ref(p.to)}</Link>
+      <Button className="min-h-11" size="sm" variant={done ? "default" : "outline"} aria-pressed={done} onClick={() => { void persist({ ...plan, done: done ? plan.done.filter((x) => x !== i) : [...plan.done, i] }); }}>{done ? "تمّ ✓" : "تحديد كمنجز"}</Button>
     </li>; })}</ol>
-    <Button variant="outline" onClick={() => { if (window.confirm("حذف الخطة الحالية وتقدّمها؟")) void persist(null); }}>حذف الخطة والبدء من جديد</Button>
+    <Button className="min-h-11" variant="outline" onClick={() => { if (window.confirm("حذف الخطة الحالية وتقدّمها؟")) void persist(null); }}>حذف الخطة والبدء من جديد</Button>
   </div>;
 }
