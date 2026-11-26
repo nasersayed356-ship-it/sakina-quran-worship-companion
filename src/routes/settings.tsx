@@ -132,6 +132,7 @@ function SettingsPage() {
           <Label>حجم خط الواجهة: {arabicDigits(Math.round(settings.uiFontScale * 100))}٪</Label>
           <Slider
             dir="rtl"
+            aria-label="حجم خط الواجهة"
             min={0.85}
             max={1.4}
             step={0.05}
@@ -143,6 +144,7 @@ function SettingsPage() {
           <Label>حجم خط المصحف: {arabicDigits(Math.round(settings.quranFontScale * 100))}٪</Label>
           <Slider
             dir="rtl"
+            aria-label="حجم خط المصحف"
             min={0.8}
             max={2}
             step={0.1}
