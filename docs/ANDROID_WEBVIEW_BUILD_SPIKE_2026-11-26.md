@@ -54,3 +54,29 @@ routes, auth flows, or server interactions work in a WebView.
   Capacitor or native dependencies.
 - Native audio remains a separate stage requiring AndroidX Media3,
   foreground-service policy compliance, and physical-device tests.
+
+
+## First CI result
+
+Run `45783632260` completed successfully on 2026-11-26:
+
+- Exact locked dependency installation succeeded.
+- The unchanged production SSR build succeeded.
+- The isolated SPA-mode build succeeded and generated
+  `.output/public/_shell.html`.
+- The build also generated `.output/server/index.mjs`,
+  `.output/server/wrangler.json`, and server-side chunks under
+  `.output/server/_ssr/`.
+
+This is a key distinction: SPA mode successfully emits a client shell, but this
+project's current build still emits a server runtime. It is not a standalone
+static-only package that can replace the hosted server. A future WebView must
+either use the hosted application origin or package the client shell while
+retaining a separately reachable compatible server/API. Direct-route and
+refresh smoke tests, auth/server-function behavior, and device tests are still
+required.
+
+The first artifact-upload attempt did not include the hidden `.output`
+directory because hidden files were excluded by default. The workflow was
+corrected to include hidden files so the next run can preserve the build output
+for inspection.
