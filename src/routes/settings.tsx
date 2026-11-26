@@ -3,6 +3,7 @@ import { Download, Settings as SettingsIcon } from "lucide-react";
 import { useState, type ReactNode, type ChangeEvent } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageHeader";
+import { AboutSakina } from "@/components/AboutSakina";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -94,6 +95,8 @@ function SettingsPage() {
         status="ready"
         description="تُحفظ جميع الإعدادات تلقائياً على هذا الجهاز فقط، ولا تُرسل لأي خادم."
       />
+
+      <AboutSakina />
 
       <Card title="سهولة الاستخدام">
         <div className="flex items-center justify-between gap-4">
