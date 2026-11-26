@@ -22,6 +22,10 @@ build-generated worker (vite-plugin-pwa, NetworkFirst for pages, never in previe
 will be added once there is cacheable content, and will only cache app assets and
 content whose license permits offline storage.
 
+## Windows desktop path (approved; not yet implemented)
+
+The current TanStack Start SSR/Nitro web application has no native Windows background adhan. A Windows desktop shell is approved for investigation on the isolated `sakina-desktop-adhan` branch. Tauri 2 is the preferred candidate, but compatibility with the existing SSR build must be proven before changing build configuration. Target behavior: native scheduler and local audio independent of the webview, close-to-tray System Tray lifecycle, optional Windows sign-in autostart, offline playback, duplicate suppression, sleep/wake and timezone reconciliation, and truthful status/error reporting. No server upload of location or prayer history. See [DESKTOP_ADHAN.md](./DESKTOP_ADHAN.md) for scope, rights requirements, delivery stages, and acceptance tests. No desktop binary is currently built or verified.
+
 ## Android path (not yet built — no APK/AAB exists)
 1. Trusted Web Activity (Bubblewrap) wrapping the published PWA — fastest; needs
    assetlinks.json on the domain and a Play signing key.
