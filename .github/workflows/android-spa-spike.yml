@@ -11,6 +11,7 @@ on:
       - "src/**"
       - "public/**"
       - "tests/android-spa-shell-browser.mjs"
+      - "tests/android-spa-client-boundary.mjs"
 
 permissions:
   contents: read
@@ -40,6 +41,9 @@ jobs:
 
       - name: Build experimental TanStack Start SPA shell
         run: bun run build:android-spike
+
+      - name: Verify public SPA bundle excludes server-only credentials and modules
+        run: node tests/android-spa-client-boundary.mjs
 
       - name: Smoke test direct app routes through the generated Cloudflare worker
         shell: bash
