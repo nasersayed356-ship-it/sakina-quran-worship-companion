@@ -48,7 +48,11 @@ async function mutateJournal(
   }
 }
 
-function failFirstRecordingWrite(factory: IDBFactory): IDBFactory {
+function failRecordingMutation(
+  factory: IDBFactory,
+  targetStore: "meta" | "audio",
+  targetMethod: "clear" | "put",
+): IDBFactory {
   return {
     open(name: string, version?: number) {
       const request = factory.open(name, version);
@@ -71,7 +75,7 @@ function failFirstRecordingWrite(factory: IDBFactory): IDBFactory {
                             return new Proxy(store, {
                               get(objectStore, storeProperty) {
                                 const value = Reflect.get(objectStore, storeProperty, objectStore);
-                                if (storeName === "audio" && storeProperty === "put" && typeof value === "function") {
+                                if (storeName === targetStore && storeProperty === targetMethod && typeof value === "function") {
                                   return (...args: unknown[]) => {
                                     const request = Reflect.apply(value, objectStore, args);
                                     transaction.abort();
@@ -386,7 +390,7 @@ describe("crash-recoverable local restore journal", () => {
     storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
     await saveRecording(replacement, new Blob(["replacement-audio"], { type: "audio/webm" }), factory);
 
-    await expect(recoverPendingLocalRestore(storage, failFirstRecordingWrite(factory)))
+    await expect(recoverPendingLocalRestore(storage, failRecordingMutation(factory, "audio", "put")))
       .rejects.toThrow("معاملة التخزين المحلي");
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
 
@@ -395,6 +399,32 @@ describe("crash-recoverable local restore journal", () => {
     await expect(listRecordings(factory)).resolves.toEqual([original]);
     const restoredAudio = await getRecordingAudio(original.id, factory);
     expect(await restoredAudio?.text()).toBe("original-audio");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
+  });
+
+  it.each([
+    ["metadata clear", "meta", "clear"],
+    ["audio clear", "audio", "clear"],
+    ["metadata put", "meta", "put"],
+    ["audio put", "audio", "put"],
+  ] as const)("retains and retries the journal when recovery aborts at %s", async (_label, store, method) => {
+    const storage = memoryStorage();
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await saveRecording(original, new Blob(["original-audio"], { type: "audio/webm" }), factory);
+    await prepareLocalRestoreJournal(storage, factory);
+
+    storage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
+    await saveRecording(replacement, new Blob(["replacement-audio"], { type: "audio/webm" }), factory);
+
+    await expect(recoverPendingLocalRestore(storage, failRecordingMutation(factory, store, method)))
+      .rejects.toThrow("معاملة التخزين المحلي");
+    expect(await hasPendingLocalRestoreJournal(factory)).toBe(true);
+    await expect(listRecordings(factory)).resolves.toEqual([replacement]);
+
+    await expect(recoverPendingLocalRestore(storage, factory)).resolves.toBe(true);
+    expect(storage.getItem("sakina.settings.v1")).toContain('"dark"');
+    await expect(listRecordings(factory)).resolves.toEqual([original]);
+    await expect((await getRecordingAudio(original.id, factory))?.text()).resolves.toBe("original-audio");
     expect(await hasPendingLocalRestoreJournal(factory)).toBe(false);
   });
 
