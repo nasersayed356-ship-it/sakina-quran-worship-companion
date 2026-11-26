@@ -130,7 +130,9 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll("audio")].some((audio) => audio.currentSrc.endsWith("/002.mp3")));
   await page.evaluate(() => window.__sakinaMediaSessionTest.handlers.previoustrack());
   await page.getByRole("link", { name: "سورة الفاتحة", exact: true }).waitFor({ state: "visible" });
-  await page.waitForFunction(() => [...document.querySelectorAll("audio")].some((audio) => audio.currentSrc.endsWith("/001.mp3")));
+  await page.waitForFunction(() => [...document.querySelectorAll("audio")].some((audio) =>
+    audio.currentSrc.endsWith("/001.mp3") && audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 4
+  ), { timeout: 10000 });
 
   const seekResult = await page.evaluate(() => {
     const audio = document.querySelector("audio[data-recitation-audio]");
