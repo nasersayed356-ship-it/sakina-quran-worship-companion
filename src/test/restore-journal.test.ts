@@ -80,7 +80,7 @@ function failRecordingMutation(
                                   return (...args: unknown[]) => {
                                     const request = Reflect.apply(value, objectStore, args);
                                     shouldFail = false;
-                                    transaction.abort();
+                                    queueMicrotask(() => transaction.abort());
                                     return request;
                                   };
                                 }
