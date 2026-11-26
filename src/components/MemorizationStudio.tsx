@@ -410,7 +410,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           <label className="space-y-1 text-xs">
             السورة
             <select
-              className="flex h-9 w-48 rounded-md border border-input bg-background px-3 text-sm"
+              className="flex min-h-11 w-48 rounded-md border border-input bg-background px-3 text-sm"
               aria-label="اختيار السورة"
               disabled={rangeLocked}
               value={surahId}
@@ -575,7 +575,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           <label className="space-y-1 text-xs">
             تصفية حسب السورة
             <select
-              className="flex h-9 rounded-md border border-input bg-background px-3 text-sm"
+              className="flex min-h-11 rounded-md border border-input bg-background px-3 text-sm"
               aria-label="تصفية حسب السورة"
               value={libraryFilter}
               onChange={(e) => setLibraryFilter(e.target.value)}
