@@ -54,26 +54,6 @@ try {
 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
-  await page.addInitScript(() => {
-    const state = { metadata: null, playbackState: "none", handlers: {} };
-    class TestMediaMetadata {
-      constructor(init) { Object.assign(this, init); }
-    }
-    try { Object.defineProperty(window, "MediaMetadata", { configurable: true, value: TestMediaMetadata }); } catch {}
-    try {
-      Object.defineProperty(navigator, "mediaSession", {
-        configurable: true,
-        value: {
-          get metadata() { return state.metadata; },
-          set metadata(value) { state.metadata = value; },
-          get playbackState() { return state.playbackState; },
-          set playbackState(value) { state.playbackState = value; },
-          setActionHandler(action, handler) { state.handlers[action] = handler; },
-        },
-      });
-    } catch {}
-    window.__sakinaMediaSessionTest = state;
-  });
   const requested = [];
   const wav = silentWav();
   await page.route("https://cdn.mp3quran.net/audio/**", async (route) => {
@@ -89,6 +69,7 @@ try {
 
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
   await page.goto(baseURL + "/audio/reciter/sudais", { waitUntil: "domcontentloaded" });
   try {
     await page.getByRole("heading", { name: "عبدالرحمن السديس" }).waitFor({ state: "visible", timeout: 20000 });
@@ -96,6 +77,25 @@ try {
     const body = await page.locator("body").innerText().catch(() => "");
     throw new Error("Reciter page did not render. Page errors: " + JSON.stringify(pageErrors) + ". Body: " + body + ". Original: " + error.message);
   }
+  // Install a deterministic Media Session stub after the app has hydrated, before playback starts.
+  await page.evaluate(() => {
+    const state = { metadata: null, playbackState: "none", handlers: {} };
+    class TestMediaMetadata {
+      constructor(init) { Object.assign(this, init); }
+    }
+    try { Object.defineProperty(window, "MediaMetadata", { configurable: true, value: TestMediaMetadata }); } catch {}
+    Object.defineProperty(navigator, "mediaSession", {
+      configurable: true,
+      value: {
+        get metadata() { return state.metadata; },
+        set metadata(value) { state.metadata = value; },
+        get playbackState() { return state.playbackState; },
+        set playbackState(value) { state.playbackState = value; },
+        setActionHandler(action, handler) { state.handlers[action] = handler; },
+      },
+    });
+    window.__sakinaMediaSessionTest = state;
+  });
 
   // Start an actual browser audio element from the first surah.
   await page.getByRole("button", { name: "تشغيل سورة الفاتحة" }).click();
