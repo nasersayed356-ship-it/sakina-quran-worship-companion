@@ -28,7 +28,7 @@ function Index() {
 
   return (
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-3xl bg-primary p-6 text-primary-foreground sm:p-8">
+      <section className="sakina-hero relative overflow-hidden rounded-[2rem] border border-gold/30 bg-primary p-6 text-primary-foreground shadow-xl shadow-emerald/15 sm:p-8">
         <p className="text-sm text-gold">{now ? formatGregorianAr(now) : "\u00a0"}</p>
         <h1 className="mt-2 font-display text-4xl sm:text-5xl">السلام عليكم</h1>
         <p className="mt-3 font-display text-2xl text-gold">
@@ -46,7 +46,7 @@ function Index() {
             <Link
               key={item.to}
               to={item.to}
-              className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-gold"
+              className="group flex items-center gap-3 sakina-surface rounded-2xl border border-gold/20 bg-card/70 p-4 transition-all hover:-translate-y-0.5 hover:border-gold/60 hover:shadow-md hover:shadow-emerald/5"
             >
               <item.icon className="size-7 shrink-0 text-primary group-hover:text-emerald" aria-hidden />
               <span className="font-medium text-card-foreground">{item.label}</span>
@@ -61,7 +61,7 @@ function Index() {
         </summary>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {NAV_ITEMS.filter((i) => i.to !== "/").map((item) => (
-            <Link key={item.to} to={item.to} className="flex flex-col gap-2 rounded-xl border border-border p-3 hover:border-gold">
+            <Link key={item.to} to={item.to} className="sakina-surface flex flex-col gap-2 rounded-xl border border-gold/20 bg-card/55 p-3 transition-colors hover:border-gold/60">
               <item.icon className="size-6 text-primary" aria-hidden />
               <span className="text-sm font-medium text-card-foreground">{item.label}</span>
               <span
