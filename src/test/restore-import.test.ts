@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
-import { createLocalBackup } from "@/lib/backup";
+import { createLocalBackup, previewLocalBackupFile } from "@/lib/backup";
 import { getRecordingAudio, listRecordings, saveRecording, type RecordingMeta } from "@/lib/recordings-db";
 import { hasPendingLocalRestoreJournal, recoverPendingLocalRestore } from "@/lib/restore-journal";
 import { restoreLocalBackupFile } from "@/lib/restore-import";
@@ -124,6 +124,28 @@ describe("journal-protected local backup restore engine", () => {
     expect(targetStorage.getItem("sakina.quran.reading.v1")).toBeNull();
     await expect(listRecordings(targetFactory)).resolves.toEqual([meta("incoming-1", "تسجيل النسخة")]);
     await expect((await getRecordingAudio("incoming-1", targetFactory))?.text()).resolves.toBe("backup-audio");
+    expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
+  });
+
+  it("keeps backup preview strictly read-only for local data, recordings and recovery journal", async () => {
+    const sourceStorage = memoryStorage();
+    sourceStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "dark" }));
+    await saveRecording(meta("preview-incoming", "تسجيل النسخة"), new Blob(["backup-audio"], { type: "audio/webm" }), sourceFactory);
+    const backup = await createLocalBackup(sourceStorage, sourceFactory);
+
+    const targetStorage = memoryStorage();
+    targetStorage.setItem("sakina.settings.v1", JSON.stringify({ theme: "light" }));
+    targetStorage.setItem("sakina.custom.user-note", "يجب أن يبقى كما هو");
+    await saveRecording(meta("preview-existing", "تسجيل الجهاز"), new Blob(["device-audio"], { type: "audio/webm" }), targetFactory);
+
+    const preview = await previewLocalBackupFile(fileFrom(backup), targetFactory);
+
+    expect(preview.recordings).toBe(1);
+    expect(preview.existingRecordingConflicts).toBe(0);
+    expect(targetStorage.getItem("sakina.settings.v1")).toContain('"light"');
+    expect(targetStorage.getItem("sakina.custom.user-note")).toBe("يجب أن يبقى كما هو");
+    await expect(listRecordings(targetFactory)).resolves.toEqual([meta("preview-existing", "تسجيل الجهاز")]);
+    await expect((await getRecordingAudio("preview-existing", targetFactory))?.text()).resolves.toBe("device-audio");
     expect(await hasPendingLocalRestoreJournal(targetFactory)).toBe(false);
   });
 
