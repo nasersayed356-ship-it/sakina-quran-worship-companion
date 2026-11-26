@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Pause, Play, SkipBack, SkipForward, X, RotateCcw, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const [volumeSupported, setVolumeSupported] = useState(true);
   const names = useRef<string[]>([]);
   useEffect(() => { if (track && !names.current.length) void import("@/data/quran/quran.json").then((d) => { names.current = d.default.surahs.map((s) => s.name); }); }, [track]);
-  const begin = () => {
+  const begin = useCallback(() => {
     const audio = ref.current;
     if (!audio) return;
     const attempt = ++playAttempt.current;
@@ -36,7 +36,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
       // A rejected play() from an older track must not overwrite the current track's state.
       if (attempt === playAttempt.current && ref.current === audio) { setLoading(false); setError(true); }
     });
-  };
+  }, []);
   useEffect(() => {
     const audio = ref.current;
     if (!audio || !track) return;
@@ -53,11 +53,71 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const play = (next: Track) => {
     if (track?.reciter.id === next.reciter.id && track.surah === next.surah) begin(); else setTrack(next);
   };
-  const move = (step: -1 | 1) => {
+  // Publish playback metadata and transport controls to supported browser/OS media surfaces.
+  // This is a progressive enhancement; it does not replace a native Android media service.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    const session = navigator.mediaSession;
+    if (!track) {
+      session.metadata = null;
+      session.playbackState = "none";
+      return;
+    }
+    if ("MediaMetadata" in window) {
+      session.metadata = new MediaMetadata({
+        title: `سورة ${track.name}`,
+        artist: track.reciter.name,
+        album: "سَكِينَة",
+        artwork: [
+          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+        ],
+      });
+    }
+    const audio = () => ref.current;
+    const seekBy = (offset: number) => {
+      const element = audio();
+      if (!element || !Number.isFinite(element.duration)) return;
+      element.currentTime = Math.max(0, Math.min(element.duration, element.currentTime + offset));
+    };
+    const handlers: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
+      ["play", () => begin()],
+      ["pause", () => audio()?.pause()],
+      ["stop", () => {
+        const element = audio();
+        if (element) { element.pause(); element.currentTime = 0; }
+      }],
+      ["previoustrack", () => move(-1)],
+      ["nexttrack", () => move(1)],
+      ["seekbackward", (details) => seekBy(-(details.seekOffset ?? 10))],
+      ["seekforward", (details) => seekBy(details.seekOffset ?? 10)],
+      ["seekto", (details) => {
+        const element = audio();
+        if (!element || details.seekTime === undefined || !Number.isFinite(element.duration)) return;
+        element.currentTime = Math.max(0, Math.min(element.duration, details.seekTime));
+      }],
+    ];
+    for (const [action, handler] of handlers) {
+      try { session.setActionHandler(action, handler); } catch { /* Action is not supported by this browser. */ }
+    }
+    return () => {
+      for (const [action] of handlers) {
+        try { session.setActionHandler(action, null); } catch { /* Action is not supported by this browser. */ }
+      }
+      session.metadata = null;
+      session.playbackState = "none";
+    };
+  }, [track, begin, move]);
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    navigator.mediaSession.playbackState = !track ? "none" : playing ? "playing" : "paused";
+  }, [track, playing]);
+  const move = useCallback((step: -1 | 1) => {
     if (!track) return;
     const surah = nextAvailableSurah(track.reciter, track.surah, step);
     if (surah) setTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}` });
-  };
+  }, [track]);
   return <PlayerContext.Provider value={{ track, play }}>
     <div className={track ? "has-recitation" : undefined}>{children}</div>
     <audio key={track ? `${track.reciter.id}:${track.surah}` : "idle"} ref={ref} preload="none" data-recitation-audio
