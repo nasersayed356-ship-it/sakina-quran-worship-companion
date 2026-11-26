@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: sakina-android-spa-spike
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-spike:
@@ -88,6 +88,20 @@ jobs:
             exit 1
           fi
           echo "SPA shell: $shell_file"
+          node --input-type=module <<'NODE'
+          import { existsSync, readFileSync } from "node:fs";
+          import { resolve } from "node:path";
+          const shell = readFileSync(".output/public/_shell.html", "utf8");
+          if (!shell.includes('<html lang="ar" dir="rtl"')) throw new Error("SPA shell lost Arabic RTL document attributes");
+          const assets = [...shell.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+          const missing = [...new Set(assets)].filter((asset) => !existsSync(resolve(".output/public", asset.slice(1))));
+          if (missing.length) throw new Error("Missing SPA shell assets: " + missing.join(", "));
+          if (!existsSync(".output/server/index.mjs")) throw new Error("Expected Nitro server entry is missing");
+          if (!existsSync(".output/server/wrangler.json")) throw new Error("Expected Cloudflare Worker config is missing");
+          const manifest = JSON.parse(readFileSync(".output/public/manifest.webmanifest", "utf8"));
+          if (manifest.lang !== "ar" || manifest.dir !== "rtl") throw new Error("PWA manifest language/direction mismatch");
+          console.log("Verified " + new Set(assets).size + " shell assets, Arabic RTL shell/manifest, and Nitro Worker runtime.");
+          NODE
           echo "Generated output directories:"
           find . -maxdepth 3 -type d \( -name '.output' -o -name 'dist' \) -print
           echo "Generated files (first 250):"
