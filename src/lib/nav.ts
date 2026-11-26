@@ -11,6 +11,7 @@ import {
   Heart,
   Settings,
   Home,
+  Info,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,7 +30,8 @@ export type NavItem = {
     | "/audio"
     | "/calendar"
     | "/favorites"
-    | "/settings";
+    | "/settings"
+    | "/about";
   label: string;
   icon: LucideIcon;
   status: FeatureStatus;
@@ -51,6 +53,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/calendar", label: "التقويم", icon: CalendarDays, status: "partial" },
   { to: "/favorites", label: "المفضلة", icon: Heart, status: "partial" },
   { to: "/settings", essential: true, label: "الإعدادات", icon: Settings, status: "ready", primary: true },
+  { to: "/about", label: "عن سَكِينَة", icon: Info, status: "ready" },
 ];
 
 export const STATUS_LABEL: Record<FeatureStatus, string> = {
