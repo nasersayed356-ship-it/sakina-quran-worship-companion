@@ -48,10 +48,17 @@ class MainActivity : Activity() {
                     request: WebResourceRequest
                 ): WebResourceResponse? {
                     val uri = request.url
-                    if (uri.scheme != "https" || uri.host != APP_ASSET_HOST) {
-                        // Remote HTTPS subresources (e.g. verified audio CDN/API hosts)
-                        // are left to WebView's normal network stack. HTTP is never allowed.
-                        return if (uri.scheme == "http") notFound() else null
+                    if (uri.scheme != "https") return notFound()
+
+                    if (uri.host != APP_ASSET_HOST) {
+                        // Only the exact HTTPS hosts observed in this app's packaged
+                        // resources are permitted. Do not allow arbitrary remote origins.
+                        val trustedRemoteResource =
+                            !request.isForMainFrame &&
+                            request.method == "GET" &&
+                            (uri.port == -1 || uri.port == 443) &&
+                            uri.host in TRUSTED_REMOTE_RESOURCE_HOSTS
+                        return if (trustedRemoteResource) null else notFound()
                     }
 
                     assetLoader.shouldInterceptRequest(uri)?.let { return it }
@@ -119,5 +126,10 @@ class MainActivity : Activity() {
     companion object {
         private const val APP_ASSET_HOST = "appassets.androidplatform.net"
         private const val APP_ASSET_ORIGIN = "https://$APP_ASSET_HOST"
+        private val TRUSTED_REMOTE_RESOURCE_HOSTS = setOf(
+            "fonts.googleapis.com",
+            "fonts.gstatic.com",
+            "cdn.mp3quran.net"
+        )
     }
 }
