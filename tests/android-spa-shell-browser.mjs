@@ -125,6 +125,19 @@ try {
   await page.getByRole("link", { name: "القرآن الكريم" }).first().click();
   await page.getByRole("heading", { name: "القرآن الكريم" }).waitFor({ state: "visible", timeout: 15000 });
 
+  // Refresh each deep link after hydration to prove that the static host can
+  // re-serve the shell on a cold document request, not only during navigation.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "القرآن الكريم" }).waitFor({ state: "visible", timeout: 25000 });
+  await page.goto(`${baseURL}/audio`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "القرّاء والتلاوات" }).waitFor({ state: "visible", timeout: 25000 });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "القرّاء والتلاوات" }).waitFor({ state: "visible", timeout: 25000 });
+  await page.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible", timeout: 25000 });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible", timeout: 25000 });
+
   if (serverFunctionRequests.length) {
     throw new Error("Static-shell routes attempted server-only requests: " + JSON.stringify(serverFunctionRequests));
   }
@@ -136,6 +149,7 @@ try {
   }
 
   console.log("PASS: Chromium hydrated Quran, audio, and settings from the static SPA fallback.");
+  console.log("PASS: Direct deep-link refresh restored Quran, audio, and settings from the static SPA fallback.");
   console.log("PASS: Client-side navigation, Arabic RTL, local recovery gate, and same-origin assets.");
   console.log("PASS: No same-origin HTTP errors, page errors, or server-only requests.");
   await context.close();
