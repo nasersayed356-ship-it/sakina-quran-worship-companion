@@ -14,7 +14,6 @@ import { SurahRecitation } from "@/components/SurahRecitation";
 import { NumericInput } from "@/components/NumericInput";
 
 const ar = (n: number) => n.toLocaleString("ar-EG-u-nu-arab");
-const windowScrollAtBottom = () => typeof window !== "undefined" && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
 
 export function QuranReader({ data, focus = null }: { data: QuranData; focus?: VersePosition | null }) {
   const { settings, update } = useSettings();
@@ -178,7 +177,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
         <SurahRecitation surah={surah.id} name={surah.name} />
         <section className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/70 p-3" aria-label="القراءة التلقائية">
           <Button variant={autoScroll ? "secondary" : "outline"} onClick={() => setAutoScroll((active) => !active)} aria-pressed={autoScroll}>
-            {autoScroll ? <><Pause />إيقاف مؤقت</> : <><Play />{windowScrollAtBottom() ? "بدء التمرير من جديد" : "بدء القراءة التلقائية"}</>}
+            {autoScroll ? <><Pause />إيقاف مؤقت</> : <><Play />بدء القراءة التلقائية</>}
           </Button>
           <label className="min-w-48 flex-1 space-y-2">
             <span className="block text-xs text-muted-foreground">سرعة التمرير: {ar(scrollSpeed)} بكسل/ثانية</span>
