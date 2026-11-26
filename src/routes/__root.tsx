@@ -38,7 +38,7 @@ function NotFoundComponent() {
         <h1 className="font-display text-7xl text-primary">٤٠٤</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">الصفحة غير موجودة</h2>
         <div className="mt-6">
-          <Link to="/" className="inline-flex rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">
+          <Link to="/" className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2">
             العودة للرئيسية
           </Link>
         </div>
@@ -68,7 +68,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             إعادة المحاولة
           </Button>
-          <a href="/" className="rounded-md border border-input px-4 py-2 text-sm text-foreground">
+          <a href="/" className="inline-flex min-h-11 items-center rounded-md border border-input px-4 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2">
             الرئيسية
           </a>
         </div>
