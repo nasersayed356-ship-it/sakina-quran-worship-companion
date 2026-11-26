@@ -148,7 +148,7 @@ export function TasbihView() {
       <p className="font-display text-2xl">{d.text}</p>
       <button type="button" aria-label={`تسبيح: ${d.text}`} onClick={() => { void set({ ...counts, [d.id]: c + 1 }); }} className={"mx-auto grid size-24 place-items-center rounded-full text-3xl tabular-nums " + (c >= d.target ? "bg-emerald text-emerald-foreground" : "bg-primary text-primary-foreground")}>{c.toLocaleString("ar-EG-u-nu-arab")}</button>
       <p className="text-xs text-muted-foreground">{c >= d.target ? "اكتمل العدد" : `الهدف ${d.target.toLocaleString("ar-EG-u-nu-arab")}`}</p>
-      <Button variant="ghost" size="sm" aria-label={`تصفير عداد ${d.text}`} onClick={() => { void set({ ...counts, [d.id]: 0 }); }}><RotateCcw />تصفير</Button>
+      <Button className="min-h-11" variant="ghost" size="sm" aria-label={`تصفير عداد ${d.text}`} onClick={() => { void set({ ...counts, [d.id]: 0 }); }}><RotateCcw />تصفير</Button>
     </div>; })}</div>
     {error && <p role="alert" className="text-sm text-destructive">تعذّر حفظ العدّاد على الجهاز.</p>}
     <p className="text-xs leading-6 text-muted-foreground">التسبيح والتحميد والتكبير ثلاثًا وثلاثين دبر كل صلاة — صحيح مسلم (٥٩٧). يُحفظ العدد على هذا الجهاز فقط.</p>
