@@ -33,12 +33,12 @@ function CalendarPage() {
         status="partial"
         description="التحويل الهجري يعتمد تقويم أم القرى المدمج في المتصفح، مع إمكانية التعديل ±٢ يوم من الإعدادات. المناسبات الإسلامية لم تُضف بعد."
       />
-      <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+      <ul className="sakina-surface divide-y divide-gold/15 overflow-hidden rounded-2xl border border-gold/20 bg-card/75 shadow-sm shadow-emerald/5 backdrop-blur-sm">
         {days.map((d, i) => (
-          <li key={d.toISOString()} className="flex items-center justify-between gap-4 px-4 py-3">
+          <li key={d.toISOString()} className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-secondary/35">
             <span className="font-display text-lg text-card-foreground">{formatHijri(d, settings.hijriAdjustment)}</span>
             <span className="text-sm text-muted-foreground">
-              {i === 0 && <span className="me-2 rounded bg-gold px-1.5 text-xs text-gold-foreground">اليوم</span>}
+              {i === 0 && <span className="me-2 rounded-full border border-gold/35 bg-gold/15 px-2 py-0.5 text-xs font-medium text-gold-foreground">اليوم</span>}
               {formatGregorianAr(d)}
             </span>
           </li>
