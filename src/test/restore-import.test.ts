@@ -170,9 +170,10 @@ function abortAfterRecordingMutation(
   factory: IDBFactory,
   targetStore: "meta" | "audio",
   targetMethod: "clear" | "put",
-): IDBFactory {
+ ): { factory: IDBFactory; observedRequestError: () => boolean } {
   let shouldAbort = true;
-  return {
+  let requestErrorObserved = false;
+  const failingFactory = {
     open(name: string, version?: number) {
       const request = factory.open(name, version);
       return new Proxy(request, {
@@ -197,7 +198,8 @@ function abortAfterRecordingMutation(
                                 if (shouldAbort && storeName === targetStore &&
                                     storeProperty === targetMethod && typeof value === "function") {
                                   return (...args: unknown[]) => {
-                                    const request = Reflect.apply(value, objectStore, args);
+                                    const request = Reflect.apply(value, objectStore, args) as IDBRequest;
+                                    request.addEventListener("error", () => { requestErrorObserved = true; }, { once: true });
                                     shouldAbort = false;
                                     queueMicrotask(() => transaction.abort());
                                     return request;
@@ -227,6 +229,7 @@ function abortAfterRecordingMutation(
     deleteDatabase: factory.deleteDatabase.bind(factory),
     cmp: factory.cmp.bind(factory),
   } as IDBFactory;
+  return { factory: failingFactory, observedRequestError: () => requestErrorObserved };
 }
 
 describe("journal-protected local backup restore engine", () => {
@@ -431,12 +434,14 @@ describe("journal-protected local backup restore engine", () => {
     targetStorage.setItem("sakina.quran.reading.v1", JSON.stringify({ previous: true }));
     await saveRecording(meta("old-1", "تسجيل الجهاز"), new Blob(["old-audio"], { type: "audio/webm" }), targetFactory);
 
+    const injected = abortAfterRecordingMutation(targetFactory, store, method);
     await expect(restoreLocalBackupFile(
       fileFrom(backup),
       "replace-recordings",
       targetStorage,
-      abortAfterRecordingMutation(targetFactory, store, method),
+      injected.factory,
     )).rejects.toThrow("معاملة مكتبة التسجيلات");
+    expect(injected.observedRequestError()).toBe(true);
 
     expect(targetStorage.getItem("sakina.settings.v1")).toContain('"light"');
     expect(targetStorage.getItem("sakina.quran.reading.v1")).toContain('"previous":true');
