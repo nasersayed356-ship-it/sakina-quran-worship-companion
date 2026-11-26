@@ -15,7 +15,7 @@ const quranQuery = { queryKey: ["quran", "tanzil-uthmani-1.1"], queryFn: async (
 
 function Tile({ icon: Icon, title, children }: { icon: typeof Clock; title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 text-card-foreground">
+    <div className="flex flex-col gap-2 rounded-2xl border border-gold/20 bg-card/75 p-4 text-card-foreground shadow-sm shadow-emerald/5 backdrop-blur-sm">
       <h3 className="flex items-center gap-2 text-sm font-semibold"><Icon className="size-5 text-primary" aria-hidden />{title}</h3>
       <div className="text-sm leading-7">{children}</div>
     </div>
@@ -72,7 +72,7 @@ export function DailyCompanion() {
   return (
     <section aria-labelledby="daily-title" className="space-y-3">
       <h2 id="daily-title" className="text-lg font-semibold">رفيقي اليومي في سكينة</h2>
-      <div className="rounded-2xl border border-gold/40 bg-card p-5 text-card-foreground">
+      <div className="rounded-2xl border border-gold/40 bg-card/80 p-5 text-card-foreground shadow-sm shadow-emerald/5 backdrop-blur-sm">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-5 text-gold" aria-hidden />آية اليوم</h3>
         {verse ? (
           <>
