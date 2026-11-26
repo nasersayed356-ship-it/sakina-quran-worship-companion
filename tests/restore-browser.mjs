@@ -1,4 +1,7 @@
 import { spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium, firefox, webkit } from "playwright";
 
@@ -381,6 +384,52 @@ try {
   }
   await terminationContext.close();
 
+  // 5. Persist a pending journal in a dedicated browser profile, close the
+  // browser process cleanly, then relaunch against the same profile.
+  const persistentProfile = await mkdtemp(join(tmpdir(), "sakina-restore-restart-"));
+  let persistentContext;
+  try {
+    persistentContext = await browserType.launchPersistentContext(persistentProfile, {
+      headless: true,
+      viewport: { width: 390, height: 844 },
+    });
+    const beforeProcessRestart = await persistentContext.newPage();
+    await beforeProcessRestart.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+    await beforeProcessRestart.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
+    const processRestartSnapshot = await beforeProcessRestart.evaluate(async () => {
+      const key = "sakina.settings.v1";
+      const original = localStorage.getItem(key);
+      const { prepareLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+      await prepareLocalRestoreJournal();
+      localStorage.setItem(key, "__browser_process_restart_interruption__");
+      return original;
+    });
+    const processRestartJournalPending = await beforeProcessRestart.evaluate(async () => {
+      const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+      return hasPendingLocalRestoreJournal();
+    });
+    if (!processRestartJournalPending) throw new Error("Browser-process restart test did not persist its rollback journal.");
+    await persistentContext.close();
+    persistentContext = await browserType.launchPersistentContext(persistentProfile, {
+      headless: true,
+      viewport: { width: 390, height: 844 },
+    });
+    const afterProcessRestart = await persistentContext.newPage();
+    await afterProcessRestart.goto(`${baseURL}/settings`, { waitUntil: "domcontentloaded" });
+    await afterProcessRestart.getByRole("heading", { name: "الإعدادات" }).waitFor({ state: "visible" });
+    const processRestartValue = await afterProcessRestart.evaluate(() => localStorage.getItem("sakina.settings.v1"));
+    const processRestartJournalRemains = await afterProcessRestart.evaluate(async () => {
+      const { hasPendingLocalRestoreJournal } = await import("/src/lib/restore-journal.ts");
+      return hasPendingLocalRestoreJournal();
+    });
+    if (processRestartValue !== processRestartSnapshot || processRestartJournalRemains) {
+      throw new Error("Browser process restart did not recover the pending journal before Settings rendered.");
+    }
+  } finally {
+    await persistentContext?.close();
+    await rm(persistentProfile, { recursive: true, force: true });
+  }
+
   await context.close();
   console.log("PASS: " + browserName + " settings + backup download + read-only preview at mobile viewport.");
   console.log("PASS: " + browserName + " desktop viewport Arabic RTL direction and no horizontal overflow.");
@@ -388,6 +437,7 @@ try {
   console.log("PASS: Two-tab Web Locks serialization using the app's lock helper.");
   console.log("PASS: " + browserName + " startup recovery retains the journal after an injected interruption and succeeds on retry.");
   console.log("PASS: " + browserName + " tab-close interruption after durable journal and recovery on a fresh tab.");
+  console.log("PASS: " + browserName + " browser-process restart with a persistent pending journal and startup recovery.");
 } finally {
   await browser.close();
   server.kill("SIGTERM");
