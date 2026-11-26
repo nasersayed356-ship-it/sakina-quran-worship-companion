@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - sakina-security-audit
+      - sakina-visual-identity-emerald-gold
   workflow_dispatch:
 
 permissions:
@@ -23,10 +24,8 @@ jobs:
         browser: [chromium, firefox, webkit]
     timeout-minutes: 20
     steps:
-      - name: Check out audit branch
+      - name: Check out commit under test
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          ref: sakina-security-audit
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
