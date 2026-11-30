@@ -96,7 +96,13 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       setRecorder("unsupported");
     }
     if (!recordingsSupported()) setStorageOk(false);
-    else listRecordings().then(setLibrary).catch(() => setStorageOk(false));
+    else listRecordings()
+      .then((items) => {
+        if (mountedRef.current) setLibrary(items);
+      })
+      .catch(() => {
+        if (mountedRef.current) setStorageOk(false);
+      });
     try {
       setReview(loadReviewList(window.localStorage));
     } catch {
@@ -179,9 +185,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const refreshLibrary = async () => {
     try {
-      setLibrary(await listRecordings());
+      const items = await listRecordings();
+      if (mountedRef.current) setLibrary(items);
     } catch {
-      setStorageOk(false);
+      if (mountedRef.current) setStorageOk(false);
     }
   };
 
