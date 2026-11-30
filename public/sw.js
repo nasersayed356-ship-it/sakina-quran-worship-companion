@@ -16,8 +16,29 @@ function isHashedBuildAsset(url) {
 }
 
 function isCacheableStaticAsset(url) {
-  return url.origin === self.location.origin &&
-    (STATIC_PATHS.has(url.pathname) || isHashedBuildAsset(url));
+  return (
+    url.origin === self.location.origin &&
+    (STATIC_PATHS.has(url.pathname) || isHashedBuildAsset(url))
+  );
+}
+
+async function cachePublicResponse(cache, request, response) {
+  const cacheControl = response.headers.get("cache-control") ?? "";
+  const isPublicCacheable =
+    response.ok &&
+    response.type === "basic" &&
+    response.status === 200 &&
+    response.headers.get("vary") !== "*" &&
+    !/\\b(?:private|no-store)\\b/i.test(cacheControl);
+
+  if (!isPublicCacheable) return;
+
+  // A full cache must never break a successful network response.
+  try {
+    await cache.put(request, response.clone());
+  } catch {
+    // Ignore quota and Cache API failures; the network response still works.
+  }
 }
 
 self.addEventListener("install", (event) => {
@@ -40,7 +61,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== "GET") return;
+  if (request.method !== "GET" || request.headers.has("range")) return;
 
   const url = new URL(request.url);
   if (!isCacheableStaticAsset(url)) return;
@@ -55,9 +76,7 @@ self.addEventListener("fetch", (event) => {
         if (cached) return cached;
 
         const response = await fetch(request);
-        if (response.ok && response.type === "basic") {
-          await cache.put(request, response.clone());
-        }
+        await cachePublicResponse(cache, request, response);
         return response;
       }
 
@@ -65,9 +84,7 @@ self.addEventListener("fetch", (event) => {
       // the cached copy; the old icon is only a fallback while offline.
       try {
         const response = await fetch(request);
-        if (response.ok && response.type === "basic") {
-          await cache.put(request, response.clone());
-        }
+        await cachePublicResponse(cache, request, response);
         return response;
       } catch (error) {
         const cached = await cache.match(request);
