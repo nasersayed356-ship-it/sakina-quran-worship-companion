@@ -219,6 +219,12 @@ export function LegacyAdhanSources() {
       <h3 className="font-medium">ابتهال وأذان الفجر — محمد الطوخي — تسجيل رابع</h3>
       <p className="text-sm leading-6 text-muted-foreground">مادة إذاعية تجمع الابتهال وأذان الفجر؛ صُنفت منفصلة عن تسجيلات الأذان المستقلة. لا تُعامل كملف أذان خالص.</p>
       <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/30a9837e-cce0-44a6-836f-5861deb3ae90" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>
+    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">فهرس تاريخي خارجي — غير رسمي</p>
+      <h3 className="font-medium">أذانات تراثية لعدد من أعلام التلاوة المصرية</h3>
+      <p className="text-sm leading-6 text-muted-foreground">يعرض منتدى سماعي مرفقات معنونة بأسماء الشيخ عبد الفتاح الشعشاعي والشيخ أبي العينين شعيشع، إلى جانب أسماء أخرى. أُدرج كرابط بحث تاريخي فقط؛ المنتدى ليس الأرشيف الرسمي، ولم تُراجع سلامة الملفات أو نسبتها أو حقوقها، لذلك لا نوفر تنزيلًا أو تشغيلًا مباشرًا منها داخل سكينة.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://www.sama3y.net/forum/showthread.php?t=64659" target="_blank" rel="noopener noreferrer">فتح الفهرس التاريخي الخارجي</a>
     </article>  </section>;
 }
 
