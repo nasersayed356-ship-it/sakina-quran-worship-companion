@@ -15,7 +15,7 @@ export const emptyReading: ReadingState = { last: null, bookmarks: [] };
 
 /** Validate persisted JSON before allowing a later write to replace it. */
 export function isValidReadingPayload(raw: string | null): boolean {
-  if (raw === null || raw === "") return true;
+  if (raw === null) return true;
   try {
     return readingSchema.safeParse(JSON.parse(raw)).success;
   } catch {
