@@ -184,6 +184,14 @@ describe("AdhanDownloadCard", () => {
       ["أذان الجمعة من مسجد الرفاعي — الشيخ محمود الطوخي", "https://audio.islamweb.net/audio/info/285050"],
       ["أذان بصوت أحمد علي — مصر (كما ورد في المصدر)", "https://audio.islamweb.net/audio/info/405192"],
       ["الأذان بصوت الشيخ أحمد الحداد", "https://audio.islamweb.net/audio/info/402521"],
+      ["أذان الشيخ مصطفى إسماعيل", "https://dl.islamweb.org/audio/info/176760"],
+      ["أذان القاهرة — الشيخ محمود خليل الحصري", "https://dl.islamweb.org/audio/info/122667"],
+      ["أذان الشيخ محمد صديق المنشاوي", "https://dl.islamweb.org/audio/info/88639"],
+      ["أذان الشيخ محمد صديق المنشاوي في رمضان", "https://dl.islamweb.org/audio/info/450508"],
+      ["أذان القاهرة — الشيخ أبو العينين شعيشع", "https://dl.islamweb.org/audio/info/122662"],
+      ["أذان الشيخ أحمد نعينع", "https://dl.islamweb.org/audio/info/88640"],
+      ["أذان القاهرة — الشيخ أحمد نعينع", "https://dl.islamweb.org/audio/info/122663"],
+      ["أذان القاهرة — الشيخ محمد رفعت", "https://dl.islamweb.org/audio/info/122665"],
     ];
     for (const [name, href] of links) {
       const link = screen.getByRole("link", { name: name });
