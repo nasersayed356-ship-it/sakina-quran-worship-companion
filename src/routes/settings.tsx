@@ -45,7 +45,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function SettingsPage() {
-  const { settings, storageAvailable, update, reset } = useSettings();
+  const { settings, ready, storageAvailable, update, reset } = useSettings();
   const [locating, setLocating] = useState(false);
   const navigate = useNavigate();
 
@@ -81,11 +81,11 @@ function SettingsPage() {
         title="الإعدادات"
         icon={SettingsIcon}
         status="ready"
-        description={storageAvailable
+        description={!ready ? "جارٍ التحقق من حفظ الإعدادات…" : storageAvailable
           ? "تُحفظ الإعدادات تلقائياً على هذا الجهاز فقط، ولا تُرسل لأي خادم."
           : "تعذّر الوصول إلى التخزين المحلي؛ ستظل التغييرات مؤقتة لهذه الجلسة وقد لا تبقى بعد إغلاق الصفحة."}
       />
-      {!storageAvailable && (
+      {ready && !storageAvailable && (
         <p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
           لم يتم تأكيد حفظ الإعدادات على هذا الجهاز. تحقق من إعدادات الخصوصية ومساحة التخزين في المتصفح، ولا تحذف بيانات الموقع إذا كنت تحتاج إلى الاحتفاظ بإعداداتك الحالية.
         </p>
