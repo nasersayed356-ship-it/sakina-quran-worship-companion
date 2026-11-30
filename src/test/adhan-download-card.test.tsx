@@ -96,4 +96,32 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByRole("link", { name: /مكتبة أذان الحرم المكي بأصوات متعددة/ }))
       .toHaveAttribute("href", "https://islamhouse.com/ar/audios/808260/");
   });
+
+  it("links to historical Egyptian adhan examples documented by the specialist article", () => {
+    render(<AdhanDownloadCard />);
+    const links = [
+      ["أذان الشيخ طه الفشني — مقام الراست", "https://www.youtube.com/watch?v=YH7Lbgjee-Y"],
+      ["أذان الشيخ طه الفشني — مقام الحجاز", "https://www.youtube.com/watch?v=Hh7jlJmPYnU"],
+      ["أذان الفجر للشيخ طه الفشني — مقام البياتي، مسجد الإمام الحسين", "https://www.youtube.com/watch?v=1_ASGCy6qvw"],
+      ["أذان الشيخ سيد النقشبندي", "https://www.youtube.com/watch?v=t1AeV35KGKA"],
+      ["أذان الشيخ نصر الدين طوبار — مقام البياتي", "https://www.youtube.com/watch?v=J1DoDstWGb8"],
+      ["أذان الشيخ أبو العينين شعيشع", "https://www.youtube.com/watch?v=uDI5_jJy9hI"],
+      ["أذان الشيخ عبد الباسط عبد الصمد — مقام الراست", "https://www.youtube.com/watch?v=jaD4VMWIhBg"],
+      ["أذان الشيخ يوسف البهتيمي — مقام الراست", "https://www.youtube.com/watch?v=XzG5-Nx4vaw"],
+      ["أذان الشيخ يوسف البهتيمي — مقام الحجاز", "https://www.youtube.com/watch?v=PxCkqSshT3Y"],
+      ["أذان الشيخ عبد الفتاح الشعشاعي — مقام الراست", "https://www.youtube.com/watch?v=aFvxUzvrU4E"],
+      ["أذان الشيخ إبراهيم الشعشاعي — مقام الحجاز", "https://www.youtube.com/watch?v=iO1HSEA1anY"],
+      ["أذان الشيخ محمود محمد رمضان — مقام الكرد", "https://www.youtube.com/watch?v=IUi7AEWYm1c"],
+      ["أذان الفجر للشيخ محمد عمران — مقام الهزام", "https://www.youtube.com/watch?v=zAp8JdO_BRY"],
+    ];
+    for (const [name, href] of links) {
+      const link = screen.getByRole("link", { name: new RegExp(name) });
+      expect(link).toHaveAttribute("href", href);
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+    expect(screen.getByRole("link", { name: /قراءة المقال المرجعي وأوصاف التسجيلات/ }))
+      .toHaveAttribute("href", "https://aswatonline.com/2020/05/04/أذان-الصلاة-فن-تألق-ثم-خبا-2/");
+  });
+
 });
