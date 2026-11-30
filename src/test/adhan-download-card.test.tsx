@@ -304,4 +304,28 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/فهرس بحث تاريخي وليس قائمة تشغيل أو تنزيل/)).toBeInTheDocument();
   });
 
+
+  it("exposes distinct Quran recitation archives and their source/rights safeguards", () => {
+    render(<AdhanDownloadCard />);
+
+    const links = [
+      ["استعراض فهرس التلاوات المسجلة والبحث باسم القارئ أو السورة", "https://eslami-platform.vercel.app/recordings"],
+      ["فتح منصة مصر قرآن كريم الرسمية", "https://misrquran.gov.eg/"],
+      ["تصفح مكتبة MP3Quran", "https://www.mp3quran.net/ar"],
+      ["توثيق واجهة المطورين والروايات", "https://www.mp3quran.net/ar/api"],
+      ["استعراض أرشيف EveryAyah", "https://everyayah.com/"],
+    ];
+    for (const [name, href] of links) {
+      const link = screen.getByRole("link", { name });
+      expect(link).toHaveAttribute("href", href);
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+
+    expect(screen.getByText(/٦٥ قارئًا و٣٦٤٠ تلاوة/)).toBeInTheDocument();
+    expect(screen.getByText(/أكثر من ٣٠٠٠ تلاوة نادرة وأكثر من ٢٠ مصحفًا كاملًا/)).toBeInTheDocument();
+    expect(screen.getByText(/تمييز المرتّل عن المجوّد وعن المصحف المعلّم/)).toBeInTheDocument();
+    expect(screen.getByText(/إتاحة التنزيل دون اتصال فقط بعد ثبوت الإذن المناسب لكل ملف/)).toBeInTheDocument();
+  });
+
 });
