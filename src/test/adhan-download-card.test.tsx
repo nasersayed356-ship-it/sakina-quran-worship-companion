@@ -275,6 +275,13 @@ describe("AdhanDownloadCard", () => {
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
     expect(screen.getByText(/لا نعدّهما تسجيلين تاريخيين مستقلين إضافيين/)).toBeInTheDocument();
+    const kamelAdhan = screen.getByRole("link", {
+      name: "مشاهدة أذان المغرب بصوت الشيخ كامل يوسف البهتيمي",
+    });
+    expect(kamelAdhan).toHaveAttribute("href", "https://www.youtube.com/watch?v=z84PMugZPRs");
+    expect(kamelAdhan).toHaveAttribute("target", "_blank");
+    expect(kamelAdhan).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/مصدر الرفع وحقوق إعادة الاستخدام غير محسومين/)).toBeInTheDocument();
   });
 
 });
