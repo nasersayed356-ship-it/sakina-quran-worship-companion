@@ -12,7 +12,7 @@ const STATIC_PATHS = new Set([
 function isHashedBuildAsset(url) {
   return (
     url.pathname.startsWith("/assets/") &&
-    /-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|ttf|otf)$/.test(url.pathname)
+    /-[A-Za-z0-9_-]{6,}\\.(?:js|css|woff2?|ttf|otf)$/.test(url.pathname)
   );
 }
 
@@ -74,12 +74,18 @@ async function cachePublicResponse(cache, request, url, response) {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const keys = await caches.keys();
-      await Promise.all(
-        keys
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-          .map((key) => caches.delete(key)),
-      );
+      // Cache cleanup is best-effort: Cache Storage failures must not block
+      // activation or leave the application without a controlling worker.
+      try {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
+        );
+      } catch {
+        // Keep the existing caches; the active worker can still serve the app.
+      }
       await self.clients.claim();
     })(),
   );
