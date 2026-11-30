@@ -183,6 +183,7 @@ describe("AdhanDownloadCard", () => {
       ["أذان الفجر 2 — الشيخ إبراهيم جبر أبو رحيق (مصر)", "https://dl.islamweb.org/audio/info/452804"],
       ["أذان الجمعة من مسجد الرفاعي — الشيخ محمود الطوخي", "https://audio.islamweb.net/audio/info/285050"],
       ["أذان بصوت أحمد علي — مصر (كما ورد في المصدر)", "https://audio.islamweb.net/audio/info/405192"],
+      ["الأذان بصوت الشيخ أحمد الحداد", "https://audio.islamweb.net/audio/info/402521"],
     ];
     for (const [name, href] of links) {
       const link = screen.getByRole("link", { name: name });
