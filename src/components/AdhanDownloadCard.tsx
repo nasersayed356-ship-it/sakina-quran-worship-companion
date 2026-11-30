@@ -229,6 +229,27 @@ export function AdhanDownloadCard() {
       </div>
 
       <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">روابط القناة الرسمية للشيخ طه الفشني — نسخ نشر إضافية</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          تنشر القناة الرسمية للشيخ طه الفشني مقطعين معنّونين «أذان بمقام رصد» و«أذان بمقام الحجاز». أُضيفا كمرجعين رسميين للمشاهدة فقط، ولا نعدّهما تسجيلين تاريخيين مستقلين إضافيين قبل المقارنة السمعية؛ فقد يكونان نسختين منشورتين من تسجيلات سبق إدراجها. لا يتيح هذا الربط تنزيل الصوت أو إعادة استخدامه.
+        </p>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          <li>
+            <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.youtube.com/watch?v=jAvKChVqIE4" target="_blank" rel="noopener noreferrer">
+              أذان بمقام رصد — القناة الرسمية للشيخ طه الفشني
+              <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+            </a>
+          </li>
+          <li>
+            <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.youtube.com/watch?v=BfUopU2TjT0" target="_blank" rel="noopener noreferrer">
+              أذان بمقام الحجاز — القناة الرسمية للشيخ طه الفشني
+              <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border p-3">
         <p className="font-medium">مواد إذاعية مركبة إضافية — ابتهال وأذان الفجر</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
           تسجل صفحات الأرشيف الرسمي هذه المواد بصيغة تجمع الابتهال وأذان الفجر؛ لذلك أُفردت عن قائمة الأذان المنفرد، ولا تُعرض على أنها ملفات أذان خالصة.
