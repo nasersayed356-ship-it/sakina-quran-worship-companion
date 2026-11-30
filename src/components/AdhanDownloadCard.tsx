@@ -361,6 +361,17 @@ export function AdhanDownloadCard() {
         </a>
       </div>
 
+      <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">تسجيل أذان المغرب — الشيخ كامل يوسف البهتيمي</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          مقطع منشور على قناة «روائع إذاعة القرآن» بعنوان «الشيخ كامل يوسف البهتيمي يرفع أذان المغرب»، وتذكر القناة أنه أُذيع عبر إذاعة القرآن الكريم بالقاهرة بتاريخ ٦ مايو ٢٠٢٣. أُدرج كرابط مشاهدة خارجي مع بقاء مصدر الرفع وحقوق إعادة الاستخدام غير محسومين؛ لا تنزيل أو استضافة أو إعادة توزيع.
+        </p>
+        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.youtube.com/watch?v=z84PMugZPRs" target="_blank" rel="noopener noreferrer">
+          مشاهدة أذان المغرب بصوت الشيخ كامل يوسف البهتيمي
+          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+        </a>
+      </div>
+
       <div className="mt-4 border-t border-border pt-3">
         <p className="text-sm font-medium">أصوات أخرى من خارج مصر</p>
         <a
