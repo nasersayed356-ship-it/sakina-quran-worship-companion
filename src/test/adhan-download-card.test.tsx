@@ -15,6 +15,12 @@ describe("AdhanDownloadCard", () => {
     expect(egyptianCatalog).toHaveAttribute("target", "_blank");
     expect(egyptianCatalog).toHaveAttribute("rel", "noopener noreferrer");
 
+    const independentEgyptianArchive = screen.getByRole("link", {
+      name: "فتح فهرس مستقل لتسجيلات أذان من مصر",
+    });
+    expect(independentEgyptianArchive).toHaveAttribute("href", "https://islamicaudio.net/ar/section/48");
+    expect(independentEgyptianArchive).toHaveAttribute("rel", "noopener noreferrer");
+
     const radio = screen.getByRole("link", {
       name: "فتح الموقع الرسمي لإذاعة القرآن الكريم من القاهرة",
     });
