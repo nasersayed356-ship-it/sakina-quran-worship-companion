@@ -114,7 +114,7 @@ function RootComponent() {
   useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
 
-    void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
+    void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch((error) => {
       console.error("تعذر تسجيل خدمة التخزين المؤقت لملفات سكينة:", error);
     });
   }, []);
