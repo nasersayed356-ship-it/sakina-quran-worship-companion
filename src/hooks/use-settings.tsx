@@ -20,7 +20,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const storage = window.localStorage;
-      storage.getItem(SETTINGS_STORAGE_KEY);
+      const raw = storage.getItem(SETTINGS_STORAGE_KEY);
+      // Do not silently replace an unreadable/corrupt saved value with defaults.
+      if (raw !== null) {
+        const parsed: unknown = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("Stored settings are not a valid object");
+        }
+      }
       setSettings(loadSettings(storage));
       setStorageReadable(true);
       setStorageAvailable(true);
