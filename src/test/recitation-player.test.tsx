@@ -126,6 +126,7 @@ describe("RecitationProvider lifecycle", () => {
     fireEvent.click(screen.getByRole("button", { name: "إعادة تحميل التلاوة" }));
     await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
     fireEvent.play(document.querySelector("audio")!);
+    fireEvent.playing(document.querySelector("audio")!);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
