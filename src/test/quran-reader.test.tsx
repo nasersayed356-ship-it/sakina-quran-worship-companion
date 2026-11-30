@@ -1,5 +1,5 @@
 import { render, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { QuranReader } from "@/components/QuranReader";
 import { SettingsProvider } from "@/hooks/use-settings";
 import { READING_STORAGE_KEY } from "@/lib/quran-storage";
@@ -35,6 +35,8 @@ const data: QuranData = {
     },
   ],
 };
+
+afterEach(() => { window.localStorage.clear(); vi.unstubAllGlobals(); });
 
 describe("QuranReader deep-link persistence", () => {
   it("saves initial and changed URL focus while preserving bookmarks", async () => {
