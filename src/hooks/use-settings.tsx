@@ -21,14 +21,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     try {
       const storage = window.localStorage;
       const raw = storage.getItem(SETTINGS_STORAGE_KEY);
+      const parsed: unknown = raw === null ? null : JSON.parse(raw);
       // Do not silently replace an unreadable/corrupt saved value with defaults.
-      if (raw !== null) {
-        const parsed: unknown = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-          throw new Error("Stored settings are not a valid object");
-        }
+      if (raw !== null && (!parsed || typeof parsed !== "object" || Array.isArray(parsed))) {
+        throw new Error("Stored settings are not a valid object");
       }
-      setSettings(raw === null ? defaultSettings : parseSettings(JSON.parse(raw)));
+      setSettings(raw === null ? defaultSettings : parseSettings(parsed));
       setStorageReadable(true);
       setStorageAvailable(true);
     } catch {
