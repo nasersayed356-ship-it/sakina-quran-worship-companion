@@ -46,3 +46,7 @@ export function toggleBookmark(state: ReadingState, position: VersePosition): Re
       : [...state.bookmarks, position],
   };
 }
+/** Apply an explicitly requested verse as the last reading position. */
+export function withLastPosition(state: ReadingState, position: VersePosition): ReadingState {
+  return { ...state, last: position };
+}
