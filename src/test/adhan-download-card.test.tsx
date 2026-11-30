@@ -82,6 +82,15 @@ describe("AdhanDownloadCard", () => {
     }
   });
 
+
+  it("labels the Hussein Mosque archival item as a combined ibtihal and adhan recording", () => {
+    render(<AdhanDownloadCard />);
+    const link = screen.getByRole("link", { name: /ابتهال وأذان الفجر للشيخ محمد عمران/ });
+    expect(link).toHaveAttribute("href", "https://misrquran.gov.eg/episodedetails/15819150-90c7-4761-a020-bf3f44a986a3");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
   it("keeps the separate international muezzin collection available", () => {
     render(<AdhanDownloadCard />);
     expect(screen.getByRole("link", { name: /مكتبة أذان الحرم المكي بأصوات متعددة/ }))
