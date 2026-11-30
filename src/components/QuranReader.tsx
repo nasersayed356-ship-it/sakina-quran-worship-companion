@@ -71,9 +71,13 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   // A deep link may change while this route remains mounted. Keep the displayed
   // verse and the persisted "last read" position in sync with that URL.
   useEffect(() => {
-    if (!ready || !storageReadable || !focus || !validPosition(data, focus)) return;
+    if (!ready || !focus || !validPosition(data, focus)) return;
+
+    // URL-driven navigation must update the reader even when persistence is blocked.
     setPosition(focus);
     setJump(String(focus.ayah));
+    if (!storageReadable) return;
+
     const next = withLastPosition(readingRef.current, focus);
     let ok = false;
     try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
