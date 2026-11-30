@@ -58,6 +58,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const audioUrlsRef = useRef(new Set<string>());
+  const pendingAudioLoadsRef = useRef(new Set<string>());
+  const audioLoadTokensRef = useRef(new Map<string, number>());
   const mountedRef = useRef(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<RecordingMeta | null>(null);
@@ -194,23 +196,33 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const playRecording = async (id: string) => {
-    if (audioUrls[id]) return;
+    if (audioUrls[id] || pendingAudioLoadsRef.current.has(id)) return;
+    pendingAudioLoadsRef.current.add(id);
+    const token = (audioLoadTokensRef.current.get(id) ?? 0) + 1;
+    audioLoadTokensRef.current.set(id, token);
     try {
       const blob = await getRecordingAudio(id);
       if (!blob) {
-        if (mountedRef.current) toast.error("تعذّر العثور على ملف التسجيل");
+        if (mountedRef.current && audioLoadTokensRef.current.get(id) === token) {
+          toast.error("تعذّر العثور على ملف التسجيل");
+        }
         return;
       }
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || audioLoadTokensRef.current.get(id) !== token) return;
       const url = URL.createObjectURL(blob);
       audioUrlsRef.current.add(url);
       setAudioUrls((prev) => ({ ...prev, [id]: url }));
     } catch {
-      if (mountedRef.current) toast.error("تعذّر تحميل التسجيل من مساحة التخزين المحلية");
+      if (mountedRef.current && audioLoadTokensRef.current.get(id) === token) {
+        toast.error("تعذّر تحميل التسجيل من مساحة التخزين المحلية");
+      }
+    } finally {
+      pendingAudioLoadsRef.current.delete(id);
     }
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
+    audioLoadTokensRef.current.set(meta.id, (audioLoadTokensRef.current.get(meta.id) ?? 0) + 1);
     try {
       await deleteRecording(meta.id);
       const url = audioUrls[meta.id];
