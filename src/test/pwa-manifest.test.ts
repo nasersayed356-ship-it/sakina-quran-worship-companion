@@ -126,7 +126,8 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain('request.headers.has("range")');
     expect(worker).toContain('response.headers.get("vary") !== "*"');
     expect(worker).toContain('response.status === 200');
-    expect(worker).toContain("/\\\\b(?:private|no-store)\\\\b/i");
+    expect(worker).toContain('cacheControl.includes("private")');
+    expect(worker).toContain('cacheControl.includes("no-store")');
   });
 
   it("does not fail a successful asset request when Cache Storage is unavailable or full", () => {
