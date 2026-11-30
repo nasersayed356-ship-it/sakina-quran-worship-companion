@@ -94,6 +94,30 @@ describe("QuranReader deep-link persistence", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
+  it("updates the displayed deep link when storage is blocked without attempting a write", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+    const write = vi.spyOn(Storage.prototype, "setItem");
+
+    const { rerender } = render(
+      <SettingsProvider>
+        <QuranReader data={data} focus={{ surah: 1, ayah: 2 }} />
+      </SettingsProvider>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "سورة الفاتحة" })).toBeInTheDocument();
+    rerender(
+      <SettingsProvider>
+        <QuranReader data={data} focus={{ surah: 2, ayah: 1 }} />
+      </SettingsProvider>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "سورة البقرة" })).toBeInTheDocument();
+    expect(document.getElementById("verse-2:1")).toHaveClass("bg-secondary/40");
+    expect(write).not.toHaveBeenCalled();
+  });
+
   it("does not replace malformed reading data when opening a deep link", async () => {
     window.localStorage.setItem(READING_STORAGE_KEY, "{broken-json");
     const write = vi.spyOn(Storage.prototype, "setItem");
