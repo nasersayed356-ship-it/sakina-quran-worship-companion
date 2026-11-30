@@ -24,7 +24,7 @@ export function ReciterLibrary() {
   const { data, isLoading, isError, refetch } = useQuery(recitationsQuery);
   const list = searchReciters(data ?? [], query);
   return <div className="space-y-6">
-    <PageHeader title="القرّاء والتلاوات" icon={Headphones} status={isError ? "error" : isLoading ? "loading" : "ready"} />
+    <PageHeader title="القرّاء والتلاوات" icon={Headphones} status={data ? "ready" : "partial"} />
     <div className="relative"><Search className="absolute start-3 top-3 size-4 text-muted-foreground" /><Input aria-label="بحث عن قارئ أو رواية" placeholder="بحث عن قارئ أو رواية" className="ps-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
     {isLoading && <p role="status" className="py-8 text-center text-muted-foreground">جارٍ جلب القراء والمصاحف من المصدر…</p>}
     {isError && <div role="alert" className="space-y-3 rounded-lg border border-destructive/40 p-4 text-sm"><p>تعذّر جلب فهرس القراء. تحقق من الاتصال ثم أعد المحاولة؛ لم نستبدل البيانات ببيانات تخمينية.</p><Button variant="outline" onClick={() => { void refetch(); }}><RefreshCw />إعادة المحاولة</Button></div>}
