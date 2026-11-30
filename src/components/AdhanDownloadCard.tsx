@@ -2,9 +2,8 @@ import { Download, ExternalLink, Headphones } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /**
- * The source page exposes a multi-muezzin adhan album for personal downloads.
- * We deliberately link to the publisher instead of mirroring or redistributing
- * recordings whose individual reuse rights are not licensed to SAKINA.
+ * The Egyptian catalog is a third-party index of recordings attributed to
+ * Egyptian radio reciters. SAKINA links to the source and does not mirror audio.
  */
 export function AdhanDownloadCard() {
   return (
@@ -14,27 +13,53 @@ export function AdhanDownloadCard() {
           <Headphones className="size-6" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 id="adhan-library-title" className="font-semibold">مكتبة الأذان وأصوات المؤذنين</h2>
+          <h2 id="adhan-library-title" className="font-semibold">مكتبة الأذان بأصوات كبار القراء والمؤذنين المصريين</h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            مجموعة تضم ٤١ تسجيلًا بأصوات مؤذنين من الحرم المكي، ومنهم علي بن أحمد ملا ومحمد خليل رمل وفاروق حضراوي ونايف فيده، مع أصوات أخرى.
+            فهرس خارجي يضم ٣٥ اسمًا من المؤذنين والقراء المصريين، ويعرض تسجيلات أذان منسوبة إليهم، إلى جانب تسجيلات من العالم الإسلامي. من الأسماء: علي محمود، محمد رفعت، مصطفى إسماعيل، طه الفشني، سيد النقشبندي، أبو العينين شعيشع، كامل يوسف البهتيمي، عبد الباسط عبد الصمد، محمود خليل الحصري، ومحمود علي البنا.
           </p>
         </div>
-        <Button asChild className="w-full sm:w-auto">
+      </div>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <Button asChild className="w-full sm:flex-1">
           <a
-            href="https://islamhouse.com/ar/audios/808260/"
+            href="https://eslami-platform.vercel.app/adhan"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="فتح مكتبة تنزيل الأذان بأصوات متعددة على موقع IslamHouse"
+            aria-label="فتح فهرس الأذان بأصوات القراء المصريين على موقع المنارة"
           >
             <Download aria-hidden />
-            تنزيل أصوات المؤذنين
+            استعراض أصوات المؤذنين المصريين
+            <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+          </a>
+        </Button>
+        <Button asChild variant="outline" className="w-full sm:w-auto">
+          <a
+            href="https://misrquran.gov.eg/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="فتح الموقع الرسمي لإذاعة القرآن الكريم من القاهرة"
+          >
+            المصدر الإذاعي المصري
             <ExternalLink className="size-3.5 opacity-70" aria-hidden />
           </a>
         </Button>
       </div>
       <p className="mt-3 text-xs leading-6 text-muted-foreground">
-        يفتح المصدر الأصلي لاختيار التسجيل وتنزيله على جهازك. التنزيل للاستخدام الشخصي وفق شروط المصدر؛ لا تُخزّن سكينة هذه الملفات ولا تعيد توزيعها.
+        يفتح الزران المصادر الأصلية. لا تنسخ سكينة التسجيلات ولا تعيد توزيعها أو تتيح تنزيلها من خوادمها قبل التحقق من إذن صاحب التسجيل وشروطه. قد تختلف إمكانية الاستماع والتنزيل بحسب المصدر.
       </p>
+      <div className="mt-4 border-t border-border pt-3">
+        <p className="text-sm font-medium">أصوات أخرى من خارج مصر</p>
+        <a
+          className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"
+          href="https://islamhouse.com/ar/audios/808260/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Headphones className="size-4" aria-hidden />
+          مكتبة أذان الحرم المكي بأصوات متعددة
+          <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      </div>
     </section>
   );
 }
