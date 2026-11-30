@@ -47,6 +47,7 @@ const RARE_RECITATION_SOURCES = [
   {title:"محمد عبد العزيز حصان — سهرة من سورة آل عمران",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"سهرة قرآنية من سورة آل عمران موثقة بعنوان مستقل في أرشيف الإذاعة.",href:"https://misrquran.gov.eg/episodedetails/ed82e26e-7635-4707-a06a-c2881a783ea0",note:"لم يُفحص الصوت أو الترخيص أو إمكانية التنزيل."}
   {title:"محمود علي البنا — الإسراء (من أول السورة إلى الآية ٢٤)",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"تلاوة نادرة محددة للقارئ محمود علي البنا من أول سورة الإسراء حتى الآية ٢٤.",href:"https://misrquran.gov.eg/episodedetails/9e9e9767-b2f8-4b03-8686-ffc6d21218f2",note:"لم يُفحص الملف صوتيًا ولم تُراجع حقوق تنزيله أو إعادة استخدامه."},
   {title:"محمد صديق المنشاوي — السجدة والعلق",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"تلاوة نادرة من أول سورة السجدة حتى الآية ١٩، ومن أول سورة العلق حتى الآية ٨.",href:"https://misrquran.gov.eg/episodedetails/aa3063a2-8e00-4e87-a689-ea3235715e2e",note:"لم يُفحص الملف صوتيًا ولم تُراجع حقوق تنزيله أو إعادة استخدامه."}
+  {title:"كامل يوسف البهتيمي — سورة الإسراء (حتى الآية ٢٤)",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"تلاوة نادرة من أول سورة الإسراء حتى الآية ٢٤، بعنوان مستقل في الأرشيف الرسمي.",href:"https://misrquran.gov.eg/episodedetails/d3eedf4c-face-495c-8d77-d103e249cf5b",note:"لم يُفحص الملف صوتيًا ولم تُراجع حقوق تنزيله أو إعادة استخدامه."}
 ];
 
 export function RareRecitationSources() {
@@ -79,6 +80,24 @@ export function LegacyAdhanSources() {
       <h3 className="font-medium">أذان الشيخ عبد العظيم زاهر</h3>
       <p className="text-sm leading-6 text-muted-foreground">صفحة صوتية مستقلة في أرشيف إذاعة القرآن الكريم. تُعرض كرابط استماع خارجي؛ ولا يعني وجودها السماح بتنزيل الملف أو إعادة استضافته.</p>
       <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/52c03c0d-4904-46c0-a6ae-ba2e569de555" target="_blank" rel="noopener noreferrer">فتح تسجيل الأذان في الأرشيف الرسمي</a>
+    </article>
+    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ محمود حسين منصور</h3>
+      <p className="text-sm leading-6 text-muted-foreground">تسجيل أذان مستقل من أرشيف إذاعة القرآن الكريم.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/f9e7e6bb-87b6-40e7-99a8-2c1e3b0059d6" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>
+    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">الأذان بصوت الشيخ عبد الرحيم دويدار</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة أرشيفية تسمي الشيخ عبد الرحيم دويدار صراحة في عنوان التسجيل.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/a1bc4f40-f0b4-472e-8c80-eb9615c44350" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>
+    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">ابتهال وأذان الفجر — الشيخ الطوخي</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة إذاعية تجمع ابتهالًا وأذان الفجر؛ يوجد اختلاف في اسم الشيخ بين عنوان الصفحة ووصفها، لذا يلزم التثبت قبل تثبيت النسبة.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/e93c6741-4eea-44fe-a9e5-151bb74ff3e3" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
     </article>
   </section>;
 }
