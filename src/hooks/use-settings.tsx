@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { defaultSettings, effectiveUiScale, loadSettings, saveSettings, SETTINGS_STORAGE_KEY, type Settings } from "@/lib/settings";
+import { defaultSettings, effectiveUiScale, parseSettings, saveSettings, SETTINGS_STORAGE_KEY, type Settings } from "@/lib/settings";
 
 type Ctx = {
   settings: Settings;
@@ -28,7 +28,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           throw new Error("Stored settings are not a valid object");
         }
       }
-      setSettings(loadSettings(storage));
+      setSettings(raw === null ? defaultSettings : parseSettings(JSON.parse(raw)));
       setStorageReadable(true);
       setStorageAvailable(true);
     } catch {
