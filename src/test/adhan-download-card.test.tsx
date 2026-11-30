@@ -97,6 +97,20 @@ describe("AdhanDownloadCard", () => {
     expect(toukhy).toHaveAttribute("rel", "noopener noreferrer");
   });
 
+  it("documents newly surfaced Egyptian muezzin names without inventing individual download links", () => {
+    render(<AdhanDownloadCard />);
+
+    expect(screen.getByText(/الشيخ علي حزين — تسجيل واحد/)).toBeInTheDocument();
+    expect(screen.getByText(/الشيخ فتحي قنديل — تسجيل واحد/)).toBeInTheDocument();
+    expect(screen.getByText(/الشيخ محمود إسماعيل الشريف — تسجيل واحد/)).toBeInTheDocument();
+    expect(screen.getByText(/الشيخ عبد الوارث عبد العزيز الإمام — تسجيل واحد/)).toBeInTheDocument();
+
+    const catalog = screen.getByRole("link", { name: "فتح فهرس الأذان الموسّع ومراجعة التسجيلات" });
+    expect(catalog).toHaveAttribute("href", "https://eslami-platform.vercel.app/adhan");
+    expect(catalog).toHaveAttribute("target", "_blank");
+    expect(catalog).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
   it("labels the Hussein Mosque archival item as a combined ibtihal and adhan recording", () => {
     render(<AdhanDownloadCard />);
     const link = screen.getByRole("link", { name: /ابتهال وأذان الفجر للشيخ محمد عمران/ });
