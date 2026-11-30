@@ -221,11 +221,13 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     };
     try {
       await saveRecording(meta, pending.blob);
+      if (!mountedRef.current) return;
       setPending(null);
       setTitle("");
       await refreshLibrary();
       toast.success("حُفظ التسجيل على هذا الجهاز فقط");
     } catch (err) {
+      if (!mountedRef.current) return;
       if (err instanceof QuotaExceeded) toast.error("مساحة التخزين على الجهاز ممتلئة؛ احذف تسجيلات قديمة ثم أعد المحاولة");
       else toast.error("تعذّر حفظ التسجيل على الجهاز");
     }
@@ -261,6 +263,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     audioLoadTokensRef.current.set(meta.id, (audioLoadTokensRef.current.get(meta.id) ?? 0) + 1);
     try {
       await deleteRecording(meta.id);
+      if (!mountedRef.current) return;
       const url = audioUrls[meta.id];
       if (url) {
         audioUrlsRef.current.delete(url);
@@ -275,7 +278,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       toast.success("حُذف التسجيل");
       setDeleting(null);
     } catch {
-      toast.error("تعذّر حذف التسجيل");
+      if (mountedRef.current) toast.error("تعذّر حذف التسجيل");
     }
   };
 
@@ -284,10 +287,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     if (!next) return;
     try {
       await updateRecordingMeta({ ...meta, title: next });
+      if (!mountedRef.current) return;
       setEditingId(null);
       await refreshLibrary();
     } catch {
-      toast.error("تعذّر تغيير الاسم");
+      if (mountedRef.current) toast.error("تعذّر تغيير الاسم");
     }
   };
 
