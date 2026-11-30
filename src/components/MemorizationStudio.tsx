@@ -195,15 +195,19 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const playRecording = async (id: string) => {
     if (audioUrls[id]) return;
-    const blob = await getRecordingAudio(id);
-    if (!blob) {
-      toast.error("تعذّر العثور على ملف التسجيل");
-      return;
+    try {
+      const blob = await getRecordingAudio(id);
+      if (!blob) {
+        if (mountedRef.current) toast.error("تعذّر العثور على ملف التسجيل");
+        return;
+      }
+      if (!mountedRef.current) return;
+      const url = URL.createObjectURL(blob);
+      audioUrlsRef.current.add(url);
+      setAudioUrls((prev) => ({ ...prev, [id]: url }));
+    } catch {
+      if (mountedRef.current) toast.error("تعذّر تحميل التسجيل من مساحة التخزين المحلية");
     }
-    if (!mountedRef.current) return;
-    const url = URL.createObjectURL(blob);
-    audioUrlsRef.current.add(url);
-    setAudioUrls((prev) => ({ ...prev, [id]: url }));
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
