@@ -122,9 +122,9 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).not.toContain('"/sw.js"');
   });
 
-  it("activates the new worker and only removes older SAKINA static caches", () => {
-    expect(worker).toContain('self.addEventListener("install"');
-    expect(worker).toContain("self.skipWaiting()");
+  it("waits for existing clients before activating an update, then removes only older SAKINA caches", () => {
+    expect(worker).not.toContain('self.addEventListener("install"');
+    expect(worker).not.toContain("self.skipWaiting()");
     expect(worker).toContain('self.addEventListener("activate"');
     expect(worker).toContain('key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME');
     expect(worker).toContain("await self.clients.claim()");
