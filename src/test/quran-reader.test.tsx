@@ -122,6 +122,23 @@ describe("QuranReader deep-link persistence", () => {
     expect(write).not.toHaveBeenCalledWith(READING_STORAGE_KEY, expect.any(String));
   });
 
+  it("does not overwrite an empty but present reading payload", async () => {
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    window.localStorage.setItem(READING_STORAGE_KEY, "");
+    const write = vi.spyOn(Storage.prototype, "setItem");
+
+    render(
+      <SettingsProvider>
+        <QuranReader data={data} focus={{ surah: 1, ayah: 1 }} />
+      </SettingsProvider>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("التخزين غير متاح");
+    expect(window.localStorage.getItem(READING_STORAGE_KEY)).toBe("");
+    expect(write).not.toHaveBeenCalledWith(READING_STORAGE_KEY, expect.any(String));
+  });
+
   it("does not replace malformed reading data when opening a deep link", async () => {
     vi.stubGlobal("requestAnimationFrame", () => 1);
     vi.stubGlobal("cancelAnimationFrame", () => {});
