@@ -71,7 +71,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "سكينة — رفيقك في القرآن والذكر" },
       { name: "description", content: "سكينة: تطبيق عربي للقرآن الكريم والحفظ والأذكار ومواقيت الصلاة." },
-      { name: "theme-color", content: "#1e2f8a" },
+      { name: "theme-color", content: "#0B3D2E" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "سكينة" },
       { property: "og:type", content: "website" },
@@ -111,6 +111,14 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+
+    void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch((error) => {
+      console.error("تعذر تسجيل خدمة التخزين المؤقت لملفات سكينة:", error);
+    });
+  }, []);
+
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
