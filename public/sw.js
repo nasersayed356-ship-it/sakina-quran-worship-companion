@@ -8,15 +8,16 @@ const STATIC_PATHS = new Set([
   "/icons/apple-touch-icon.png",
 ]);
 
-function isCacheableStaticAsset(url) {
-  if (url.origin !== self.location.origin) return false;
-  if (STATIC_PATHS.has(url.pathname)) return true;
-
-  // Vite production assets are content-hashed under /assets/.
+function isHashedBuildAsset(url) {
   return (
     url.pathname.startsWith("/assets/") &&
     /-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|ttf|otf)$/.test(url.pathname)
   );
+}
+
+function isCacheableStaticAsset(url) {
+  return url.origin === self.location.origin &&
+    (STATIC_PATHS.has(url.pathname) || isHashedBuildAsset(url));
 }
 
 self.addEventListener("install", (event) => {
@@ -47,18 +48,32 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request);
-      if (cached) return cached;
 
-      const response = await fetch(request);
-      if (
-        response.ok &&
-        response.type === "basic" &&
-        response.headers.get("vary") !== "*"
-      ) {
-        await cache.put(request, response.clone());
+      // Content-hashed build assets are immutable and safe for cache-first.
+      if (isHashedBuildAsset(url)) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+
+        const response = await fetch(request);
+        if (response.ok && response.type === "basic") {
+          await cache.put(request, response.clone());
+        }
+        return response;
       }
-      return response;
+
+      // Stable icon URLs use network-first so a newly deployed icon replaces
+      // the cached copy; the old icon is only a fallback while offline.
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === "basic") {
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch (error) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        throw error;
+      }
     })(),
   );
 });
