@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SettingsProvider, useSettings } from "@/hooks/use-settings";
+import { SETTINGS_STORAGE_KEY } from "@/lib/settings";
 
 function SettingsProbe() {
   const { ready, settings, storageAvailable, update } = useSettings();
@@ -42,6 +43,30 @@ describe("SettingsProvider storage failure handling", () => {
     await waitFor(() => expect(document.documentElement).toHaveClass("dark"));
     expect(write).not.toHaveBeenCalled();
   });
+  it("uses the validated settings snapshot without reading storage a second time", async () => {
+    const get = vi.spyOn(Storage.prototype, "getItem")
+      .mockImplementationOnce(() => JSON.stringify({ theme: "dark" }))
+      .mockImplementation(() => {
+        throw new Error("subsequent storage read should not occur");
+      });
+    const write = vi.spyOn(Storage.prototype, "setItem");
+
+    render(
+      <SettingsProvider>
+        <SettingsProbe />
+      </SettingsProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("ready")).toHaveTextContent("true"));
+    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("storage")).toHaveTextContent("true");
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith(
+      SETTINGS_STORAGE_KEY,
+      expect.stringContaining('"theme":"dark"'),
+    );
+  });
+
   it("does not replace malformed stored JSON with defaults", async () => {
     const get = vi.spyOn(Storage.prototype, "getItem").mockReturnValue("{broken-json");
     const write = vi.spyOn(Storage.prototype, "setItem");
