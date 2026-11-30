@@ -77,6 +77,8 @@ describe("QuranReader deep-link persistence", () => {
     });
   });
   it("does not write a deep link when browser storage access is blocked", async () => {
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => {});
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("storage blocked");
     });
