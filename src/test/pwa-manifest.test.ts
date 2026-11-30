@@ -102,6 +102,16 @@ describe("SAKINA service worker safety boundary", () => {
     expect(rootRoute).toContain('register("/sw.js", { scope: "/", updateViaCache: "none" })');
   });
 
+  it("announces a waiting update and explains the safe close-and-reopen flow", () => {
+    expect(rootRoute).toContain('registration.addEventListener("updatefound"');
+    expect(rootRoute).toContain('worker.state === "installed" && navigator.serviceWorker.controller');
+    expect(rootRoute).toContain('registration?.update()');
+    expect(rootRoute).toContain('document.addEventListener("visibilitychange", checkForUpdate)');
+    expect(rootRoute).toContain('role="status"');
+    expect(rootRoute).toContain("أغلق جميع نوافذ سكينة وافتحها مجددًا");
+    expect(rootRoute).not.toContain("registration.waiting.postMessage");
+  });
+
   it("limits caching to same-origin icons and content-hashed build assets", () => {
     expect(worker).toContain('url.origin === self.location.origin');
     expect(worker).toContain('url.pathname.startsWith("/assets/")');
