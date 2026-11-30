@@ -140,6 +140,9 @@ function RootComponent() {
         if (disposed) return;
         if (worker.state === "installed" && navigator.serviceWorker.controller) {
           setUpdateWaiting(true);
+        }
+        if (worker.state === "activated" || worker.state === "redundant" ||
+            (worker.state === "installed" && navigator.serviceWorker.controller)) {
           worker.removeEventListener("statechange", onStateChange);
           if (installingWorker === worker) {
             installingWorker = null;
