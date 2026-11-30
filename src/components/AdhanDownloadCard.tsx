@@ -123,6 +123,29 @@ export function AdhanDownloadCard() {
 
 
       <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">تسجيلات فردية إضافية — أرشيف إسلام ويب</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          عُثر على صفحات تسجيلات معنونة بأسماء أصحابها، وبعضها يذكر مصر أو موقع المسجد. الروابط تفتح صفحات المصدر للاستماع والمراجعة فقط؛ لا يعني وجود خاصية تنزيل في الموقع منح سكينة حق نسخ الملفات أو إعادة استضافتها. لم تُفحص هذه التسجيلات سمعيًا ولم تُتحقق جودة النسخ أو أذونات إعادة الاستخدام.
+        </p>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {[
+            ["أذان مصر — الشيخ عمران منصور", "https://dl.islamweb.org/audio/info/455084"],
+            ["أذان مصر — الشيخ عبد الله الذهبي", "https://dl.islamweb.org/audio/info/452695"],
+            ["أذان الفجر — الشيخ إبراهيم جبر أبو رحيق", "https://dl.islamweb.org/audio/info/400474"],
+            ["أذان الفجر 2 — الشيخ إبراهيم جبر أبو رحيق (مصر)", "https://dl.islamweb.org/audio/info/452804"],
+            ["أذان الجمعة من مسجد الرفاعي — الشيخ محمود الطوخي", "https://audio.islamweb.net/audio/info/285050"],
+          ].map(([name, href]) => (
+            <li key={href}>
+              <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href={href} target="_blank" rel="noopener noreferrer">
+                {name}
+                <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border p-3">
         <p className="font-medium">أسماء مصرية إضافية ظهرت في فهرس الأذان الموسّع</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
           يعرض الفهرس الخارجي ٣٥ اسمًا/مدخلًا للمؤذنين، ويورد تسجيلات فردية بأسماء متعددة. ومن الأسماء التي ظهرت في هذه المراجعة ولم نضف لها بعد روابط تسجيل فردية مستقلة داخل سكينة:
