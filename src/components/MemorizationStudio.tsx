@@ -69,6 +69,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const mutatingRecordingIdsRef = useRef(new Set<string>());
   const microphoneRequestRef = useRef(0);
   const microphoneRequestPendingRef = useRef(false);
+  const activeDraftIdsRef = useRef(new Set<string>());
   const chunksRef = useRef<Blob[]>([]);
   const draftWriteChainRef = useRef<Promise<void>>(Promise.resolve());
   const draftSequenceRef = useRef(0);
@@ -128,7 +129,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         });
       listRecordingDrafts()
         .then((items) => {
-          if (mountedRef.current) setRecoveryDrafts(items);
+          if (mountedRef.current) setRecoveryDrafts(items.filter((item) => !activeDraftIdsRef.current.has(item.id)));
         })
         .catch(() => {
           if (mountedRef.current) setStorageOk(false);
@@ -175,6 +176,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     if (pending?.draft) {
       try {
         await discardRecordingDraft(pending.draft.id);
+        activeDraftIdsRef.current.delete(pending.draft.id);
         setRecoveryDrafts((items) => items.filter((item) => item.id !== pending.draft?.id));
       } catch {
         toast.error("تعذّر تنظيف التسجيل المرحلي السابق؛ لم نبدأ تسجيلًا جديدًا");
@@ -211,6 +213,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         mimeType: media.mimeType || "audio/webm",
       };
       await createRecordingDraft(draft);
+      activeDraftIdsRef.current.add(draft.id);
       if (!mountedRef.current || microphoneRequestRef.current !== requestId) {
         await discardRecordingDraft(draft.id);
         stream.getTracks().forEach((track) => track.stop());
@@ -254,8 +257,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             draftWriteFailedRef.current = false;
             try {
               await discardRecordingDraft(draft!.id);
+              activeDraftIdsRef.current.delete(draft!.id);
             } catch {
               // Keep the draft visible for explicit recovery/discard if cleanup fails.
+              activeDraftIdsRef.current.delete(draft!.id);
               setRecoveryDrafts((items) => [draft!, ...items.filter((item) => item.id !== draft!.id)]);
             }
             setRecorder("error");
@@ -294,7 +299,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       if (draft) {
         try {
           await discardRecordingDraft(draft.id);
+          activeDraftIdsRef.current.delete(draft.id);
         } catch {
+          activeDraftIdsRef.current.delete(draft.id);
           setRecoveryDrafts((items) => [draft!, ...items.filter((item) => item.id !== draft!.id)]);
         }
       }
@@ -337,8 +344,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       mimeType: pending.blob.type,
     };
     try {
-      if (pending.draft) await completeRecordingDraft(meta, pending.blob);
-      else await saveRecording(meta, pending.blob);
+      if (pending.draft) {
+        await completeRecordingDraft(meta, pending.blob);
+        activeDraftIdsRef.current.delete(pending.draft.id);
+      } else await saveRecording(meta, pending.blob);
       if (!mountedRef.current) return;
       setRecoveryDrafts((items) => items.filter((item) => item.id !== meta.id));
       setPending(null);
@@ -361,6 +370,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         toast.error("تعذّر استرداد هذا التسجيل؛ أجزاؤه غير مكتملة أو تالفة");
         return;
       }
+      activeDraftIdsRef.current.add(draft.id);
       setPending({
         blob,
         durationMs: null,
@@ -381,6 +391,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const discardDraft = async (draft: RecordingDraft) => {
     try {
       await discardRecordingDraft(draft.id);
+      activeDraftIdsRef.current.delete(draft.id);
       setRecoveryDrafts((items) => items.filter((item) => item.id !== draft.id));
       if (pending?.draft?.id === draft.id) {
         setPending(null);
@@ -499,6 +510,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     setRevealed(false);
     setShowText(false);
     if (pending?.draft) {
+      activeDraftIdsRef.current.delete(pending.draft.id);
       setRecoveryDrafts((items) => [pending.draft!, ...items.filter((item) => item.id !== pending.draft!.id)]);
     }
     setPending(null);
