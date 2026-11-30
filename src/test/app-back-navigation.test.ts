@@ -1,8 +1,9 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
+import { navigateBackOrHome } from "@/lib/navigation";
 
 describe("safe in-app back navigation", () => {
-  it("only goes back when the router has an internal entry", () => {
+  it("recognizes an internal history entry and returns to the previous route", () => {
     const history = createMemoryHistory({ initialEntries: ["/"] });
 
     expect(history.canGoBack()).toBe(false);
@@ -14,9 +15,27 @@ describe("safe in-app back navigation", () => {
     expect(history.canGoBack()).toBe(false);
   });
 
-  it("keeps the fallback decision safe for a directly opened section", () => {
-    const history = createMemoryHistory({ initialEntries: ["/quran"] });
+  it("uses internal back when a previous application entry exists", () => {
+    const actions: string[] = [];
 
-    expect(history.canGoBack()).toBe(false);
+    navigateBackOrHome(
+      true,
+      () => actions.push("back"),
+      () => actions.push("home"),
+    );
+
+    expect(actions).toEqual(["back"]);
+  });
+
+  it("returns to the home route when a section was opened directly", () => {
+    const actions: string[] = [];
+
+    navigateBackOrHome(
+      false,
+      () => actions.push("back"),
+      () => actions.push("home"),
+    );
+
+    expect(actions).toEqual(["home"]);
   });
 });
