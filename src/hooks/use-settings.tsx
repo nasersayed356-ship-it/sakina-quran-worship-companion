@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { defaultSettings, effectiveUiScale, loadSettings, saveSettings, type Settings } from "@/lib/settings";
+import { defaultSettings, effectiveUiScale, loadSettings, saveSettings, SETTINGS_STORAGE_KEY, type Settings } from "@/lib/settings";
 
 type Ctx = {
   settings: Settings;
   ready: boolean;
+  storageAvailable: boolean;
   update: (patch: Partial<Settings>) => void;
   reset: () => void;
 };
@@ -13,15 +14,25 @@ const SettingsContext = createContext<Ctx | null>(null);
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [ready, setReady] = useState(false);
+  const [storageAvailable, setStorageAvailable] = useState(true);
 
   useEffect(() => {
-    setSettings(loadSettings(window.localStorage));
+    try {
+      const storage = window.localStorage;
+      storage.getItem(SETTINGS_STORAGE_KEY);
+      setSettings(loadSettings(storage));
+      setStorageAvailable(true);
+    } catch {
+      setStorageAvailable(false);
+    }
     setReady(true);
   }, []);
 
   useEffect(() => {
     if (!ready) return;
-    saveSettings(window.localStorage, settings);
+    let saved = false;
+    try { saved = saveSettings(window.localStorage, settings); } catch { /* storage unavailable */ }
+    setStorageAvailable(saved);
     const root = document.documentElement;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () =>
@@ -38,7 +49,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   // Reset display prefs but keep the welcome tour dismissed.
   const reset = useCallback(() => setSettings((s) => ({ ...defaultSettings, onboardingDone: s.onboardingDone })), []);
 
-  return <SettingsContext.Provider value={{ settings, ready, update, reset }}>{children}</SettingsContext.Provider>;
+  return <SettingsContext.Provider value={{ settings, ready, storageAvailable, update, reset }}>{children}</SettingsContext.Provider>;
 }
 
 export function useSettings() {
