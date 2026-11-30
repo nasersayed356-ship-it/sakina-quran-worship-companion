@@ -69,8 +69,9 @@ describe("SettingsProvider storage failure handling", () => {
 
   it("does not strip unknown fields from a possibly newer settings payload", async () => {
     const payload = JSON.stringify({ theme: "light", futurePreference: "preserve-me" });
-    vi.spyOn(Storage.prototype, "getItem").mockReturnValue(payload);
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, payload);
     const write = vi.spyOn(Storage.prototype, "setItem");
+    const read = vi.spyOn(Storage.prototype, "getItem");
 
     render(
       <SettingsProvider>
@@ -81,7 +82,9 @@ describe("SettingsProvider storage failure handling", () => {
     await waitFor(() => expect(screen.getByTestId("ready")).toHaveTextContent("true"));
     expect(screen.getByTestId("storage")).toHaveTextContent("false");
     screen.getByRole("button", { name: "تغيير السمة" }).click();
-    expect(write).not.toHaveBeenCalled();
+    expect(write).toHaveBeenCalledTimes(1); // Initial fixture only; no provider overwrite.
+    expect(read).toHaveBeenCalledWith(SETTINGS_STORAGE_KEY);
+    read.mockRestore();
     expect(window.localStorage.getItem(SETTINGS_STORAGE_KEY)).toBe(payload);
   });
 
