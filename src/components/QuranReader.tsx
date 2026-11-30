@@ -41,12 +41,20 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
       const raw = storage.getItem(READING_STORAGE_KEY);
       if (!isValidReadingPayload(raw)) throw new Error("Saved reading data is malformed");
       saved = loadReading(storage);
+      // The storage schema has broad numeric bounds; validate each verse against
+      // the loaded Quran before allowing a later write to replace this snapshot.
+      if (
+        (saved.last && !validPosition(data, saved.last)) ||
+        saved.bookmarks.some((bookmark) => !validPosition(data, bookmark))
+      ) {
+        throw new Error("Saved reading position is outside its surah");
+      }
       setStorageReadable(true);
     } catch {
+      saved = emptyReading;
       setStorageReadable(false);
       setStorageError(true);
     }
-    saved = { last: saved.last && validPosition(data, saved.last) ? saved.last : null, bookmarks: saved.bookmarks.filter((b) => validPosition(data, b)) };
     readingRef.current = saved;
     setReading(saved);
     const start = focus && validPosition(data, focus) ? focus : saved.last;
