@@ -5,16 +5,28 @@ import { AdhanDownloadCard } from "@/components/AdhanDownloadCard";
 afterEach(() => cleanup());
 
 describe("AdhanDownloadCard", () => {
-  it("offers the source's multi-muezzin collection through a clearly labeled download link", () => {
+  it("links to the Egyptian muezzin catalog and official Egyptian Quran radio", () => {
     render(<AdhanDownloadCard />);
 
-    const link = screen.getByRole("link", {
-      name: "فتح مكتبة تنزيل الأذان بأصوات متعددة على موقع IslamHouse",
+    const egyptianCatalog = screen.getByRole("link", {
+      name: "فتح فهرس الأذان بأصوات القراء المصريين على موقع المنارة",
     });
-    expect(link).toHaveAttribute("href", "https://islamhouse.com/ar/audios/808260/");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByText(/٤١ تسجيلًا/)).toBeInTheDocument();
-    expect(screen.getByText(/للاستخدام الشخصي/)).toBeInTheDocument();
+    expect(egyptianCatalog).toHaveAttribute("href", "https://eslami-platform.vercel.app/adhan");
+    expect(egyptianCatalog).toHaveAttribute("target", "_blank");
+    expect(egyptianCatalog).toHaveAttribute("rel", "noopener noreferrer");
+
+    const radio = screen.getByRole("link", {
+      name: "فتح الموقع الرسمي لإذاعة القرآن الكريم من القاهرة",
+    });
+    expect(radio).toHaveAttribute("href", "https://misrquran.gov.eg/");
+    expect(radio).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/٣٥ اسمًا/)).toBeInTheDocument();
+    expect(screen.getByText(/لا تنسخ سكينة التسجيلات/)).toBeInTheDocument();
+  });
+
+  it("keeps the separate international muezzin collection available", () => {
+    render(<AdhanDownloadCard />);
+    expect(screen.getByRole("link", { name: /مكتبة أذان الحرم المكي بأصوات متعددة/ }))
+      .toHaveAttribute("href", "https://islamhouse.com/ar/audios/808260/");
   });
 });
