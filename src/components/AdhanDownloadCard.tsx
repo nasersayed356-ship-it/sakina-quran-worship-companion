@@ -243,6 +243,17 @@ export function AdhanDownloadCard() {
         </a>
       </div>
 
+      <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">فهرس استكشافي إضافي — ٢٨ تسجيل أذان مصنّفًا تحت مصر</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          يعرض موقع Assabile قائمة من ٢٨ تسجيلًا مصنّفًا تحت مصر، تضم أسماء سبق توثيق بعضها في هذه المكتبة وأسماء أخرى مثل عبد المنعم عبد المبدئ، أحمد الحداد، محمود الطوخي، وأحمد علي، إضافة إلى مدخل غير محدد المؤذن. هذا فهرس استكشاف خارجي؛ لا يعني التصنيف وحده ثبوت جنسية المؤدي أو صحة النسبة أو سماح الحقوق بالتنزيل وإعادة الاستخدام.
+        </p>
+        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.assabile.com/adhan-call-prayer/egypt" target="_blank" rel="noopener noreferrer">
+          استعراض فهرس الأذان المصنّف تحت مصر — Assabile
+          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+        </a>
+      </div>
+
       <div className="mt-4 border-t border-border pt-3">
         <p className="text-sm font-medium">أصوات أخرى من خارج مصر</p>
         <a
