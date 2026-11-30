@@ -101,6 +101,11 @@ export function AdhanDownloadCard() {
             ["الشيخ محمود خليل الحصري", "https://misrquran.gov.eg/audio-details/ee711ded-915f-41a8-a414-69a0b210810d"],
             ["الشيخ محمد رفعت", "https://misrquran.gov.eg/audio-details/04ddfe19-a6ea-4611-9b29-5227bc6c8077"],
             ["الشيخ محمد عطية حسب", "https://misrquran.gov.eg/audio-details/d27191f8-fce6-4790-b33d-6d39be44dd3b"],
+            ["الشيخ عبد الوارث عبد العزيز الإمام", "https://misrquran.gov.eg/audio-details/788591d2-297a-470f-ac95-3621d1f94e04"],
+            ["الشيخ أحمد أحمد نعينع", "https://misrquran.gov.eg/audio-details/8683c93e-a0d7-4cbc-9f73-7a5f8dd270c2"],
+            ["الشيخ محمود علي البنا", "https://misrquran.gov.eg/audio-details/9d33098e-8d45-47de-86fc-d424d33ba55c"],
+            ["الشيخ مصطفى إسماعيل", "https://misrquran.gov.eg/audio-details/5d15b162-5dfe-4b55-9217-4f20d26ccc12"],
+            ["الشيخ محمد أحمد بسيوني", "https://misrquran.gov.eg/audio-details/2956716a-0489-4009-95f7-e31f7aad9e10"],
           ].map(([name, href]) => (
             <li key={href}>
               <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href={href} target="_blank" rel="noopener noreferrer">
