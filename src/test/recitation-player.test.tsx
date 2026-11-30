@@ -189,6 +189,7 @@ describe("RecitationProvider lifecycle", () => {
     const audio = document.querySelector("audio")!;
     fireEvent.play(audio);
     fireEvent.click(await screen.findByRole("button", { name: "إيقاف التلاوة مؤقتًا" }));
+    fireEvent.pause(audio);
 
     rejectPending(new DOMException("Paused track rejected", "AbortError"));
     await pending.catch(() => undefined);
