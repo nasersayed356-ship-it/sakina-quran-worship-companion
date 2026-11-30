@@ -44,9 +44,9 @@ const RARE_RECITATION_SOURCES = [
   {title:"راغب مصطفى غلوش — الأحزاب وقصار السور (سوريا ١٩٦٩)",type:"سهرة محددة في أرشيف إذاعة القرآن الكريم",description:"سهرة قرآنية من سورة الأحزاب وقصار السور، ويذكر وصف الإذاعة أنها سُجلت في سوريا عام ١٩٦٩.",href:"https://misrquran.gov.eg/episodedetails/4c55aa50-debb-4ae6-a225-627327324012",note:"لم يُفحص الملف صوتيًا أو تُراجع حقوق تنزيله وإعادة استخدامه."},
   {title:"محمد عبد العزيز حصان — سورة يونس",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"تلاوة من سورة يونس مسجلة من مسجد سيدي أحمد البدوي، وفق وصف صفحة الإذاعة.",href:"https://misrquran.gov.eg/episodedetails/d5279e1b-1a6f-4bd6-aebe-ec450a08802d",note:"لم يُفحص الصوت أو الترخيص أو إمكانية التنزيل."},
   {title:"محمد عبد العزيز حصان — سهرة من سورة يوسف",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"سهرة قرآنية مسماة للقارئ من سورة يوسف في أرشيف الإذاعة.",href:"https://misrquran.gov.eg/episodedetails/d059ed16-a302-4df3-86f1-316bc047be55",note:"صفحة الحلقة لا تثبت حق إعادة استضافة الملف."},
-  {title:"محمد عبد العزيز حصان — سهرة من سورة آل عمران",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"سهرة قرآنية من سورة آل عمران موثقة بعنوان مستقل في أرشيف الإذاعة.",href:"https://misrquran.gov.eg/episodedetails/ed82e26e-7635-4707-a06a-c2881a783ea0",note:"لم يُفحص الصوت أو الترخيص أو إمكانية التنزيل."}
+  {title:"محمد عبد العزيز حصان — سهرة من سورة آل عمران",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"سهرة قرآنية من سورة آل عمران موثقة بعنوان مستقل في أرشيف الإذاعة.",href:"https://misrquran.gov.eg/episodedetails/ed82e26e-7635-4707-a06a-c2881a783ea0",note:"لم يُفحص الصوت أو الترخيص أو إمكانية التنزيل."},
   {title:"محمود علي البنا — الإسراء (من أول السورة إلى الآية ٢٤)",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"تلاوة نادرة محددة للقارئ محمود علي البنا من أول سورة الإسراء حتى الآية ٢٤.",href:"https://misrquran.gov.eg/episodedetails/9e9e9767-b2f8-4b03-8686-ffc6d21218f2",note:"لم يُفحص الملف صوتيًا ولم تُراجع حقوق تنزيله أو إعادة استخدامه."},
-  {title:"محمد صديق المنشاوي — السجدة والعلق",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"تلاوة نادرة من أول سورة السجدة حتى الآية ١٩، ومن أول سورة العلق حتى الآية ٨.",href:"https://misrquran.gov.eg/episodedetails/aa3063a2-8e00-4e87-a689-ea3235715e2e",note:"لم يُفحص الملف صوتيًا ولم تُراجع حقوق تنزيله أو إعادة استخدامه."}
+  {title:"محمد صديق المنشاوي — السجدة والعلق",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"تلاوة نادرة من أول سورة السجدة حتى الآية ١٩، ومن أول سورة العلق حتى الآية ٨.",href:"https://misrquran.gov.eg/episodedetails/aa3063a2-8e00-4e87-a689-ea3235715e2e",note:"لم يُفحص الملف صوتيًا ولم تُراجع حقوق تنزيله أو إعادة استخدامه."},
   {title:"كامل يوسف البهتيمي — سورة الإسراء (حتى الآية ٢٤)",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"تلاوة نادرة من أول سورة الإسراء حتى الآية ٢٤، بعنوان مستقل في الأرشيف الرسمي.",href:"https://misrquran.gov.eg/episodedetails/d3eedf4c-face-495c-8d77-d103e249cf5b",note:"لم يُفحص الملف صوتيًا ولم تُراجع حقوق تنزيله أو إعادة استخدامه."}
 ];
 
@@ -99,7 +99,57 @@ export function LegacyAdhanSources() {
       <p className="text-sm leading-6 text-muted-foreground">صفحة إذاعية تجمع ابتهالًا وأذان الفجر؛ يوجد اختلاف في اسم الشيخ بين عنوان الصفحة ووصفها، لذا يلزم التثبت قبل تثبيت النسبة.</p>
       <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/e93c6741-4eea-44fe-a9e5-151bb74ff3e3" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
     </article>
-  </section>;
+    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ سيد النقشبندي</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة أرشيف مستقلة بعنوان أذان بصوت الشيخ سيد النقشبندي. يُعرض كرابط أرشيفي خارجي؛ لم يتم تنزيل الملف أو فحص حقوق إعادة استخدامه.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/ae587b62-9cdb-4ced-9808-3d44ebea3b71" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ محمد عبد العزيز الحصان</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة أرشيف مستقلة بعنوان أذان الشيخ محمد عبد العزيز الحصان. يُعرض كرابط أرشيفي خارجي؛ لم يتم تنزيل الملف أو فحص حقوق إعادة استخدامه.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/1b039167-703b-42a0-b58f-8d6a1971a39b" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ كامل يوسف البهتيمي</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة أرشيف مستقلة بعنوان أذان الشيخ كامل يوسف البهتيمي. يُعرض كرابط أرشيفي خارجي؛ لم يتم تنزيل الملف أو فحص حقوق إعادة استخدامه.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/fe0798b5-1719-4573-8b79-7a88a21693bc" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ محمد صديق المنشاوي</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة أرشيف مستقلة بعنوان أذان الشيخ محمد صديق المنشاوي. يُعرض كرابط أرشيفي خارجي؛ لم يتم تنزيل الملف أو فحص حقوق إعادة استخدامه.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/5cdeb169-d24b-4e22-aae2-0d84891c036c" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ عبد الواحد زكي راضي</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة أرشيف مستقلة بعنوان أذان الشيخ عبد الواحد زكي راضي. يُعرض كرابط أرشيفي خارجي؛ لم يتم تنزيل الملف أو فحص حقوق إعادة استخدامه.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/ac738234-876f-4d51-97f1-afbabedd7b9e" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ أحمد محمد عامر</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة أرشيف مستقلة بعنوان أذان الشيخ أحمد محمد عامر. يُعرض كرابط أرشيفي خارجي؛ لم يتم تنزيل الملف أو فحص حقوق إعادة استخدامه.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/76574b21-371c-4b61-a7f6-52ccd2cb0d0e" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ محمد أحمد بسيوني</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة أرشيف مستقلة بعنوان أذان الشيخ محمد أحمد بسيوني. يُعرض كرابط أرشيفي خارجي؛ لم يتم تنزيل الملف أو فحص حقوق إعادة استخدامه.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/2956716a-0489-4009-95f7-e31f7aad9e10" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ محمود عبد الحكم</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة أرشيف مستقلة بعنوان أذان الشيخ محمود عبد الحكم. يُعرض كرابط أرشيفي خارجي؛ لم يتم تنزيل الملف أو فحص حقوق إعادة استخدامه.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/18de562c-e843-496b-a066-4ae958ff019a" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ محمود محمد الخشت</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة أرشيف مستقلة بعنوان أذان الشيخ محمود محمد الخشت. يُعرض كرابط أرشيفي خارجي؛ لم يتم تنزيل الملف أو فحص حقوق إعادة استخدامه.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/49f6f650-ad42-47d0-bea7-848218c31025" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">مادة تجمع الابتهال والأذان</p>
+      <h3 className="font-medium">ابتهال وأذان الفجر — الشيخ محمد عمران</h3>
+      <p className="text-sm leading-6 text-muted-foreground">مادة إذاعية تجمع ابتهالًا وأذان الفجر، وعنوان الصفحة ينسبها إلى الشيخ محمد عمران. يُعرض كرابط أرشيفي خارجي؛ لم يتم تنزيل الملف أو فحص حقوق إعادة استخدامه.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/9e19953e-9c8e-4743-a3c4-dce7d895478f" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>  </section>;
 }
 
 export function AudioSourceNote() {
