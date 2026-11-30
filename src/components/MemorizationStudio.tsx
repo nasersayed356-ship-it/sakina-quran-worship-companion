@@ -326,19 +326,21 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     if (savingRecordingRef.current || !pending) return;
     savingRecordingRef.current = true;
     const meta: RecordingMeta = {
-      id: crypto.randomUUID(),
+      id: pending.draft?.id ?? crypto.randomUUID(),
       title: title.trim() || defaultRecordingTitle(pending.surahName, pending.from, pending.to),
       surah: pending.surah,
       surahName: pending.surahName,
       from: pending.from,
       to: pending.to,
-      createdAt: new Date().toISOString(),
+      createdAt: pending.draft?.startedAt ?? new Date().toISOString(),
       durationMs: pending.durationMs,
       mimeType: pending.blob.type,
     };
     try {
-      await saveRecording(meta, pending.blob);
+      if (pending.draft) await completeRecordingDraft(meta, pending.blob);
+      else await saveRecording(meta, pending.blob);
       if (!mountedRef.current) return;
+      setRecoveryDrafts((items) => items.filter((item) => item.id !== meta.id));
       setPending(null);
       setTitle("");
       await refreshLibrary();
@@ -346,9 +348,47 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     } catch (err) {
       if (!mountedRef.current) return;
       if (err instanceof QuotaExceeded) toast.error("مساحة التخزين على الجهاز ممتلئة؛ احذف تسجيلات قديمة ثم أعد المحاولة");
-      else toast.error("تعذّر حفظ التسجيل على الجهاز");
+      else toast.error("تعذّر حفظ التسجيل على الجهاز؛ بقيت النسخة المرحلية متاحة للاسترداد");
     } finally {
       savingRecordingRef.current = false;
+    }
+  };
+
+  const recoverDraft = async (draft: RecordingDraft) => {
+    try {
+      const blob = await getRecordingDraftAudio(draft.id);
+      if (!blob || blob.size <= 0) {
+        toast.error("تعذّر استرداد هذا التسجيل؛ أجزاؤه غير مكتملة أو تالفة");
+        return;
+      }
+      setPending({
+        blob,
+        durationMs: null,
+        draft,
+        surah: draft.surah,
+        surahName: draft.surahName,
+        from: draft.from,
+        to: draft.to,
+      });
+      setTitle(defaultRecordingTitle(draft.surahName, draft.from, draft.to));
+      setRecoveryDrafts((items) => items.filter((item) => item.id !== draft.id));
+      toast.success("تم استرداد التسجيل المرحلي؛ استمع إليه قبل حفظه");
+    } catch {
+      toast.error("تعذّر قراءة التسجيل المرحلي من مساحة التخزين المحلية");
+    }
+  };
+
+  const discardDraft = async (draft: RecordingDraft) => {
+    try {
+      await discardRecordingDraft(draft.id);
+      setRecoveryDrafts((items) => items.filter((item) => item.id !== draft.id));
+      if (pending?.draft?.id === draft.id) {
+        setPending(null);
+        setTitle("");
+      }
+      toast.success("حُذف التسجيل المرحلي");
+    } catch {
+      toast.error("تعذّر حذف التسجيل المرحلي");
     }
   };
 
@@ -458,6 +498,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     setTestRecorded(false);
     setRevealed(false);
     setShowText(false);
+    if (pending?.draft) {
+      setRecoveryDrafts((items) => [pending.draft!, ...items.filter((item) => item.id !== pending.draft!.id)]);
+    }
     setPending(null);
   };
 
@@ -559,6 +602,25 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         )}
       </section>
 
+      {recoveryDrafts.length > 0 && (
+        <section className="space-y-3 rounded-2xl border border-gold/40 bg-gold/10 p-5" aria-label="تسجيلات قابلة للاسترداد">
+          <h2 className="font-semibold">تسجيلات غير مكتملة قابلة للاسترداد</h2>
+          <p className="text-sm text-muted-foreground">قد تكون هذه التسجيلات قد توقفت بسبب إغلاق الصفحة أو انقطاع مفاجئ. استمع إلى الملف المسترد قبل حفظه، ولا يُعتمد تلقائيًا كتسجيل مكتمل.</p>
+          <ul className="space-y-2">
+            {recoveryDrafts.map((draft) => (
+              <li key={draft.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">سورة {draft.surahName} · الآيات {ar(draft.from)}–{ar(draft.to)}</p>
+                  <p className="text-xs text-muted-foreground">بدأ في {new Date(draft.startedAt).toLocaleString("ar-EG-u-nu-arab")}</p>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => void recoverDraft(draft)}>استرداد والاستماع</Button>
+                <Button size="sm" variant="ghost" onClick={() => void discardDraft(draft)}>حذف</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Recorder */}
       <section className="space-y-4 rounded-2xl border border-border bg-card p-5" aria-label="التسجيل">
         <h2 className="font-semibold">التسجيل الصوتي</h2>
@@ -598,7 +660,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                 <Input aria-label="اسم التسجيل" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={surah ? arabicDigits(defaultRecordingTitle(surah.name, range.from, range.to)) : ""} />
               </label>
               <Button onClick={savePending} disabled={!storageOk || !pending}>حفظ على الجهاز</Button>
-              <Button variant="ghost" onClick={() => { setPending(null); setTitle(""); }}>تجاهل</Button>
+              <Button variant="ghost" onClick={() => { if (pending.draft) void discardDraft(pending.draft); else { setPending(null); setTitle(""); } }}>تجاهل</Button>
             </div>
           </div>
         )}
