@@ -4,8 +4,7 @@ import {
   nextAvailableSurah,
   parseRecitersResponse,
   reciterById,
-  searchReciters,
-  type Reciter,
+  searchReciters
 } from "@/lib/recitations";
 
 const payload = {
