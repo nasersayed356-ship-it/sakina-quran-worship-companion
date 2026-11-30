@@ -5,8 +5,8 @@ SAKINA is an Arabic-first Quran and worship companion. The project is maintained
 ## Product direction
 
 - **Desktop:** a complete responsive website used in a web browser. It is not a Windows desktop executable.
-- **Android:** an Android-focused experience with mobile layouts and device capabilities where supported. Native-only capabilities must be assessed and tested separately; do not claim an APK/AAB exists unless one has actually been built and verified.
-- **Shared experience:** keep navigation, user-facing features, and data behavior consistent across desktop web and Android wherever technically appropriate.
+- **Android (current status):** the repository currently contains a browser-based web/PWA implementation and a PWA manifest. The reviewed tree contains no native Android project, Gradle build, Capacitor/Expo wrapper, or verified APK/AAB artifact. Installing the PWA from a supported Android browser is not the same as delivering a native Android app. Native packaging, device integrations, store readiness, and Android-specific back-navigation remain unverified and require a separately reviewed implementation and real-device tests.
+- **Shared experience:** desktop web and Android feature parity is a product requirement, not a claim that parity has already been achieved. Keep navigation, user-facing features, and data behavior consistent wherever technically appropriate, and verify each platform independently.
 - **Language and layout:** Arabic-first, right-to-left by default.
 - **Visual identity:** emerald green, gold, and warm ivory, including accessible light and dark themes.
 - **Content integrity:** Quran text, hadith, adhkar, recitation attribution, and religious references must come from verified sources. Never generate, reconstruct, silently normalize, or alter Quran text. Document provenance and usage rights for audio and downloadable materials.
