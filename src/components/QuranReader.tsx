@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { useSettings } from "@/hooks/use-settings";
 import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validPosition, type QuranData } from "@/lib/quran";
-import { emptyReading, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark, verseKey, withLastPosition, type ReadingState, type VersePosition } from "@/lib/quran-storage";
+import { emptyReading, isValidReadingPayload, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark, verseKey, withLastPosition, type ReadingState, type VersePosition } from "@/lib/quran-storage";
 import { cn } from "@/lib/utils";
 import { SurahRecitation } from "@/components/SurahRecitation";
 
@@ -26,6 +26,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   const [canShare, setCanShare] = useState(false);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const [storageReadable, setStorageReadable] = useState(false);
   const [jump, setJump] = useState("1");
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState("1");
@@ -37,9 +38,12 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
       const storage = window.localStorage;
       // loadReading intentionally recovers from malformed JSON, so probe access
       // separately to distinguish an empty library from blocked browser storage.
-      storage.getItem(READING_STORAGE_KEY);
+      const raw = storage.getItem(READING_STORAGE_KEY);
+      if (!isValidReadingPayload(raw)) throw new Error("Saved reading data is malformed");
       saved = loadReading(storage);
+      setStorageReadable(true);
     } catch {
+      setStorageReadable(false);
       setStorageError(true);
     }
     saved = { last: saved.last && validPosition(data, saved.last) ? saved.last : null, bookmarks: saved.bookmarks.filter((b) => validPosition(data, b)) };
@@ -67,7 +71,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   // A deep link may change while this route remains mounted. Keep the displayed
   // verse and the persisted "last read" position in sync with that URL.
   useEffect(() => {
-    if (!ready || !focus || !validPosition(data, focus)) return;
+    if (!ready || !storageReadable || !focus || !validPosition(data, focus)) return;
     setPosition(focus);
     setJump(String(focus.ayah));
     const next = withLastPosition(readingRef.current, focus);
@@ -76,7 +80,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     readingRef.current = next;
     setReading(next);
     setStorageError(!ok);
-  }, [data, focus?.surah, focus?.ayah, ready]);
+  }, [data, focus?.surah, focus?.ayah, ready, storageReadable]);
 
   const persist = (next: ReadingState) => {
     let ok = false;

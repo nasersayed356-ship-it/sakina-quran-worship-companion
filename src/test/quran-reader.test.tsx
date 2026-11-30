@@ -76,20 +76,35 @@ describe("QuranReader deep-link persistence", () => {
       expect(saved.bookmarks).toEqual([bookmark]);
     });
   });
-  it("shows a warning when browser storage access is blocked", async () => {
+  it("does not write a deep link when browser storage access is blocked", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("storage blocked");
     });
+    const write = vi.spyOn(Storage.prototype, "setItem");
 
     render(
       <SettingsProvider>
-        <QuranReader data={data} />
+        <QuranReader data={data} focus={{ surah: 1, ayah: 2 }} />
       </SettingsProvider>,
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "التخزين غير متاح",
     );
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("does not replace malformed reading data when opening a deep link", async () => {
+    window.localStorage.setItem(READING_STORAGE_KEY, "{broken-json");
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    render(
+      <SettingsProvider>
+        <QuranReader data={data} focus={{ surah: 1, ayah: 2 }} />
+      </SettingsProvider>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("التخزين غير متاح");
+    expect(window.localStorage.getItem(READING_STORAGE_KEY)).toBe("{broken-json");
+    expect(write).not.toHaveBeenCalled();
   });
 
 });

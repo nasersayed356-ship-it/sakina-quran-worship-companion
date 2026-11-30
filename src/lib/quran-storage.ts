@@ -13,6 +13,16 @@ const readingSchema = z.object({
 export type ReadingState = z.infer<typeof readingSchema>;
 export const emptyReading: ReadingState = { last: null, bookmarks: [] };
 
+/** Validate persisted JSON before allowing a later write to replace it. */
+export function isValidReadingPayload(raw: string | null): boolean {
+  if (raw === null || raw === "") return true;
+  try {
+    return readingSchema.safeParse(JSON.parse(raw)).success;
+  } catch {
+    return false;
+  }
+}
+
 export function loadReading(storage: Pick<Storage, "getItem">): ReadingState {
   try {
     const raw = storage.getItem(READING_STORAGE_KEY);
