@@ -45,6 +45,8 @@ const RARE_RECITATION_SOURCES = [
   {title:"محمد عبد العزيز حصان — سورة يونس",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"تلاوة من سورة يونس مسجلة من مسجد سيدي أحمد البدوي، وفق وصف صفحة الإذاعة.",href:"https://misrquran.gov.eg/episodedetails/d5279e1b-1a6f-4bd6-aebe-ec450a08802d",note:"لم يُفحص الصوت أو الترخيص أو إمكانية التنزيل."},
   {title:"محمد عبد العزيز حصان — سهرة من سورة يوسف",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"سهرة قرآنية مسماة للقارئ من سورة يوسف في أرشيف الإذاعة.",href:"https://misrquran.gov.eg/episodedetails/d059ed16-a302-4df3-86f1-316bc047be55",note:"صفحة الحلقة لا تثبت حق إعادة استضافة الملف."},
   {title:"محمد عبد العزيز حصان — سهرة من سورة آل عمران",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"سهرة قرآنية من سورة آل عمران موثقة بعنوان مستقل في أرشيف الإذاعة.",href:"https://misrquran.gov.eg/episodedetails/ed82e26e-7635-4707-a06a-c2881a783ea0",note:"لم يُفحص الصوت أو الترخيص أو إمكانية التنزيل."}
+  {title:"محمود علي البنا — الإسراء (من أول السورة إلى الآية ٢٤)",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"تلاوة نادرة محددة للقارئ محمود علي البنا من أول سورة الإسراء حتى الآية ٢٤.",href:"https://misrquran.gov.eg/episodedetails/9e9e9767-b2f8-4b03-8686-ffc6d21218f2",note:"لم يُفحص الملف صوتيًا ولم تُراجع حقوق تنزيله أو إعادة استخدامه."},
+  {title:"محمد صديق المنشاوي — السجدة والعلق",type:"حلقة محددة في أرشيف إذاعة القرآن الكريم",description:"تلاوة نادرة من أول سورة السجدة حتى الآية ١٩، ومن أول سورة العلق حتى الآية ٨.",href:"https://misrquran.gov.eg/episodedetails/aa3063a2-8e00-4e87-a689-ea3235715e2e",note:"لم يُفحص الملف صوتيًا ولم تُراجع حقوق تنزيله أو إعادة استخدامه."}
 ];
 
 export function RareRecitationSources() {
@@ -62,6 +64,22 @@ export function RareRecitationSources() {
         <a className="inline-flex underline underline-offset-4" href={source.href} target="_blank" rel="noopener noreferrer">فتح المصدر الخارجي</a>
       </article>)}
     </div>
+  </section>;
+}
+
+
+export function LegacyAdhanSources() {
+  return <section aria-labelledby="legacy-adhan-sources" className="space-y-3">
+    <div>
+      <h2 id="legacy-adhan-sources" className="font-display text-2xl">أصوات الأذان التراثية</h2>
+      <p className="mt-1 text-sm text-muted-foreground">تسجيلات أذان موثقة بروابط أرشيفية مستقلة عن مكتبة التلاوات.</p>
+    </div>
+    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ عبد العظيم زاهر</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة صوتية مستقلة في أرشيف إذاعة القرآن الكريم. تُعرض كرابط استماع خارجي؛ ولا يعني وجودها السماح بتنزيل الملف أو إعادة استضافته.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/52c03c0d-4904-46c0-a6ae-ba2e569de555" target="_blank" rel="noopener noreferrer">فتح تسجيل الأذان في الأرشيف الرسمي</a>
+    </article>
   </section>;
 }
 
@@ -87,6 +105,7 @@ export function ReciterLibrary() {
     {!isLoading && !isError && !list.length && <p role="status" className="py-8 text-center text-muted-foreground">{query ? "لا يوجد قارئ أو مصحف مطابق للبحث." : "لا توجد مصاحف متاحة في الفهرس حاليًا."}</p>}
     {!!list.length && <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div className="min-w-0"><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">{r.moshafName}</p><p className="mt-1 text-xs text-muted-foreground">{r.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة متاحة في هذا المصحف</p></div></Link>)}</div>}
     <RareRecitationSources />
+    <LegacyAdhanSources />
     <AudioSourceNote />
   </div>;
 }
