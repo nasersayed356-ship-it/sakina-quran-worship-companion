@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { useSettings } from "@/hooks/use-settings";
 import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validPosition, type QuranData } from "@/lib/quran";
-import { emptyReading, loadReading, saveReading, toggleBookmark, verseKey, withLastPosition, type ReadingState, type VersePosition } from "@/lib/quran-storage";
+import { emptyReading, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark, verseKey, withLastPosition, type ReadingState, type VersePosition } from "@/lib/quran-storage";
 import { cn } from "@/lib/utils";
 import { SurahRecitation } from "@/components/SurahRecitation";
 
@@ -33,7 +33,15 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
 
   useEffect(() => {
     let saved: ReadingState = emptyReading;
-    try { saved = loadReading(window.localStorage); } catch { setStorageError(true); }
+    try {
+      const storage = window.localStorage;
+      // loadReading intentionally recovers from malformed JSON, so probe access
+      // separately to distinguish an empty library from blocked browser storage.
+      storage.getItem(READING_STORAGE_KEY);
+      saved = loadReading(storage);
+    } catch {
+      setStorageError(true);
+    }
     saved = { last: saved.last && validPosition(data, saved.last) ? saved.last : null, bookmarks: saved.bookmarks.filter((b) => validPosition(data, b)) };
     readingRef.current = saved;
     setReading(saved);
