@@ -13,6 +13,8 @@ export function AudioSourceNote() {
     <p>المصدر: <a className="underline" href="https://www.mp3quran.net/ar" target="_blank" rel="noreferrer">المكتبة الصوتية للقرآن الكريم</a> · رواية حفص عن عاصم · تلاوات مرتلة.</p>
     <p>البث من المصدر مباشرة بإذن استخدام مواده وروابطه المنشور في <a className="underline" href="https://www.mp3quran.net/eng/privacy" target="_blank" rel="noreferrer">سياسة الموقع</a>. يلزم اتصال بالإنترنت؛ لا تُنزّل الملفات ولا تُحفظ للاستماع دون اتصال.</p>
     <p>الاستماع للسورة كاملة دون مزامنة مع الآيات. استمرار الصوت عند قفل الهاتف يعتمد على المتصفح والنظام.</p>
+    <p role="note" className="rounded-md border border-gold/40 bg-secondary/40 p-3">تنبيه دقة الفهرس: قائمة القراء ومسارات الصوت المعروضة هنا نسخة أولية ثابتة وليست مزامنة مباشرة مع فهرس MP3Quran؛ قد تتغير السور المتاحة أو مسارات الملفات والروايات. لا يُعد ظهور ١١٤ سورة في البطاقة إثباتًا لاكتمال المصحف. يجري اعتماد التغطية النهائية فقط بعد جلب بيانات المصاحف وحقول surah_list وserver من واجهة المصدر والتحقق منها.</p>
+    <p>مرجع فهرس المصدر: <a className="underline" href="https://www.mp3quran.net/api/v3/reciters?language=ar" target="_blank" rel="noopener noreferrer">واجهة القراء والمصاحف الرسمية</a> · <a className="underline" href="https://www.mp3quran.net/ar/api" target="_blank" rel="noopener noreferrer">توثيق API</a>.</p>
   </footer>;
 }
 export function ReciterLibrary() {
@@ -21,7 +23,7 @@ export function ReciterLibrary() {
   return <div className="space-y-6">
     <PageHeader title="القرّاء والتلاوات" icon={Headphones} status="ready" />
     <div className="relative"><Search className="absolute start-3 top-3 size-4 text-muted-foreground" /><Input aria-label="بحث عن قارئ" placeholder="بحث عن قارئ" className="ps-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-    {!list.length ? <p role="status" className="py-8 text-center text-muted-foreground">لا يوجد قارئ مطابق للبحث.</p> : <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">{r.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة · حفص عن عاصم</p></div></Link>)}</div>}
+    {!list.length ? <p role="status" className="py-8 text-center text-muted-foreground">لا يوجد قارئ مطابق للبحث.</p> : <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">حفص عن عاصم · تغطية السور قيد التحقق من فهرس المصدر</p></div></Link>)}</div>}
     <AudioSourceNote />
   </div>;
 }
@@ -32,7 +34,7 @@ export function ReciterDetail({ reciter, data }: { reciter: Reciter; data: Quran
   return <div className="space-y-6">
     <Button asChild variant="outline"><Link to="/audio"><Headphones />جميع القرّاء</Link></Button>
     <PageHeader title={reciter.name} icon={Headphones} status="ready" />
-    <p className="text-sm text-muted-foreground">حفص عن عاصم · مرتل · {reciter.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة</p>
+    <p className="text-sm text-muted-foreground">حفص عن عاصم · مرتل · تغطية السور قيد التحقق من فهرس المصدر</p>
     <Input aria-label="بحث عن سورة للقارئ" placeholder="بحث عن سورة" value={query} onChange={(e) => setQuery(e.target.value)} />
     {!surahs.length ? <p role="status">لا توجد سور مطابقة.</p> : <div className="divide-y divide-border">{surahs.map((s) => <div key={s.id} className="flex items-center gap-3 py-3">
       <span className="grid size-9 shrink-0 place-items-center rounded-md bg-secondary text-primary">{s.id.toLocaleString("ar-EG-u-nu-arab")}</span>
