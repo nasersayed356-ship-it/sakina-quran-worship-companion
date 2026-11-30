@@ -344,4 +344,20 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/التخزين الخاص داخل جهاز المستخدم/)).toBeInTheDocument();
   });
 
+
+  it("links Content Sync and audio API documentation for verse-timed recitations", () => {
+    render(<AdhanDownloadCard />);
+    const sync = screen.getByRole("link", { name: "دليل Content Sync الرسمي" });
+    expect(sync).toHaveAttribute("href", "https://api-docs.quran.com/docs/tutorials/content-sync/getting-started/");
+    expect(sync).toHaveAttribute("target", "_blank");
+    expect(sync).toHaveAttribute("rel", "noopener noreferrer");
+
+    const audioApi = screen.getByRole("link", { name: "مرجع Audio API وتوقيتات التلاوة" });
+    expect(audioApi).toHaveAttribute("href", "https://api-docs.quran.com/docs/sdk/javascript/audio/");
+    expect(audioApi).toHaveAttribute("target", "_blank");
+    expect(audioApi).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/توقيتات الآيات والكلمات حيث تتوفر/)).toBeInTheDocument();
+    expect(screen.getByText(/هذا رابط توثيق هندسي وليس ميزة مزامنة منفّذة بعد/)).toBeInTheDocument();
+  });
+
 });
