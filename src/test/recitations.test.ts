@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RECITERS, audioUrl, nextAvailableSurah, reciterById, searchReciters } from "@/lib/recitations";
 
 describe("Verified recitation catalog", () => {
-  it("contains all ten requested reciters with actual official server paths", () => {
+  it("contains the catalogued reciters, including the teaching mushaf", () => {
     expect(RECITERS.map((r) => r.id)).toEqual(["sudais", "shuraim", "maher", "afasy", "abdulbasit", "minshawi", "husary", "mustafa-ismail", "shatri", "fares", "minshawi-muallim", "tablawi", "banna", "naina", "ajmi", "saad-ghamdi", "qatami", "yasser-dosari", "hazza"]);
     const r = reciterById("sudais");
     if (!r) throw new Error("Missing reciter");
