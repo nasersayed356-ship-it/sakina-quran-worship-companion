@@ -46,7 +46,14 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   // Recorder
   const [recorder, setRecorder] = useState<RecorderStatus>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [pending, setPending] = useState<{ blob: Blob; durationMs: number } | null>(null);
+  const [pending, setPending] = useState<{
+    blob: Blob;
+    durationMs: number;
+    surah: number;
+    surahName: string;
+    from: number;
+    to: number;
+  } | null>(null);
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
@@ -143,6 +150,12 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const startRecording = async () => {
     if (microphoneRequestPendingRef.current || mediaRef.current?.state === "recording") return;
+    const recordingSelection = {
+      surah: surah?.id ?? surahId,
+      surahName: surah?.name ?? "",
+      from: range.from,
+      to: range.to,
+    };
     microphoneRequestPendingRef.current = true;
     const requestId = ++microphoneRequestRef.current;
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
@@ -161,18 +174,19 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       mediaRef.current = media;
       chunksRef.current = [];
       media.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (mediaRef.current === media && e.data.size > 0) chunksRef.current.push(e.data);
       };
       media.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
+        if (mediaRef.current === media) mediaRef.current = null;
         if (!mountedRef.current) return;
         const durationMs = Date.now() - startedAtRef.current;
         setElapsedMs(durationMs);
         const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
-        setPending({ blob, durationMs });
+        setPending({ blob, durationMs, ...recordingSelection });
         setRecorder("idle");
         setTestRecorded(true);
-        setTitle((t) => t || defaultRecordingTitle(surah?.name ?? "", range.from, range.to));
+        setTitle((t) => t || defaultRecordingTitle(recordingSelection.surahName, recordingSelection.from, recordingSelection.to));
       };
       startedAtRef.current = Date.now();
       setElapsedMs(0);
@@ -221,15 +235,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const savePending = async () => {
-    if (savingRecordingRef.current || !pending || !rangeOk || !surah) return;
+    if (savingRecordingRef.current || !pending) return;
     savingRecordingRef.current = true;
     const meta: RecordingMeta = {
       id: crypto.randomUUID(),
-      title: title.trim() || defaultRecordingTitle(surah.name, range.from, range.to),
-      surah: surah.id,
-      surahName: surah.name,
-      from: range.from,
-      to: range.to,
+      title: title.trim() || defaultRecordingTitle(pending.surahName, pending.from, pending.to),
+      surah: pending.surah,
+      surahName: pending.surahName,
+      from: pending.from,
+      to: pending.to,
       createdAt: new Date().toISOString(),
       durationMs: pending.durationMs,
       mimeType: pending.blob.type,
