@@ -50,6 +50,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
+  const microphoneRequestRef = useRef(0);
+  const microphoneRequestPendingRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef(0);
   // Library
@@ -102,6 +104,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     }
     return () => {
       mountedRef.current = false;
+      ++microphoneRequestRef.current;
+      microphoneRequestPendingRef.current = false;
       const media = mediaRef.current;
       mediaRef.current = null;
       if (media && media.state !== "inactive") media.stop();
@@ -118,12 +122,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   }, [recorder]);
 
   const startRecording = async () => {
+    if (microphoneRequestPendingRef.current || mediaRef.current?.state === "recording") return;
+    microphoneRequestPendingRef.current = true;
+    const requestId = ++microphoneRequestRef.current;
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setRecorder("requesting");
     setPending(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!mountedRef.current) {
+      if (!mountedRef.current || microphoneRequestRef.current !== requestId) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -149,12 +156,14 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       media.start();
       setRecorder("recording");
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || microphoneRequestRef.current !== requestId) return;
       if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError")) setRecorder("denied");
       else {
         setRecorder("error");
         toast.error("تعذّر الوصول إلى الميكروفون؛ تحقق من الجهاز ثم أعد المحاولة");
       }
+    } finally {
+      if (microphoneRequestRef.current === requestId) microphoneRequestPendingRef.current = false;
     }
   };
 
