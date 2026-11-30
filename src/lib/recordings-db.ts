@@ -27,7 +27,13 @@ function wrapError(err: unknown): Error {
 
 function req<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      // Close stale connections promptly so a future schema upgrade in another
+      // tab is not blocked by an inactive SAKINA page.
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     request.onerror = () => reject(wrapError(request.error));
   });
 }
