@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -111,12 +111,60 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  const [updateWaiting, setUpdateWaiting] = useState(false);
+
   useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
 
-    void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch((error) => {
-      console.error("تعذر تسجيل خدمة التخزين المؤقت لملفات سكينة:", error);
-    });
+    let disposed = false;
+    let registration: ServiceWorkerRegistration | undefined;
+
+    const checkForUpdate = () => {
+      if (document.visibilityState === "visible") {
+        void registration?.update().catch((error) => {
+          console.error("تعذر التحقق من تحديث سكينة:", error);
+        });
+      }
+    };
+
+    const watchForWaitingWorker = (worker: ServiceWorker | null) => {
+      if (!worker) return;
+      if (worker.state === "installed" && navigator.serviceWorker.controller) {
+        setUpdateWaiting(true);
+        return;
+      }
+      worker.addEventListener("statechange", () => {
+        if (worker.state === "installed" && navigator.serviceWorker.controller) {
+          setUpdateWaiting(true);
+        }
+      });
+    };
+
+    void navigator.serviceWorker
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .then((currentRegistration) => {
+        if (disposed) return;
+        registration = currentRegistration;
+
+        // A waiting worker may already exist when this page is opened.
+        if (registration.waiting && navigator.serviceWorker.controller) {
+          setUpdateWaiting(true);
+        }
+
+        registration.addEventListener("updatefound", () => {
+          watchForWaitingWorker(registration?.installing ?? null);
+        });
+        document.addEventListener("visibilitychange", checkForUpdate);
+        checkForUpdate();
+      })
+      .catch((error) => {
+        console.error("تعذر تسجيل خدمة التخزين المؤقت لملفات سكينة:", error);
+      });
+
+    return () => {
+      disposed = true;
+      document.removeEventListener("visibilitychange", checkForUpdate);
+    };
   }, []);
 
   const { queryClient } = Route.useRouteContext();
@@ -127,6 +175,21 @@ function RootComponent() {
         <AppShell>
           <Outlet />
         </AppShell>
+        {updateWaiting && (
+          <div
+            role="status"
+            aria-live="polite"
+            dir="rtl"
+            className="fixed inset-x-3 bottom-20 z-[100] mx-auto flex max-w-2xl items-center gap-3 rounded-xl border border-primary/20 bg-card p-3 text-card-foreground shadow-lg sm:bottom-4"
+          >
+            <p className="min-w-0 flex-1 text-sm">
+              يتوفر تحديث جديد لسكينة. احفظ ما تعمل عليه، ثم أغلق جميع نوافذ سكينة وافتحها مجددًا لتطبيق التحديث بأمان.
+            </p>
+            <Button variant="outline" size="sm" onClick={() => setUpdateWaiting(false)}>
+              إخفاء
+            </Button>
+          </div>
+        )}
         <Toaster position="top-center" dir="rtl" />
         </RecitationProvider>
       </SettingsProvider>
