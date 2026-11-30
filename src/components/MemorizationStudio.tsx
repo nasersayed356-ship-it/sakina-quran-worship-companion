@@ -215,6 +215,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       activeDraftIdsRef.current.add(draft.id);
       if (!mountedRef.current || microphoneRequestRef.current !== requestId) {
         await discardRecordingDraft(draft.id);
+        activeDraftIdsRef.current.delete(draft.id);
+        if (mediaRef.current === media) mediaRef.current = null;
         stream.getTracks().forEach((track) => track.stop());
         acquiredStream = null;
         return;
