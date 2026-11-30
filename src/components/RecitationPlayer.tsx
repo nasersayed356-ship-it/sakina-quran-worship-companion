@@ -73,7 +73,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     }
     // Pause the element captured by this effect before a track change
     // replaces it, so the previous recording cannot keep playing.
-    return () => audio.pause();
+    return () => { ++playRequest.current; audio.pause(); };
   }, [track]);
   const play = (next: Track) => {
     if (track?.reciter.id === next.reciter.id && track.surah === next.surah) begin(); else setTrack(next);
