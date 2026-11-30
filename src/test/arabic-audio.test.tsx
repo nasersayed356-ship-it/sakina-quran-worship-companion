@@ -1,3 +1,4 @@
+import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ArabicAudio } from "@/components/ArabicAudio";
@@ -15,11 +16,6 @@ vi.mock("@/components/ui/slider", () => ({
     <input type="range" aria-label={props["aria-label"]} disabled={props.disabled} min={props.min} max={props.max} step={props.step} className={props.className} value={value?.[0] ?? 0} onChange={(event) => onValueChange?.([Number(event.currentTarget.value)])} />
   ),
 }));
-vi.mock("@/components/ArabicAudio", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/components/ArabicAudio")>();
-  return actual;
-});
-
 describe("ArabicAudio source lifecycle", () => {
   beforeEach(() => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
