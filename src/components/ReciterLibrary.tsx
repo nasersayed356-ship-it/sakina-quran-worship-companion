@@ -29,7 +29,7 @@ export function ReciterLibrary() {
         <BookOpen className="size-7 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold">الشيخ محمد صديق المنشاوي</h3>
-          <p className="mt-1 text-xs text-muted-foreground">حفص عن عاصم · ١١٤ سورة · ترديد تعليمي</p>
+          <p className="mt-1 text-xs text-muted-foreground">حفص عن عاصم · فهرس ١١٤ سورة · ترديد تعليمي</p>
         </div>
         <Play className="size-5 shrink-0 text-primary" />
       </Link>
@@ -55,8 +55,8 @@ export function ReciterDetail({ reciter, data }: { reciter: Reciter; data: Quran
   return <div className="space-y-6">
     <Button asChild variant="outline"><Link to="/audio"><Headphones />جميع القرّاء</Link></Button>
     <PageHeader title={reciter.name} icon={Headphones} status={reciter.id === "minshawi-muallim" ? "partial" : "ready"} />
-    <p className="text-sm text-muted-foreground">{style} · {reciter.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة</p>
-    {reciter.id === "minshawi-muallim" && <p className="rounded-lg bg-secondary/50 p-3 text-sm leading-6 text-muted-foreground">هذا تسجيل تعليمي بالترديد، وليس المصحف المرتل المعتاد. يُعرض نص القرآن من بيانات المصحف المعتمدة في سكينة دون أي تعديل.</p>}
+    <p className="text-sm text-muted-foreground">{style} · {reciter.id === "minshawi-muallim" ? "فهرس ١١٤ سورة" : `${reciter.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة`}</p>
+    {reciter.id === "minshawi-muallim" && <p className="rounded-lg bg-secondary/50 p-3 text-sm leading-6 text-muted-foreground">هذا فهرس تعليمي يضم ١١٤ سورة، وليس المصحف المرتل المعتاد. لم نتحقق بعد من إتاحة كل ملف صوتي وجودته؛ قد يتعذر تشغيل بعض السور من المصدر. يُعرض نص القرآن من بيانات المصحف المعتمدة في سكينة دون أي تعديل.</p>}
     <Input aria-label="بحث عن سورة للقارئ" placeholder="بحث عن سورة" value={query} onChange={(e) => setQuery(e.target.value)} />
     {!surahs.length ? <p role="status">لا توجد سور مطابقة.</p> : <div className="divide-y divide-border">{surahs.map((s) => <div key={s.id} className="flex items-center gap-3 py-3">
       <span className="grid size-9 shrink-0 place-items-center rounded-md bg-secondary text-primary">{s.id.toLocaleString("ar-EG-u-nu-arab")}</span>
