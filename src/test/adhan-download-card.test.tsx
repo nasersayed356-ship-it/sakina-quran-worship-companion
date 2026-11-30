@@ -170,6 +170,24 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/ليس إثباتًا أن كل مادة فيه أذان/)).toBeInTheDocument();
   });
 
+  it("links to individually titled Egyptian adhan recordings on Islamweb without claiming reuse rights", () => {
+    render(<AdhanDownloadCard />);
+    const links = [
+      ["أذان مصر — الشيخ عمران منصور", "https://dl.islamweb.org/audio/info/455084"],
+      ["أذان مصر — الشيخ عبد الله الذهبي", "https://dl.islamweb.org/audio/info/452695"],
+      ["أذان الفجر — الشيخ إبراهيم جبر أبو رحيق", "https://dl.islamweb.org/audio/info/400474"],
+      ["أذان الفجر 2 — الشيخ إبراهيم جبر أبو رحيق (مصر)", "https://dl.islamweb.org/audio/info/452804"],
+      ["أذان الجمعة من مسجد الرفاعي — الشيخ محمود الطوخي", "https://audio.islamweb.net/audio/info/285050"],
+    ];
+    for (const [name, href] of links) {
+      const link = screen.getByRole("link", { name: new RegExp(name) });
+      expect(link).toHaveAttribute("href", href);
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+    expect(screen.getByText(/لا يعني وجود خاصية تنزيل في الموقع منح سكينة حق نسخ الملفات/)).toBeInTheDocument();
+  });
+
   it("links to the secondary Egypt adhan discovery index with rights caveat", () => {
     render(<AdhanDownloadCard />);
     const link = screen.getByRole("link", { name: /استعراض فهرس الأذان المصنّف تحت مصر — Assabile/ });
