@@ -178,6 +178,7 @@ describe("AdhanDownloadCard", () => {
       ["أذان الفجر — الشيخ إبراهيم جبر أبو رحيق", "https://dl.islamweb.org/audio/info/400474"],
       ["أذان الفجر 2 — الشيخ إبراهيم جبر أبو رحيق (مصر)", "https://dl.islamweb.org/audio/info/452804"],
       ["أذان الجمعة من مسجد الرفاعي — الشيخ محمود الطوخي", "https://audio.islamweb.net/audio/info/285050"],
+      ["أذان بصوت أحمد علي — مصر (كما ورد في المصدر)", "https://audio.islamweb.net/audio/info/405192"],
     ];
     for (const [name, href] of links) {
       const link = screen.getByRole("link", { name: new RegExp(name) });
@@ -186,6 +187,7 @@ describe("AdhanDownloadCard", () => {
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
     expect(screen.getByText(/لا يعني وجود خاصية تنزيل في الموقع منح سكينة حق نسخ الملفات/)).toBeInTheDocument();
+    expect(screen.getByText(/الاسم وحده لا يحسم الهوية/)).toBeInTheDocument();
   });
 
   it("links to the secondary Egypt adhan discovery index with rights caveat", () => {
