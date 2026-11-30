@@ -137,6 +137,27 @@ describe("QuranReader deep-link persistence", () => {
     expect(write).not.toHaveBeenCalledWith(READING_STORAGE_KEY, expect.any(String));
   });
 
+  it("does not overwrite a verse position that is outside its surah", async () => {
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const invalidPayload = JSON.stringify({ last: { surah: 1, ayah: 3 }, bookmarks: [] });
+    window.localStorage.setItem(READING_STORAGE_KEY, invalidPayload);
+    const write = vi.spyOn(Storage.prototype, "setItem");
+
+    render(
+      <SettingsProvider>
+        <QuranReader data={data} />
+      </SettingsProvider>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("التخزين غير متاح");
+    screen.getByRole("button", { name: "فتح سورة الفاتحة" }).click();
+    screen.getByRole("button", { name: "حفظ موضع القراءة عند الآية ١" }).click();
+
+    expect(window.localStorage.getItem(READING_STORAGE_KEY)).toBe(invalidPayload);
+    expect(write).not.toHaveBeenCalledWith(READING_STORAGE_KEY, expect.any(String));
+  });
+
   it("preserves malformed reading data after a manual verse-position action", async () => {
     vi.stubGlobal("requestAnimationFrame", () => 1);
     vi.stubGlobal("cancelAnimationFrame", () => {});
