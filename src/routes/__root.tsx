@@ -111,6 +111,14 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+
+    void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
+      console.error("تعذر تسجيل خدمة التخزين المؤقت لملفات سكينة:", error);
+    });
+  }, []);
+
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
