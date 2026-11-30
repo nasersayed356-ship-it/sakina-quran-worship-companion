@@ -4,7 +4,7 @@ import {
   nextAvailableSurah,
   parseRecitersResponse,
   reciterById,
-  searchReciters
+  searchReciters,
 } from "@/lib/recitations";
 
 const payload = {
@@ -76,6 +76,8 @@ describe("MP3Quran live recitation catalog", () => {
           { id: 1, name: "مصدر صحيح", server: "https://server.mp3quran.net/a", surah_total: 1, surah_list: "1" },
           { id: 2, name: "مصدر غير آمن", server: "http://server.mp3quran.net/a/", surah_total: 1, surah_list: "1" },
           { id: 3, name: "مضيف غير موثوق", server: "https://example.com/a/", surah_total: 1, surah_list: "1" },
+          { id: 4, name: "عنوان يحوي بيانات اعتماد", server: "https://user:pass@server.mp3quran.net/a/", surah_total: 1, surah_list: "1" },
+          { id: 5, name: "عنوان يحوي استعلامًا", server: "https://server.mp3quran.net/a/?next=example", surah_total: 1, surah_list: "1" },
         ],
       }],
     });
@@ -92,6 +94,19 @@ describe("MP3Quran live recitation catalog", () => {
       }],
     });
     expect(entries[0]?.surahs).toEqual([1, 2, 18]);
+  });
+
+
+  it("uses surah_list as the coverage source even if surah_total disagrees", () => {
+    const entries = parseRecitersResponse({
+      reciters: [{
+        id: 8,
+        name: "قارئ",
+        moshaf: [{ id: 80, name: "مصدر", server: "https://server.mp3quran.net/a/", surah_total: 114, surah_list: "1,18" }],
+      }],
+    });
+    expect(entries[0]?.declaredSurahTotal).toBe(114);
+    expect(entries[0]?.surahs).toEqual([1, 18]);
   });
 
   it("rejects an unexpected or empty API response", () => {
