@@ -165,5 +165,20 @@ describe("RecitationProvider lifecycle", () => {
     expect(screen.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" })).toBeInTheDocument();
     expect(currentAudio.getAttribute("src")).toBe("https://audio.example/2.mp3");
   });
+  it("ignores a pending play rejection after the player is closed", async () => {
+    let rejectPending!: (reason?: unknown) => void;
+    const pending = new Promise<void>((_resolve, reject) => { rejectPending = reject; });
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockReturnValueOnce(pending);
+    render(<RecitationProvider><Controls /></RecitationProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "ابدأ" }));
+    fireEvent.click(await screen.findByRole("button", { name: "إغلاق المشغل" }));
+
+    rejectPending(new DOMException("Closed track rejected", "NotAllowedError"));
+    await pending.catch(() => undefined);
+    await Promise.resolve();
+    expect(screen.queryByRole("region", { name: "مشغل التلاوات" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
 
 });
