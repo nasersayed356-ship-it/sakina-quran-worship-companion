@@ -244,9 +244,20 @@ export function AdhanDownloadCard() {
       </div>
 
       <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">الأجواء القرآنية في الجيزة — تلاوة ضمن مشهد الشارع</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          تسجيل ميداني من سطح مبنى مطل على طريق المنصورية مساء ٢٤ يناير ٢٠١٩؛ يجمع تلاوة قرآنية وصوتًا دينيًا مع حركة المرور وأصوات الشارع. ترخيص الصفحة CC0. ليس أذانًا ولا تسجيلًا لمؤذن، لذلك يُعرض هنا كمرجع لقسم مستقل للأجواء القرآنية والبيئات الصوتية، لا ضمن مكتبة الأذان.
+        </p>
+        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.masmaa.org/ar/audio/%D8%A7%D9%84%D8%AA%D9%84%D8%A7%D9%88%D8%A9-%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%A6%D9%8A%D8%A9-%D9%88%D8%B6%D8%AC%D9%8A%D8%AC-%D8%A7%D9%84%D8%B4%D8%A7%D8%B1%D8%B9-%D8%A7%D9%84%D8%AC%D9%8A%D8%B2%D8%A9" target="_blank" rel="noopener noreferrer">
+          الاستماع إلى التلاوة المسائية وضجيج الشارع — الجيزة، Masmaa
+          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+        </a>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border p-3">
         <p className="font-medium">فهرس استكشافي إضافي — ٢٨ تسجيل أذان مصنّفًا تحت مصر</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          يعرض موقع Assabile قائمة من ٢٨ تسجيلًا مصنّفًا تحت مصر، تضم أسماء سبق توثيق بعضها في هذه المكتبة وأسماء أخرى مثل عبد المنعم عبد المبدئ، أحمد الحداد، محمود الطوخي، وأحمد علي، إضافة إلى مدخل غير محدد المؤذن. هذا فهرس استكشاف خارجي؛ لا يعني التصنيف وحده ثبوت جنسية المؤدي أو صحة النسبة أو سماح الحقوق بالتنزيل وإعادة الاستخدام.
+          تعرض الصفحة ٢٨ تسجيلًا لا ٢٨ مؤذنًا مختلفًا؛ إذ تتكرر بعض الأسماء. ومن الأسماء التي تحتاج مراجعة فردية: عبد المنعم عبد المبدئ، أحمد الحداد، عمران منصور، عبد الله الذهبي، إبراهيم جبر أبو رحيق، إسماعيل الشيخ، محمد حمود، محمود الطوخي (وموضع التسجيل المذكور مسجد الرفاعي بالقاهرة)، وأحمد علي، إضافة إلى تسجيل لمؤذن غير معروف. الفهرس أداة اكتشاف فقط؛ لا يثبت وحده جنسية المؤدي أو صحة النسبة أو حقوق التنزيل وإعادة الاستخدام.
         </p>
         <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.assabile.com/adhan-call-prayer/egypt" target="_blank" rel="noopener noreferrer">
           استعراض فهرس الأذان المصنّف تحت مصر — Assabile
