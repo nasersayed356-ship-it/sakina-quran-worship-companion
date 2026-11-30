@@ -9,6 +9,33 @@ import { useRecitations } from "@/components/RecitationPlayer";
 import { recitationsQuery, searchReciters, type Reciter } from "@/lib/recitations";
 import { searchSurahs, type QuranData } from "@/lib/quran";
 
+
+const RARE_RECITATION_SOURCES = [
+  { title: "أرشيف مصر قرآن كريم", type: "أرشيف رسمي مصري", description: "مرجع أساسي للبحث عن التسجيلات الإذاعية النادرة والمصاحف الكاملة والمواد التراثية.", href: "https://misrquran.gov.eg/", note: "تُراجع بيانات كل مادة وحقوقها قبل إدراجها داخل سكينة." },
+  { title: "التلاوات النادرة — TVQuran", type: "فهرس تلاوات مختارة", description: "مجموعة استكشافية تضم مقاطع نادرة لقراء مصريين وغيرهم، ومنها كامل يوسف البهتيمي ومحمود أبو الوفا الصعيدي ومصطفى إسماعيل.", href: "https://www.tvquran.com/en/selections/category/22/seltene-rezitationen", note: "روابط استماع خارجية؛ لا تعني السماح بنسخ الملفات أو إعادة توزيعها." },
+  { title: "التراث الصوتي للشيخ محمد صديق المنشاوي", type: "موقع متخصص في تراث القارئ", description: "مرجع لتوثيق المصاحف والتسجيلات الإذاعية والتسجيلات الجماعية، مع بيان الأعمال الكاملة والناقصة وما لم يُنشر.", href: "https://www.alminshawi.com/en/biography", note: "يُستفاد من بياناته في التوثيق والبحث، ولا تُفترض إتاحة كل تسجيل للتنزيل." },
+  { title: "فهرس القراء المصريين — Assabile", type: "فهرس استكشافي", description: "يساعد في اكتشاف قراء مصريين وروايات وأنماط أداء قد لا تظهر في الفهرس الأساسي.", href: "https://www.assabile.com/quran/egypt", note: "فهرس طرف ثالث؛ يلزم تدقيق نسبة كل تسجيل وروايته وتغطيته وحقوقه." },
+  { title: "متحف قرّاء القرآن الكريم", type: "مرجع توثيقي ثقافي", description: "مرجع للتعرف إلى أعلام مدرسة التلاوة المصرية وتاريخ التسجيلات النادرة ومسارات الاستماع التراثية.", href: "https://www.presidency.eg/en/المشاريع-القومية/project15122025-1/", note: "صفحة تعريفية بالمتحف وليست مكتبة ملفات صوتية للتنزيل." },
+];
+
+export function RareRecitationSources() {
+  return <section aria-labelledby="rare-recitation-sources" className="space-y-4">
+    <div>
+      <h2 id="rare-recitation-sources" className="font-display text-2xl">كنوز التلاوات النادرة والتراث الإذاعي</h2>
+      <p className="mt-1 text-sm text-muted-foreground">مسارات بحث موثقة لاكتشاف التسجيلات القديمة والنادرة، مع التمييز بين الأرشيف الرسمي والفهارس الخارجية.</p>
+    </div>
+    <div className="grid gap-3 sm:grid-cols-2">
+      {RARE_RECITATION_SOURCES.map((source) => <article key={source.href} className="space-y-2 rounded-lg border border-border bg-card p-4">
+        <p className="text-xs text-primary">{source.type}</p>
+        <h3 className="font-medium">{source.title}</h3>
+        <p className="text-sm leading-6 text-muted-foreground">{source.description}</p>
+        <p className="text-xs leading-5 text-muted-foreground">{source.note}</p>
+        <a className="inline-flex underline underline-offset-4" href={source.href} target="_blank" rel="noopener noreferrer">فتح المصدر الخارجي</a>
+      </article>)}
+    </div>
+  </section>;
+}
+
 export function AudioSourceNote() {
   return <footer className="space-y-2 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
     <p>مصدر فهرس القراء والمصاحف وروابط الملفات: <a className="underline" href="https://www.mp3quran.net/ar" target="_blank" rel="noopener noreferrer">MP3Quran</a> · تُعرض الرواية/نوع المصحف كما يرد في بيانات المصدر.</p>
@@ -30,6 +57,7 @@ export function ReciterLibrary() {
     {isError && <div role="alert" className="space-y-3 rounded-lg border border-destructive/40 p-4 text-sm"><p>تعذّر جلب فهرس القراء. تحقق من الاتصال ثم أعد المحاولة؛ لم نستبدل البيانات ببيانات تخمينية.</p><Button variant="outline" onClick={() => { void refetch(); }}><RefreshCw />إعادة المحاولة</Button></div>}
     {!isLoading && !isError && !list.length && <p role="status" className="py-8 text-center text-muted-foreground">{query ? "لا يوجد قارئ أو مصحف مطابق للبحث." : "لا توجد مصاحف متاحة في الفهرس حاليًا."}</p>}
     {!!list.length && <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div className="min-w-0"><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">{r.moshafName}</p><p className="mt-1 text-xs text-muted-foreground">{r.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة متاحة في هذا المصحف</p></div></Link>)}</div>}
+    <RareRecitationSources />
     <AudioSourceNote />
   </div>;
 }
