@@ -505,11 +505,11 @@ export function AdhanDownloadCard() {
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
             تنبيه تنفيذي مهم: معرّف القارئ في فهرس chapter_recitations ليس هو بالضرورة معرّفه في فهرس recitations؛ فالأول مخصص للمصحف سورةً بسورة، والثاني للتلاوة آيةً آيةً. يجب جلب القائمتين بصورة مستقلة، وعدم تمرير معرّف من إحداهما إلى نقطة تشغيل الأخرى. كما تُعرض توقيتات المقاطع بالمللي ثانية وتُحوّل إلى موضع تشغيل بدقة، مع التعامل مع التسجيلات التي لا تتوفر لها توقيتات.
           </p>
-          <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://api-docs.quran.foundation/docs/sdk/javascript/audio/" target="_blank" rel="noopener noreferrer">
+          <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://api-docs.quran.com/docs/sdk/javascript/audio/" target="_blank" rel="noopener noreferrer">
             تفاصيل الفصل بين معرّفات المصحف والآية
             <ExternalLink className="size-3.5 opacity-70" aria-hidden />
           </a>
-          <a className="mt-2 ml-4 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://api-docs.quran.foundation/docs/content_apis_versioned/4.0.0/chapter-reciter-audio-file/" target="_blank" rel="noopener noreferrer">
+          <a className="mt-2 ml-4 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://api-docs.quran.com/docs/content_apis_versioned/4.0.0/chapter-reciter-audio-file/" target="_blank" rel="noopener noreferrer">
             مخطط ملف السورة والتوقيتات
             <ExternalLink className="size-3.5 opacity-70" aria-hidden />
           </a>
