@@ -71,6 +71,9 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       setError(false);
     }
+    // Pause the element captured by this effect before a track change
+    // replaces it, so the previous recording cannot keep playing.
+    return () => audio.pause();
   }, [track]);
   const play = (next: Track) => {
     if (track?.reciter.id === next.reciter.id && track.surah === next.surah) begin(); else setTrack(next);
@@ -82,7 +85,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   };
   return <PlayerContext.Provider value={{ track, play }}>
     <div className={track ? "has-recitation" : undefined}>{children}</div>
-    <audio ref={ref} preload="none" data-recitation-audio onPlay={(e) => { pauseOtherAudio(e.currentTarget); setPlaying(true); }} onPlaying={() => setLoading(false)} onWaiting={() => setLoading(true)} onPause={() => { setPlaying(false); setLoading(false); }} onEnded={() => { setPlaying(false); setLoading(false); }} onError={() => { setError(true); setLoading(false); setPlaying(false); }} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} />
+    <audio key={track ? `${track.reciter.id}:${track.surah}` : "idle"} ref={ref} preload="none" data-recitation-audio onPlay={(e) => { pauseOtherAudio(e.currentTarget); setPlaying(true); }} onPlaying={() => setLoading(false)} onWaiting={() => setLoading(true)} onPause={() => { setPlaying(false); setLoading(false); }} onEnded={() => { setPlaying(false); setLoading(false); }} onError={() => { setError(true); setLoading(false); setPlaying(false); }} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} />
     {track && <section className="recitation-dock border-t border-border bg-card text-card-foreground" aria-label="مشغل التلاوات">
       <div className="mx-auto grid max-w-5xl gap-2 px-4 py-3">
         <div className="flex items-center gap-2">
