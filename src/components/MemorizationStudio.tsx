@@ -128,10 +128,13 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setRecorder("requesting");
     setPending(null);
+    let acquiredStream: MediaStream | null = null;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      acquiredStream = stream;
       if (!mountedRef.current || microphoneRequestRef.current !== requestId) {
         stream.getTracks().forEach((track) => track.stop());
+        acquiredStream = null;
         return;
       }
       const media = new MediaRecorder(stream);
@@ -154,8 +157,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       startedAtRef.current = Date.now();
       setElapsedMs(0);
       media.start();
+      acquiredStream = null; // The recorder's onstop handler now owns track cleanup.
       setRecorder("recording");
     } catch (err) {
+      acquiredStream?.getTracks().forEach((track) => track.stop());
+      if (mediaRef.current?.state !== "recording") mediaRef.current = null;
       if (!mountedRef.current || microphoneRequestRef.current !== requestId) return;
       if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError")) setRecorder("denied");
       else {
