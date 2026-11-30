@@ -70,7 +70,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const microphoneRequestRef = useRef(0);
   const microphoneRequestPendingRef = useRef(false);
   const activeDraftIdsRef = useRef(new Set<string>());
-  const chunksRef = useRef<Blob[]>([]);
   const draftWriteChainRef = useRef<Promise<void>>(Promise.resolve());
   const draftSequenceRef = useRef(0);
   const draftWriteFailedRef = useRef(false);
@@ -220,7 +219,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         acquiredStream = null;
         return;
       }
-      chunksRef.current = [];
       draftSequenceRef.current = 0;
       draftWriteChainRef.current = Promise.resolve();
       draftWriteFailedRef.current = false;
@@ -229,7 +227,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         if (mediaRef.current !== media || e.data.size <= 0) return;
         const sequence = draftSequenceRef.current++;
         const chunk = e.data;
-        chunksRef.current.push(chunk);
         draftWriteChainRef.current = draftWriteChainRef.current
           .then(() => appendRecordingDraftChunk(draft!.id, sequence, chunk))
           .catch(() => {
@@ -243,16 +240,18 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         stream.getTracks().forEach((t) => t.stop());
         if (mediaRef.current === media) mediaRef.current = null;
         void (async () => {
-          await draftWriteChainRef.current;
-          if (!mountedRef.current) {
-            chunksRef.current = [];
-            return;
+          let blob: Blob | null = null;
+          try {
+            await draftWriteChainRef.current;
+            if (!mountedRef.current) return;
+            blob = await getRecordingDraftAudio(draft!.id);
+          } catch {
+            draftWriteFailedRef.current = true;
           }
+          if (!mountedRef.current) return;
           const durationMs = Date.now() - startedAtRef.current;
           setElapsedMs(durationMs);
-          const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
-          chunksRef.current = [];
-          if (recorderFailedRef.current || draftWriteFailedRef.current || blob.size === 0) {
+          if (recorderFailedRef.current || draftWriteFailedRef.current || !blob || blob.size === 0) {
             recorderFailedRef.current = false;
             draftWriteFailedRef.current = false;
             try {
