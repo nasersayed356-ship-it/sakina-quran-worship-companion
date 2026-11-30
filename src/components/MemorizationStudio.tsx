@@ -62,6 +62,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const microphoneRequestRef = useRef(0);
   const microphoneRequestPendingRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
+  const recorderFailedRef = useRef(false);
   const startedAtRef = useRef(0);
   // Library
   const [storageOk, setStorageOk] = useState(true);
@@ -173,16 +174,31 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       const media = new MediaRecorder(stream);
       mediaRef.current = media;
       chunksRef.current = [];
+      recorderFailedRef.current = false;
       media.ondataavailable = (e) => {
         if (mediaRef.current === media && e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      media.onerror = () => {
+        if (mediaRef.current === media) recorderFailedRef.current = true;
       };
       media.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         if (mediaRef.current === media) mediaRef.current = null;
-        if (!mountedRef.current) return;
+        if (!mountedRef.current) {
+          chunksRef.current = [];
+          return;
+        }
         const durationMs = Date.now() - startedAtRef.current;
         setElapsedMs(durationMs);
         const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
+        chunksRef.current = [];
+        if (recorderFailedRef.current || blob.size === 0) {
+          recorderFailedRef.current = false;
+          setRecorder("error");
+          setTestRecorded(false);
+          toast.error("تعذّر إكمال التسجيل؛ لم نحفظ ملفًا غير مكتمل أو فارغًا");
+          return;
+        }
         setPending({ blob, durationMs, ...recordingSelection });
         setRecorder("idle");
         setTestRecorded(true);
