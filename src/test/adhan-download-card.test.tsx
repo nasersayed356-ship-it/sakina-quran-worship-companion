@@ -21,6 +21,13 @@ describe("AdhanDownloadCard", () => {
     expect(independentEgyptianArchive).toHaveAttribute("href", "https://islamicaudio.net/ar/section/48");
     expect(independentEgyptianArchive).toHaveAttribute("rel", "noopener noreferrer");
 
+    const cambridgeArchive = screen.getByRole("link", {
+      name: "فتح أرشيف جامعة كامبريدج لتسجيلات مؤذني القاهرة",
+    });
+    expect(cambridgeArchive).toHaveAttribute("href", "https://www.repository.cam.ac.uk/items/2fbf4253-d3c7-47ae-a7a6-d904f6ec0159");
+    expect(cambridgeArchive).toHaveAttribute("target", "_blank");
+    expect(cambridgeArchive).toHaveAttribute("rel", "noopener noreferrer");
+
     const radio = screen.getByRole("link", {
       name: "فتح الموقع الرسمي لإذاعة القرآن الكريم من القاهرة",
     });
