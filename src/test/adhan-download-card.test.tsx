@@ -161,6 +161,15 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/صفحات تعريفية وليست روابط تسجيل أذان بعينه/)).toBeInTheDocument();
   });
 
+  it("links to the official Misr Quran archive as a research reference", () => {
+    render(<AdhanDownloadCard />);
+    const link = screen.getByRole("link", { name: /فتح منصة مصر قرآن كريم الرسمية/ });
+    expect(link).toHaveAttribute("href", "https://misrquran.gov.eg/");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/ليس إثباتًا أن كل مادة فيه أذان/)).toBeInTheDocument();
+  });
+
   it("links to the secondary Egypt adhan discovery index with rights caveat", () => {
     render(<AdhanDownloadCard />);
     const link = screen.getByRole("link", { name: /استعراض فهرس الأذان المصنّف تحت مصر — Assabile/ });
