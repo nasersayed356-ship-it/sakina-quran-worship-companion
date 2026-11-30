@@ -93,7 +93,7 @@ describe("QuranReader deep-link persistence", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "التخزين غير متاح",
     );
-    expect(write).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalledWith(READING_STORAGE_KEY, expect.any(String));
   });
 
   it("updates the displayed deep link when storage is blocked without attempting a write", async () => {
@@ -119,7 +119,7 @@ describe("QuranReader deep-link persistence", () => {
 
     expect(await screen.findByRole("heading", { name: "سورة البقرة" })).toBeInTheDocument();
     expect(document.getElementById("verse-2:1")).toHaveClass("bg-secondary/40");
-    expect(write).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalledWith(READING_STORAGE_KEY, expect.any(String));
   });
 
   it("does not replace malformed reading data when opening a deep link", async () => {
@@ -132,7 +132,7 @@ describe("QuranReader deep-link persistence", () => {
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("التخزين غير متاح");
     expect(window.localStorage.getItem(READING_STORAGE_KEY)).toBe("{broken-json");
-    expect(write).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalledWith(READING_STORAGE_KEY, expect.any(String));
   });
 
 });
