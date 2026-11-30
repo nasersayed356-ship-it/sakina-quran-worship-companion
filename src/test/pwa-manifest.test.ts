@@ -112,6 +112,15 @@ describe("SAKINA service worker safety boundary", () => {
     expect(rootRoute).not.toContain("registration.waiting.postMessage");
   });
 
+  it("removes update listeners on cleanup and ignores callbacks after disposal", () => {
+    expect(rootRoute).toContain('registration.removeEventListener("updatefound", updateFoundHandler)');
+    expect(rootRoute).toContain('installingWorker.removeEventListener("statechange", installingWorkerStateHandler)');
+    expect(rootRoute).toContain('document.removeEventListener("visibilitychange", checkForUpdate)');
+    expect(rootRoute).toContain("if (!disposed) return;");
+    expect(rootRoute).toContain("if (disposed) return;");
+    expect(rootRoute).toContain('worker.state === "activated" || worker.state === "redundant"');
+  });
+
   it("limits caching to same-origin icons and content-hashed build assets", () => {
     expect(worker).toContain('url.origin === self.location.origin');
     expect(worker).toContain('url.pathname.startsWith("/assets/")');
