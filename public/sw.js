@@ -94,12 +94,22 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(
     (async () => {
-      const cache = await caches.open(CACHE_NAME);
+      let cache;
+      try {
+        cache = await caches.open(CACHE_NAME);
+      } catch {
+        // Cache Storage must never become a dependency for serving the app.
+        return fetch(request);
+      }
 
       // Content-hashed build assets are immutable and safe for cache-first.
       if (isHashedBuildAsset(url)) {
-        const cached = await cache.match(request);
-        if (cached) return cached;
+        try {
+          const cached = await cache.match(request);
+          if (cached) return cached;
+        } catch {
+          return fetch(request);
+        }
 
         const response = await fetch(request);
         await cachePublicResponse(cache, request, url, response);
@@ -113,8 +123,12 @@ self.addEventListener("fetch", (event) => {
         await cachePublicResponse(cache, request, url, response);
         return response;
       } catch (error) {
-        const cached = await cache.match(request);
-        if (cached) return cached;
+        try {
+          const cached = await cache.match(request);
+          if (cached) return cached;
+        } catch {
+          // Preserve the original network error if Cache Storage also fails.
+        }
         throw error;
       }
     })(),
