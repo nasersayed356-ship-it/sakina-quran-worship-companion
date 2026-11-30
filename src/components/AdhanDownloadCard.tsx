@@ -221,6 +221,17 @@ export function AdhanDownloadCard() {
         </a>
       </div>
 
+      <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">مشهد أذان صباحي من القاهرة — غير منسوب لمؤذن بعينه</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          تسجيل ميداني لصوت أذان الصباح في القاهرة بتاريخ ٢٢ مايو ٢٠١٣، منشور في أرشيف Masmaa بترخيص CC0. لا يحدد مؤذنًا فرديًا، لذلك يُعرض كمشهد صوتي مستقل وليس ضمن قائمة أصوات الشيوخ.
+        </p>
+        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.masmaa.org/en/audio/morning-call-to-prayer-in-cairo" target="_blank" rel="noopener noreferrer">
+          الاستماع إلى تسجيل أذان الصباح في القاهرة — Masmaa
+          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+        </a>
+      </div>
+
       <div className="mt-4 border-t border-border pt-3">
         <p className="text-sm font-medium">أصوات أخرى من خارج مصر</p>
         <a
