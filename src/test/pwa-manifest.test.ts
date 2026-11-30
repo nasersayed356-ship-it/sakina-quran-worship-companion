@@ -63,7 +63,7 @@ describe("SAKINA install manifest", () => {
     expect(
       manifest.icons.some(
         (entry) =>
-          entry.purpose?.split(/\\s+/).includes("maskable") &&
+          entry.purpose?.split(/\s+/).includes("maskable") &&
           entry.type === "image/png",
       ),
     ).toBe(true);
