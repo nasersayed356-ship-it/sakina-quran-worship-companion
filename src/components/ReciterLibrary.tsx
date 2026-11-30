@@ -149,6 +149,76 @@ export function LegacyAdhanSources() {
       <h3 className="font-medium">ابتهال وأذان الفجر — الشيخ محمد عمران</h3>
       <p className="text-sm leading-6 text-muted-foreground">مادة إذاعية تجمع ابتهالًا وأذان الفجر، وعنوان الصفحة ينسبها إلى الشيخ محمد عمران. يُعرض كرابط أرشيفي خارجي؛ لم يتم تنزيل الملف أو فحص حقوق إعادة استخدامه.</p>
       <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/9e19953e-9c8e-4743-a3c4-dce7d895478f" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ أحمد نعينع</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة مستقلة بعنوان أذان الفجر أو أذان الشيخ في أرشيف إذاعة القرآن الكريم. لم يُفحص الملف صوتيًا ولم تُراجع حقوق التنزيل وإعادة الاستخدام.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/8683c93e-a0d7-4cbc-9f73-7a5f8dd270c2" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ عبد الوارث عبد العزيز الإمام</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة مستقلة بعنوان أذان الفجر أو أذان الشيخ في أرشيف إذاعة القرآن الكريم. لم يُفحص الملف صوتيًا ولم تُراجع حقوق التنزيل وإعادة الاستخدام.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/788591d2-297a-470f-ac95-3621d1f94e04" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ محمود علي البنا</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة مستقلة بعنوان أذان الفجر أو أذان الشيخ في أرشيف إذاعة القرآن الكريم. لم يُفحص الملف صوتيًا ولم تُراجع حقوق التنزيل وإعادة الاستخدام.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/9d33098e-8d45-47de-86fc-d424d33ba55c" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ محمد أحمد شبيب</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة مستقلة بعنوان أذان الفجر أو أذان الشيخ في أرشيف إذاعة القرآن الكريم. لم يُفحص الملف صوتيًا ولم تُراجع حقوق التنزيل وإعادة الاستخدام.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/35cd0f8e-a29b-4d41-93a1-f9123a097206" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ محمود خليل الحصري</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة مستقلة بعنوان أذان الفجر أو أذان الشيخ في أرشيف إذاعة القرآن الكريم. لم يُفحص الملف صوتيًا ولم تُراجع حقوق التنزيل وإعادة الاستخدام.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/ee711ded-915f-41a8-a414-69a0b210810d" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ مصطفى إسماعيل</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة مستقلة بعنوان أذان الفجر أو أذان الشيخ في أرشيف إذاعة القرآن الكريم. لم يُفحص الملف صوتيًا ولم تُراجع حقوق التنزيل وإعادة الاستخدام.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/5d15b162-5dfe-4b55-9217-4f20d26ccc12" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ محمد رفعت</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة مستقلة بعنوان أذان الفجر أو أذان الشيخ في أرشيف إذاعة القرآن الكريم. لم يُفحص الملف صوتيًا ولم تُراجع حقوق التنزيل وإعادة الاستخدام.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/04ddfe19-a6ea-4611-9b29-5227bc6c8077" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
+      <h3 className="font-medium">أذان الشيخ شعبان عبد العزيز الصياد</h3>
+      <p className="text-sm leading-6 text-muted-foreground">صفحة مستقلة بعنوان أذان الفجر أو أذان الشيخ في أرشيف إذاعة القرآن الكريم. لم يُفحص الملف صوتيًا ولم تُراجع حقوق التنزيل وإعادة الاستخدام.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/5d323ea4-d6d9-4eb6-9e50-8dbdc28cbf87" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">ابتهال وأذان — مادة إذاعية</p>
+      <h3 className="font-medium">ابتهال وأذان الفجر — سيد عطية ندا</h3>
+      <p className="text-sm leading-6 text-muted-foreground">مادة إذاعية تجمع الابتهال وأذان الفجر؛ صُنفت منفصلة عن تسجيلات الأذان المستقلة. لا تُعامل كملف أذان خالص.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/921b6311-2df2-40f3-990d-559a75f08e2a" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">ابتهال وأذان — مادة إذاعية</p>
+      <h3 className="font-medium">ابتهال وأذان الفجر — إبراهيم الإسكندراني</h3>
+      <p className="text-sm leading-6 text-muted-foreground">مادة إذاعية تجمع الابتهال وأذان الفجر؛ صُنفت منفصلة عن تسجيلات الأذان المستقلة. لا تُعامل كملف أذان خالص.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/d29da2e8-1018-485f-940c-194a9e87e582" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">ابتهال وأذان — مادة إذاعية</p>
+      <h3 className="font-medium">ابتهال وأذان الفجر — محمدي عمار</h3>
+      <p className="text-sm leading-6 text-muted-foreground">مادة إذاعية تجمع الابتهال وأذان الفجر؛ صُنفت منفصلة عن تسجيلات الأذان المستقلة. لا تُعامل كملف أذان خالص.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/bdd7cf60-e51e-466b-b7e7-3b13690c149a" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">ابتهال وأذان — مادة إذاعية</p>
+      <h3 className="font-medium">ابتهال وأذان الفجر — محمد الطوخي — تسجيل آخر</h3>
+      <p className="text-sm leading-6 text-muted-foreground">مادة إذاعية تجمع الابتهال وأذان الفجر؛ صُنفت منفصلة عن تسجيلات الأذان المستقلة. لا تُعامل كملف أذان خالص.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/80cc5a93-5a01-4180-9706-dd44a23d3f06" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">ابتهال وأذان — مادة إذاعية</p>
+      <h3 className="font-medium">ابتهال وأذان الفجر — محمد الطوخي — تسجيل ثالث</h3>
+      <p className="text-sm leading-6 text-muted-foreground">مادة إذاعية تجمع الابتهال وأذان الفجر؛ صُنفت منفصلة عن تسجيلات الأذان المستقلة. لا تُعامل كملف أذان خالص.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/363d09c1-9af6-40c6-a6c0-18fdfa47a528" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
+    </article>    <article className="space-y-2 rounded-lg border border-border bg-card p-4">
+      <p className="text-xs text-primary">ابتهال وأذان — مادة إذاعية</p>
+      <h3 className="font-medium">ابتهال وأذان الفجر — محمد الطوخي — تسجيل رابع</h3>
+      <p className="text-sm leading-6 text-muted-foreground">مادة إذاعية تجمع الابتهال وأذان الفجر؛ صُنفت منفصلة عن تسجيلات الأذان المستقلة. لا تُعامل كملف أذان خالص.</p>
+      <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/30a9837e-cce0-44a6-836f-5861deb3ae90" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
     </article>  </section>;
 }
 
