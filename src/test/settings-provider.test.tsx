@@ -42,4 +42,20 @@ describe("SettingsProvider storage failure handling", () => {
     await waitFor(() => expect(document.documentElement).toHaveClass("dark"));
     expect(write).not.toHaveBeenCalled();
   });
+  it("does not replace malformed stored JSON with defaults", async () => {
+    const get = vi.spyOn(Storage.prototype, "getItem").mockReturnValue("{broken-json");
+    const write = vi.spyOn(Storage.prototype, "setItem");
+
+    render(
+      <SettingsProvider>
+        <SettingsProbe />
+      </SettingsProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("ready")).toHaveTextContent("true"));
+    expect(screen.getByTestId("storage")).toHaveTextContent("false");
+    expect(get).toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+  });
+
 });
