@@ -263,6 +263,17 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByRole("link", { name: /قراءة المقال المرجعي وأوصاف التسجيلات/ }))
       .toHaveAttribute("href", "https://aswatonline.com/2020/05/04/أذان-الصلاة-فن-تألق-ثم-خبا-2/");
     expect(screen.getByText(/يعرض مدخلين فقط لطه الفشني/)).toBeInTheDocument();
+    const officialChannelLinks = [
+      ["أذان بمقام رصد — القناة الرسمية للشيخ طه الفشني", "https://www.youtube.com/watch?v=jAvKChVqIE4"],
+      ["أذان بمقام الحجاز — القناة الرسمية للشيخ طه الفشني", "https://www.youtube.com/watch?v=BfUopU2TjT0"],
+    ];
+    for (const [name, href] of officialChannelLinks) {
+      const link = screen.getByRole("link", { name });
+      expect(link).toHaveAttribute("href", href);
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+    expect(screen.getByText(/لا نعدّهما تسجيلين تاريخيين مستقلين إضافيين/)).toBeInTheDocument();
   });
 
 });
