@@ -110,7 +110,9 @@ describe("RecitationProvider lifecycle", () => {
     fireEvent.click(screen.getByRole("button", { name: "السورة الثانية" }));
 
     rejectFirst(new DOMException("Old track rejected", "NotAllowedError"));
+    await firstAttempt.catch(() => undefined);
     await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+    await Promise.resolve();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
