@@ -3,14 +3,22 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { RecitationProvider, useRecitations } from "@/components/RecitationPlayer";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) => <a {...props}>{children}</a>,
+  Link: ({ children, className, to, search }: { children: React.ReactNode; className?: string; to?: string; search?: { surah: number; ayah: number } }) => {
+    void search;
+    return <a className={className} href={to}>{children}</a>;
+  },
 }));
 vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, variant: _variant, size: _size, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string; size?: string }) => <button {...props}>{children}</button>,
+  Button: ({ children, ...props }: React.PropsWithChildren<React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string; size?: string }>) => {
+    const { variant, size, ...buttonProps } = props;
+    void variant;
+    void size;
+    return <button {...buttonProps}>{children}</button>;
+  },
 }));
 vi.mock("@/components/ui/slider", () => ({
-  Slider: (props: React.InputHTMLAttributes<HTMLInputElement> & { value?: number[]; onValueChange?: (value: number[]) => void }) => (
-    <input type="range" aria-label={props["aria-label"]} value={props.value?.[0] ?? 0} onChange={(event) => props.onValueChange?.([Number(event.currentTarget.value)])} />
+  Slider: ({ value, onValueChange, ...props }: { value?: number[]; onValueChange?: (value: number[]) => void; "aria-label"?: string; disabled?: boolean; min?: number; max?: number; step?: number; className?: string }) => (
+    <input type="range" aria-label={props["aria-label"]} disabled={props.disabled} min={props.min} max={props.max} step={props.step} className={props.className} value={value?.[0] ?? 0} onChange={(event) => onValueChange?.([Number(event.currentTarget.value)])} />
   ),
 }));
 vi.mock("@/lib/recitations", () => ({
