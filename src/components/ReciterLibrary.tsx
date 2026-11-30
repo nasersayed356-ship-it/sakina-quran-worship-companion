@@ -19,7 +19,7 @@ export function ReciterLibrary() {
   const [query, setQuery] = useState("");
   const list = searchReciters(query).filter((r) => r.id !== "minshawi-muallim");
   return <div className="space-y-6">
-    <PageHeader title="القرّاء والتلاوات" icon={Headphones} status="ready" />
+    <PageHeader title="القرّاء والتلاوات" icon={Headphones} status="partial" />
     <section className="space-y-3" aria-labelledby="muallim-heading">
       <div>
         <h2 id="muallim-heading" className="font-display text-2xl">المصحف المعلم</h2>
@@ -54,7 +54,7 @@ export function ReciterDetail({ reciter, data }: { reciter: Reciter; data: Quran
   const style = reciter.style ?? "التلاوة المرتلة";
   return <div className="space-y-6">
     <Button asChild variant="outline"><Link to="/audio"><Headphones />جميع القرّاء</Link></Button>
-    <PageHeader title={reciter.name} icon={Headphones} status="ready" />
+    <PageHeader title={reciter.name} icon={Headphones} status={reciter.id === "minshawi-muallim" ? "partial" : "ready"} />
     <p className="text-sm text-muted-foreground">{style} · {reciter.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة</p>
     {reciter.id === "minshawi-muallim" && <p className="rounded-lg bg-secondary/50 p-3 text-sm leading-6 text-muted-foreground">هذا تسجيل تعليمي بالترديد، وليس المصحف المرتل المعتاد. يُعرض نص القرآن من بيانات المصحف المعتمدة في سكينة دون أي تعديل.</p>}
     <Input aria-label="بحث عن سورة للقارئ" placeholder="بحث عن سورة" value={query} onChange={(e) => setQuery(e.target.value)} />
