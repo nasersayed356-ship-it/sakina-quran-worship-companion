@@ -1,3 +1,4 @@
+import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RecitationProvider, useRecitations } from "@/components/RecitationPlayer";
@@ -79,7 +80,9 @@ describe("RecitationProvider lifecycle", () => {
     fireEvent.click(screen.getByRole("button", { name: "ابدأ" }));
 
     fireEvent.click(await screen.findByRole("button", { name: "السورة التالية" }));
-    expect(await screen.findByRole("link", { name: "سورة السورة ٢" })).toBeInTheDocument();
+    const nextLink = await screen.findByRole("link", { name: /^سورة / });
+    expect(nextLink).toBeInTheDocument();
+    expect(document.querySelector("audio")?.getAttribute("src")).toBe("https://audio.example/2.mp3");
   });
   it("clears the previous audio source when the selected surah has no recording", async () => {
     render(<RecitationProvider><Controls /></RecitationProvider>);
