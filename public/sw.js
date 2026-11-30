@@ -12,7 +12,7 @@ const STATIC_PATHS = new Set([
 function isHashedBuildAsset(url) {
   return (
     url.pathname.startsWith("/assets/") &&
-    /-[A-Za-z0-9_-]{6,}\\.(?:js|css|woff2?|ttf|otf)$/.test(url.pathname)
+    /-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|ttf|otf)$/.test(url.pathname)
   );
 }
 
