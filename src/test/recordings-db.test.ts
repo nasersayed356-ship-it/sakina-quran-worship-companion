@@ -69,6 +69,13 @@ describe("local memorization recording database", () => {
     expect(await getRecordingAudio(meta.id)).toBeNull();
   });
 
+  it("rejects an empty audio blob instead of storing an unusable recording", async () => {
+    await expect(saveRecording(meta, new Blob([], { type: "audio/webm" }))).rejects.toThrow();
+
+    expect(await listRecordings()).toEqual([]);
+    expect(await getRecordingAudio(meta.id)).toBeNull();
+  });
+
   it("rejects invalid metadata before creating or writing a recording", async () => {
     const invalid = { ...meta, surah: 115 } as RecordingMeta;
 
