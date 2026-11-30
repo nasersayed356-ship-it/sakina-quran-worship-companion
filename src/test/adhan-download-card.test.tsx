@@ -275,6 +275,13 @@ describe("AdhanDownloadCard", () => {
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
     expect(screen.getByText(/لا نعدّهما تسجيلين تاريخيين مستقلين إضافيين/)).toBeInTheDocument();
+    const saadaniAdhan = screen.getByRole("link", {
+      name: "مشاهدة أذان الظهر بصوت الشيخ أحمد سليمان السعدني",
+    });
+    expect(saadaniAdhan).toHaveAttribute("href", "https://www.youtube.com/watch?v=qOcjGF66m90");
+    expect(saadaniAdhan).toHaveAttribute("target", "_blank");
+    expect(saadaniAdhan).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/القناة ليست موثقة هنا كحساب رسمي للإذاعة/)).toBeInTheDocument();
     const kamelAdhan = screen.getByRole("link", {
       name: "مشاهدة أذان المغرب بصوت الشيخ كامل يوسف البهتيمي",
     });
