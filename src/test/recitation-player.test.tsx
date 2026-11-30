@@ -150,11 +150,12 @@ describe("RecitationProvider lifecycle", () => {
     fireEvent.click(screen.getByRole("button", { name: "ابدأ" }));
     const previousAudio = document.querySelector("audio")!;
     fireEvent.play(previousAudio);
+    const pausePreviousAudio = vi.spyOn(previousAudio, "pause");
 
     fireEvent.click(screen.getByRole("button", { name: "السورة الثانية" }));
     const currentAudio = document.querySelector("audio")!;
     expect(currentAudio).not.toBe(previousAudio);
-    expect(previousAudio.paused).toBe(true);
+    expect(pausePreviousAudio).toHaveBeenCalled();
 
     fireEvent.play(currentAudio);
     fireEvent.error(previousAudio);
