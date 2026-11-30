@@ -257,7 +257,7 @@ export function AdhanDownloadCard() {
       <div className="mt-4 rounded-xl border border-border p-3">
         <p className="font-medium">صفحات تعريفية لمؤذنين مصريين رُصدت في الفهرس</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          تؤكد بطاقتا Assabile التعريفيتان وصف صاحبيهما بأنهما قارئان ومؤذنان من مصر. هذه صفحات تعريفية وليست روابط تسجيل أذان بعينه؛ لذلك لا نعرضهما كملفين صوتيين جاهزين ولا نضيف زر تنزيل.
+          بطاقة الشيخ عبد المنعم عبد المبدئ تصفه صراحةً بأنه قارئ ومؤذن مصري. أما بطاقة أحمد الحداد فتصفه بأنه قارئ مصري فقط ولا تذكر صفة المؤذن؛ لذلك نعرضها مرجعًا لقارئ مصري لا إثباتًا لكونه مؤذنًا. الصفحتان ليستا رابطَي تسجيل أذان بعينه، ولا نضيف لهما زر تنزيل.
         </p>
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           <li>
@@ -282,6 +282,17 @@ export function AdhanDownloadCard() {
         </p>
         <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.assabile.com/adhan-call-prayer/egypt" target="_blank" rel="noopener noreferrer">
           استعراض فهرس الأذان المصنّف تحت مصر — Assabile
+          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+        </a>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">مرجع وطني لدراسة الأرشيف الإذاعي المصري</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          منصة «مصر قرآن كريم» الرسمية أُطلقت بالتعاون بين وزارة الاتصالات والهيئة الوطنية للإعلام، وتذكر الوزارة أن المنصة تحفظ أرشيفًا إذاعيًا يتجاوز ٦٠ عامًا ويضم آلاف المواد الصوتية. هذا مرجع بحث للأرشيف الإذاعي، وليس إثباتًا أن كل مادة فيه أذان أو أنها متاحة لإعادة الاستخدام.
+        </p>
+        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://misrquran.gov.eg/" target="_blank" rel="noopener noreferrer">
+          فتح منصة مصر قرآن كريم الرسمية
           <ExternalLink className="size-3.5 opacity-70" aria-hidden />
         </a>
       </div>
