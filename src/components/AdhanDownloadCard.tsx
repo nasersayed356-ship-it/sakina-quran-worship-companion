@@ -145,6 +145,7 @@ export function AdhanDownloadCard() {
             ["أذان الشيخ أحمد نعينع", "https://dl.islamweb.org/audio/info/88640"],
             ["أذان القاهرة — الشيخ أحمد نعينع", "https://dl.islamweb.org/audio/info/122663"],
             ["أذان القاهرة — الشيخ محمد رفعت", "https://dl.islamweb.org/audio/info/122665"],
+            ["أذان القاهرة — الشيخ عبد الباسط عبد الصمد", "https://audio.islamweb.net/audio/info/122664"],
           ].map(([name, href]) => (
             <li key={href}>
               <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href={href} target="_blank" rel="noopener noreferrer">
