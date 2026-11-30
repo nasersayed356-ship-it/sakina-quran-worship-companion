@@ -23,7 +23,7 @@ function isCacheableStaticAsset(url) {
 }
 
 async function cachePublicResponse(cache, request, response) {
-  const cacheControl = response.headers.get("cache-control") ?? "";
+  const cacheControl = (response.headers.get("cache-control") ?? "").toLowerCase();
   const isPublicCacheable =
     response.ok &&
     response.type === "basic" &&
