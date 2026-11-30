@@ -94,6 +94,7 @@ export function AdhanDownloadCard() {
             ["الشيخ محمود حسين منصور", "https://misrquran.gov.eg/audio-details/f9e7e6bb-87b6-40e7-99a8-2c1e3b0059d6"],
             ["الشيخ كامل يوسف البهتيمي", "https://misrquran.gov.eg/audio-details/fe0798b5-1719-4573-8b79-7a88a21693bc"],
             ["الشيخ محمد عبد العزيز الحصان", "https://misrquran.gov.eg/audio-details/1b039167-703b-42a0-b58f-8d6a1971a39b"],
+            ["أذان الفجر — الشيخ محمد عبد العزيز حصان", "https://misrquran.gov.eg/audio-details/5c96e0f7-fd1e-432a-ae54-e929f0abe592"],
             ["الشيخ محمد صديق المنشاوي", "https://misrquran.gov.eg/audio-details/5cdeb169-d24b-4e22-aae2-0d84891c036c"],
             ["الشيخ أحمد محمد عامر", "https://misrquran.gov.eg/audio-details/76574b21-371c-4b61-a7f6-52ccd2cb0d0e"],
             ["الشيخ محمود عبد الحكم", "https://misrquran.gov.eg/audio-details/18de562c-e843-496b-a066-4ae958ff019a"],
