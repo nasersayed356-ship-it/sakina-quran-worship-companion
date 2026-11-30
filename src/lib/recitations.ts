@@ -1,37 +1,132 @@
+import { queryOptions } from "@tanstack/react-query";
 import { normalizeSearch } from "@/lib/quran";
 
-// Official Arabic MP3Quran v3 catalog; verified 2026-10-24. See docs/AUDIO_SOURCE.md.
-export const RECITERS = [
-  { id: "sudais", name: "عبدالرحمن السديس", path: "abdulrahman-sudais/r1" },
-  { id: "shuraim", name: "سعود الشريم", path: "saud-shuraim/r1" },
-  { id: "maher", name: "ماهر المعيقلي", path: "maher-muaiqly/r1" },
-  { id: "afasy", name: "مشاري العفاسي", path: "mishary-alafasy/r1" },
-  { id: "abdulbasit", name: "عبدالباسط عبدالصمد", path: "abdulbasit-abdulsamad/r3" },
-  { id: "minshawi", name: "محمد صديق المنشاوي", path: "muhammad-minshawi/r1" },
-  { id: "husary", name: "محمود خليل الحصري", path: "mahmoud-husary/r1" },
-  { id: "mustafa-ismail", name: "مصطفى إسماعيل", path: "mustafa-ismail/r1" },
-  { id: "shatri", name: "شيخ أبو بكر الشاطري", path: "abubakr-shatri/r1" },
-  { id: "fares", name: "فارس عباد", path: "fares-abbad/r1" },
-  // Added 2026-10-30 from the same official catalog (moshaf: حفص عن عاصم - مرتل).
-  { id: "tablawi", name: "محمد محمود الطبلاوي", path: "muhammad-tablawi/r1" },
-  { id: "banna", name: "محمود علي البنا", path: "mahmoud-banna/r1" },
-  { id: "naina", name: "أحمد نعينع", path: "ahmad-naina/r1" },
-  { id: "ajmi", name: "أحمد بن علي العجمي", path: "ahmad-ajmi/r1" },
-  { id: "saad-ghamdi", name: "سعد الغامدي", path: "saad-ghamdi/r1" },
-  { id: "qatami", name: "ناصر القطامي", path: "nasser-qatami/r1" },
-  { id: "yasser-dosari", name: "ياسر الدوسري", path: "yasser-dosari/r1" },
-  { id: "hazza", name: "هزاع البلوشي", path: "hazza-balushi/r1", list: "1,6,8,12,13,14,15,17,18,19,20,21,22,25,29,30,31,32,34,35,36,37,38,39,40,41,42,43,44,45,46,47,49,50,51,52,53,54,55,56,57,61,63,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114" },
-].map(({ list, ...r }: { id: string; name: string; path: string; list?: string }) => ({ ...r, surahs: list ? list.split(",").map(Number) : Array.from({ length: 114 }, (_, i) => i + 1) }));
-export type Reciter = (typeof RECITERS)[number];
-export function reciterById(id: string) { return RECITERS.find((r) => r.id === id); }
-export function searchReciters(query: string) { return RECITERS.filter((r) => normalizeSearch(r.name).includes(normalizeSearch(query))); }
+const RECITERS_API = "https://www.mp3quran.net/api/v3/reciters?language=ar";
+
+type ApiMoshaf = {
+  id: number;
+  name: string;
+  server: string;
+  surah_total?: number;
+  moshaf_type?: number;
+  surah_list: string;
+};
+
+type ApiReciter = {
+  id: number;
+  name: string;
+  moshaf: ApiMoshaf[];
+};
+
+export type Reciter = {
+  /** MP3Quran moshaf ID; distinct from the parent reciter ID. */
+  id: string;
+  reciterId: number;
+  moshafId: number;
+  name: string;
+  moshafName: string;
+  server: string;
+  surahs: number[];
+  declaredSurahTotal: number | null;
+  moshafType: number | null;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function parseSurahList(value: unknown): number[] {
+  if (typeof value !== "string") return [];
+  return [...new Set(value.split(",")
+    .map((part) => Number(part.trim()))
+    .filter((surah) => Number.isInteger(surah) && surah >= 1 && surah <= 114))]
+    .sort((a, b) => a - b);
+}
+
+function safeAudioServer(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || !(url.hostname === "mp3quran.net" || url.hostname.endsWith(".mp3quran.net"))) return null;
+    return url.href.endsWith("/") ? url.href : `${url.href}/`;
+  } catch {
+    return null;
+  }
+}
+
+/** Converts the official v3 response into one selectable entry per moshaf/rewayah. */
+export function parseRecitersResponse(payload: unknown): Reciter[] {
+  if (!isRecord(payload) || !Array.isArray(payload.reciters)) {
+    throw new Error("صيغة فهرس القراء غير متوقعة من MP3Quran.");
+  }
+
+  const entries: Reciter[] = [];
+  for (const rawReciter of payload.reciters) {
+    if (!isRecord(rawReciter) || !Number.isInteger(rawReciter.id) || typeof rawReciter.name !== "string" || !Array.isArray(rawReciter.moshaf)) continue;
+    for (const rawMoshaf of rawReciter.moshaf) {
+      if (!isRecord(rawMoshaf) || !Number.isInteger(rawMoshaf.id) || typeof rawMoshaf.name !== "string") continue;
+      const server = safeAudioServer(rawMoshaf.server);
+      const surahs = parseSurahList(rawMoshaf.surah_list);
+      if (!server || !surahs.length) continue;
+      entries.push({
+        id: String(rawMoshaf.id),
+        reciterId: rawReciter.id as number,
+        moshafId: rawMoshaf.id as number,
+        name: rawReciter.name,
+        moshafName: rawMoshaf.name,
+        server,
+        surahs,
+        declaredSurahTotal: Number.isInteger(rawMoshaf.surah_total) ? rawMoshaf.surah_total as number : null,
+        moshafType: Number.isInteger(rawMoshaf.moshaf_type) ? rawMoshaf.moshaf_type as number : null,
+      });
+    }
+  }
+
+  if (!entries.length) throw new Error("لم يتضمن فهرس MP3Quran مصاحف صالحة للعرض.");
+  return entries;
+}
+
+export async function fetchRecitations(signal?: AbortSignal): Promise<Reciter[]> {
+  const response = await fetch(RECITERS_API, {
+    headers: { Accept: "application/json" },
+    signal,
+  });
+  if (!response.ok) throw new Error(`تعذّر جلب فهرس القراء (HTTP ${response.status}).`);
+  return parseRecitersResponse(await response.json());
+}
+
+export const recitationsQuery = queryOptions({
+  queryKey: ["mp3quran", "reciters", "ar"],
+  queryFn: ({ signal }) => fetchRecitations(signal),
+  staleTime: 6 * 60 * 60 * 1000,
+  gcTime: 24 * 60 * 60 * 1000,
+  retry: 1,
+  refetchOnWindowFocus: false,
+});
+
+export function reciterById(reciters: Reciter[], id: string) {
+  return reciters.find((reciter) => reciter.id === id);
+}
+
+export function searchReciters(reciters: Reciter[], query: string) {
+  const normalized = normalizeSearch(query);
+  if (!normalized) return reciters;
+  return reciters.filter((reciter) =>
+    normalizeSearch(reciter.name).includes(normalized) ||
+    normalizeSearch(reciter.moshafName).includes(normalized));
+}
+
 export function audioUrl(reciter: Reciter, surah: number): string | null {
   if (!Number.isInteger(surah) || !reciter.surahs.includes(surah)) return null;
-  return `https://cdn.mp3quran.net/audio/${reciter.path}/${String(surah).padStart(3, "0")}.mp3`;
+  return `${reciter.server}${String(surah).padStart(3, "0")}.mp3`;
 }
+
 export function nextAvailableSurah(reciter: Reciter, surah: number, step: -1 | 1) {
-  return reciter.surahs[reciter.surahs.indexOf(surah) + step] ?? null;
+  const index = reciter.surahs.indexOf(surah);
+  if (index < 0) return null;
+  return reciter.surahs[index + step] ?? null;
 }
+
 export function audioTime(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) return "—";
   return `${Math.floor(seconds / 60).toLocaleString("ar-EG-u-nu-arab")}:${Math.floor(seconds % 60).toLocaleString("ar-EG-u-nu-arab", { minimumIntegerDigits: 2 })}`;
