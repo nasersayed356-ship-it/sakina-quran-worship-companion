@@ -130,6 +130,23 @@ describe("local memorization recording database", () => {
     expect(await (await getRecordingDraftAudio(draft.id))?.text()).toBe("first-second");
   });
 
+  it("infers the recovered audio MIME type from its first saved chunk when metadata omits it", async () => {
+    const draft = {
+      id: "draft-mime-fallback-1",
+      surah: 1,
+      surahName: "الفاتحة",
+      from: 1,
+      to: 7,
+      startedAt: "2026-11-30T12:00:00.000Z",
+      mimeType: "",
+    };
+    await createRecordingDraft(draft);
+    await appendRecordingDraftChunk(draft.id, 0, new Blob(["audio"], { type: "audio/mp4" }));
+
+    const recovered = await getRecordingDraftAudio(draft.id);
+    expect(recovered?.type).toBe("audio/mp4");
+  });
+
   it("refuses draft recovery when a chunk sequence has a gap", async () => {
     const draft = {
       id: "draft-gap-1",
