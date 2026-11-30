@@ -16,6 +16,18 @@ describe("Verified recitation catalog", () => {
     expect(audioUrl(r, 1)).toBe("https://server10.mp3quran.net/minsh/Almusshaf-Al-Mo-lim/001.mp3");
     expect(audioUrl(r, 114)).toBe("https://server10.mp3quran.net/minsh/Almusshaf-Al-Mo-lim/114.mp3");
   });
+  it("keeps every reciter catalog internally consistent", () => {
+    for (const reciter of RECITERS) {
+      expect(reciter.surahs.length, reciter.id).toBeGreaterThan(0);
+      expect(new Set(reciter.surahs).size, reciter.id).toBe(reciter.surahs.length);
+      expect(reciter.surahs, reciter.id).toEqual([...reciter.surahs].sort((a, b) => a - b));
+      for (const surah of reciter.surahs) {
+        expect(surah, reciter.id).toBeGreaterThanOrEqual(1);
+        expect(surah, reciter.id).toBeLessThanOrEqual(114);
+        expect(audioUrl(reciter, surah), `${reciter.id} / ${surah}`).toMatch(/^https:\/\//);
+      }
+    }
+  });
   it("never substitutes audio when a surah is unavailable", () => {
     const r = RECITERS[0];
     if (!r) throw new Error("Missing reciter");
