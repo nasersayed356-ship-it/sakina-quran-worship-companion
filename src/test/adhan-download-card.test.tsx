@@ -83,6 +83,20 @@ describe("AdhanDownloadCard", () => {
   });
 
 
+  it("lists additional combined ibtihal and fajr adhan archive entries separately", () => {
+    render(<AdhanDownloadCard />);
+
+    const ibrahim = screen.getByRole("link", { name: "ابتهال وأذان الفجر — الشيخ إبراهيم الإسكندراني" });
+    expect(ibrahim).toHaveAttribute("href", "https://misrquran.gov.eg/episodedetails/d29da2e8-1018-485f-940c-194a9e87e582");
+    expect(ibrahim).toHaveAttribute("target", "_blank");
+    expect(ibrahim).toHaveAttribute("rel", "noopener noreferrer");
+
+    const toukhy = screen.getByRole("link", { name: "ابتهال وأذان الفجر — الشيخ محمد الطوخي" });
+    expect(toukhy).toHaveAttribute("href", "https://misrquran.gov.eg/episodedetails/30a9837e-cce0-44a6-836f-5861deb3ae90");
+    expect(toukhy).toHaveAttribute("target", "_blank");
+    expect(toukhy).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
   it("labels the Hussein Mosque archival item as a combined ibtihal and adhan recording", () => {
     render(<AdhanDownloadCard />);
     const link = screen.getByRole("link", { name: /ابتهال وأذان الفجر للشيخ محمد عمران/ });
