@@ -50,6 +50,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
+  const savingRecordingRef = useRef(false);
+  const deletingRecordingIdsRef = useRef(new Set<string>());
+  const renamingRecordingIdsRef = useRef(new Set<string>());
   const microphoneRequestRef = useRef(0);
   const microphoneRequestPendingRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
@@ -207,7 +210,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const savePending = async () => {
-    if (!pending || !rangeOk || !surah) return;
+    if (savingRecordingRef.current || !pending || !rangeOk || !surah) return;
+    savingRecordingRef.current = true;
     const meta: RecordingMeta = {
       id: crypto.randomUUID(),
       title: title.trim() || defaultRecordingTitle(surah.name, range.from, range.to),
@@ -230,6 +234,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       if (!mountedRef.current) return;
       if (err instanceof QuotaExceeded) toast.error("مساحة التخزين على الجهاز ممتلئة؛ احذف تسجيلات قديمة ثم أعد المحاولة");
       else toast.error("تعذّر حفظ التسجيل على الجهاز");
+    } finally {
+      savingRecordingRef.current = false;
     }
   };
 
@@ -260,6 +266,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
+    if (deletingRecordingIdsRef.current.has(meta.id)) return;
+    deletingRecordingIdsRef.current.add(meta.id);
     audioLoadTokensRef.current.set(meta.id, (audioLoadTokensRef.current.get(meta.id) ?? 0) + 1);
     try {
       await deleteRecording(meta.id);
@@ -279,12 +287,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       setDeleting(null);
     } catch {
       if (mountedRef.current) toast.error("تعذّر حذف التسجيل");
+    } finally {
+      deletingRecordingIdsRef.current.delete(meta.id);
     }
   };
 
   const saveRename = async (meta: RecordingMeta) => {
     const next = editTitle.trim();
-    if (!next) return;
+    if (!next || renamingRecordingIdsRef.current.has(meta.id)) return;
+    renamingRecordingIdsRef.current.add(meta.id);
     try {
       await updateRecordingMeta({ ...meta, title: next });
       if (!mountedRef.current) return;
@@ -292,6 +303,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       await refreshLibrary();
     } catch {
       if (mountedRef.current) toast.error("تعذّر تغيير الاسم");
+    } finally {
+      renamingRecordingIdsRef.current.delete(meta.id);
     }
   };
 
@@ -471,7 +484,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                 اسم التسجيل
                 <Input aria-label="اسم التسجيل" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={surah ? arabicDigits(defaultRecordingTitle(surah.name, range.from, range.to)) : ""} />
               </label>
-              <Button onClick={savePending} disabled={!storageOk}>حفظ على الجهاز</Button>
+              <Button onClick={savePending} disabled={!storageOk || !pending}>حفظ على الجهاز</Button>
               <Button variant="ghost" onClick={() => { setPending(null); setTitle(""); }}>تجاهل</Button>
             </div>
           </div>
