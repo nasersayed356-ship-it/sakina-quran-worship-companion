@@ -1,0 +1,45 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SettingsProvider, useSettings } from "@/hooks/use-settings";
+
+function SettingsProbe() {
+  const { ready, settings, storageAvailable, update } = useSettings();
+  return (
+    <div>
+      <span data-testid="ready">{String(ready)}</span>
+      <span data-testid="storage">{String(storageAvailable)}</span>
+      <span data-testid="theme">{settings.theme}</span>
+      <button onClick={() => update({ theme: "dark" })}>تغيير السمة</button>
+    </div>
+  );
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.documentElement.className = "";
+  document.documentElement.removeAttribute("style");
+});
+
+describe("SettingsProvider storage failure handling", () => {
+  it("does not overwrite storage when reading is blocked and still applies UI settings", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+    const write = vi.spyOn(Storage.prototype, "setItem");
+
+    render(
+      <SettingsProvider>
+        <SettingsProbe />
+      </SettingsProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("ready")).toHaveTextContent("true"));
+    expect(screen.getByTestId("storage")).toHaveTextContent("false");
+    expect(write).not.toHaveBeenCalled();
+
+    screen.getByRole("button", { name: "تغيير السمة" }).click();
+    await waitFor(() => expect(document.documentElement).toHaveClass("dark"));
+    expect(write).not.toHaveBeenCalled();
+  });
+});
