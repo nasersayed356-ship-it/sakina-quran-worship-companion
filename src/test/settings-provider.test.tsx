@@ -67,6 +67,24 @@ describe("SettingsProvider storage failure handling", () => {
     );
   });
 
+  it("does not strip unknown fields from a possibly newer settings payload", async () => {
+    const payload = JSON.stringify({ theme: "light", futurePreference: "preserve-me" });
+    vi.spyOn(Storage.prototype, "getItem").mockReturnValue(payload);
+    const write = vi.spyOn(Storage.prototype, "setItem");
+
+    render(
+      <SettingsProvider>
+        <SettingsProbe />
+      </SettingsProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("ready")).toHaveTextContent("true"));
+    expect(screen.getByTestId("storage")).toHaveTextContent("false");
+    screen.getByRole("button", { name: "تغيير السمة" }).click();
+    expect(write).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(SETTINGS_STORAGE_KEY)).toBe(payload);
+  });
+
   it("does not replace malformed stored JSON with defaults", async () => {
     const get = vi.spyOn(Storage.prototype, "getItem").mockReturnValue("{broken-json");
     const write = vi.spyOn(Storage.prototype, "setItem");
