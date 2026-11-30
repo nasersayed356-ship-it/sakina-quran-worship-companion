@@ -85,6 +85,23 @@ describe("SettingsProvider storage failure handling", () => {
     expect(window.localStorage.getItem(SETTINGS_STORAGE_KEY)).toBe(payload);
   });
 
+  it("rejects inherited object property names as unknown schema fields", async () => {
+    const payload = JSON.stringify({ theme: "light", toString: "not-a-setting" });
+    vi.spyOn(Storage.prototype, "getItem").mockReturnValue(payload);
+    const write = vi.spyOn(Storage.prototype, "setItem");
+
+    render(
+      <SettingsProvider>
+        <SettingsProbe />
+      </SettingsProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("ready")).toHaveTextContent("true"));
+    expect(screen.getByTestId("storage")).toHaveTextContent("false");
+    screen.getByRole("button", { name: "تغيير السمة" }).click();
+    expect(write).not.toHaveBeenCalled();
+  });
+
   it("does not replace malformed stored JSON with defaults", async () => {
     const get = vi.spyOn(Storage.prototype, "getItem").mockReturnValue("{broken-json");
     const write = vi.spyOn(Storage.prototype, "setItem");
