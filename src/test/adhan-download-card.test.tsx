@@ -20,7 +20,7 @@ describe("AdhanDownloadCard", () => {
     });
     expect(radio).toHaveAttribute("href", "https://misrquran.gov.eg/");
     expect(radio).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByText(/٣٥ اسمًا/)).toBeInTheDocument();
+    expect(screen.getByText(/٣٥ مؤذنًا/)).toBeInTheDocument();
     expect(screen.getByText(/لا تنسخ سكينة التسجيلات/)).toBeInTheDocument();
   });
 
