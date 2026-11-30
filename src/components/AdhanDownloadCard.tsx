@@ -34,6 +34,17 @@ export function AdhanDownloadCard() {
         </Button>
         <Button asChild variant="outline" className="w-full sm:w-auto">
           <a
+            href="https://islamicaudio.net/ar/section/48"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="فتح فهرس مستقل لتسجيلات أذان من مصر"
+          >
+            فهرس آخر لأذان من مصر
+            <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+          </a>
+        </Button>
+        <Button asChild variant="outline" className="w-full sm:w-auto">
+          <a
             href="https://misrquran.gov.eg/"
             target="_blank"
             rel="noopener noreferrer"
