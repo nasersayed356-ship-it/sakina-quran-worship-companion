@@ -88,3 +88,38 @@ describe("SAKINA install manifest", () => {
   });
 
 });
+
+describe("SAKINA service worker safety boundary", () => {
+  const worker = readFileSync(resolve(publicDirectory, "sw.js"), "utf8");
+  const rootRoute = readFileSync(
+    resolve(process.cwd(), "src/routes/__root.tsx"),
+    "utf8",
+  );
+
+  it("registers the service worker only in production browsers that support it", () => {
+    expect(rootRoute).toContain('!import.meta.env.PROD');
+    expect(rootRoute).toContain('"serviceWorker" in navigator');
+    expect(rootRoute).toContain('register("/sw.js", { scope: "/" })');
+  });
+
+  it("limits caching to same-origin icons and content-hashed build assets", () => {
+    expect(worker).toContain('url.origin === self.location.origin');
+    expect(worker).toContain('url.pathname.startsWith("/assets/")');
+    expect(worker).toContain("STATIC_PATHS.has(url.pathname)");
+    expect(worker).toContain("isHashedBuildAsset(url)");
+  });
+
+  it("does not intercept page navigation, APIs, Quran data, or audio requests", () => {
+    expect(worker).toContain('if (request.method !== "GET") return;');
+    expect(worker).toContain("if (!isCacheableStaticAsset(url)) return;");
+    expect(worker).not.toContain('caches.match("/")');
+    expect(worker).not.toContain("request.destination === \"document\"");
+    expect(worker).not.toMatch(/\.mp3|\.m4a|\.ogg|supabase\.co/);
+  });
+
+  it("uses network-first refresh for stable icon URLs", () => {
+    expect(worker).toContain("Stable icon URLs use network-first");
+    expect(worker).toContain("const response = await fetch(request);");
+    expect(worker).toContain("const cached = await cache.match(request);");
+  });
+});
