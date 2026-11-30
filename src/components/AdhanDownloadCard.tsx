@@ -135,6 +135,7 @@ export function AdhanDownloadCard() {
             ["أذان الفجر 2 — الشيخ إبراهيم جبر أبو رحيق (مصر)", "https://dl.islamweb.org/audio/info/452804"],
             ["أذان الجمعة من مسجد الرفاعي — الشيخ محمود الطوخي", "https://audio.islamweb.net/audio/info/285050"],
             ["أذان بصوت أحمد علي — مصر (كما ورد في المصدر)", "https://audio.islamweb.net/audio/info/405192"],
+            ["الأذان بصوت الشيخ أحمد الحداد", "https://audio.islamweb.net/audio/info/402521"],
           ].map(([name, href]) => (
             <li key={href}>
               <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href={href} target="_blank" rel="noopener noreferrer">
