@@ -1,11 +1,12 @@
-import { Link, useLocation } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
+import { Link, useLocation, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { ArrowRight, Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { NAV_ITEMS } from "@/lib/nav";
 import { useSettings } from "@/hooks/use-settings";
 import { cn } from "@/lib/utils";
+import { navigateBackOrHome } from "@/lib/navigation";
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
@@ -65,6 +66,9 @@ function Brand() {
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const router = useRouter();
+  const canGoBack = useRouterState({ select: () => router.history.canGoBack() });
+  const navigate = useNavigate();
   const primary = NAV_ITEMS.filter((i) => i.primary);
 
   return (
@@ -93,7 +97,29 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="pb-24 lg:ms-64 lg:pb-8">
-        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:py-10">{children}</div>
+        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:py-10">
+          {pathname !== "/" && (
+            <div className="mb-4 flex justify-start">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() =>
+                  navigateBackOrHome(
+                    canGoBack,
+                    () => router.history.back(),
+                    () => void navigate({ to: "/" }),
+                  )
+                }
+                aria-label="الرجوع إلى الصفحة السابقة أو الرئيسية"
+                className="min-h-11 gap-2 text-primary hover:bg-primary/10"
+              >
+                <ArrowRight className="size-4" aria-hidden />
+                رجوع
+              </Button>
+            </div>
+          )}
+          {children}
+        </div>
       </main>
 
       <nav
