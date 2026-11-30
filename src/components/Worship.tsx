@@ -9,6 +9,7 @@ import {
 } from "@/lib/worship";
 
 import { NumericInput } from "@/components/NumericInput";
+import { AdhanDownloadCard } from "@/components/AdhanDownloadCard";
 import { arabicDigits } from "@/lib/numerals";
 
 function useNow(ms = 30000) {
@@ -51,6 +52,7 @@ export function PrayerTimesView() {
         {(Object.keys(PRAYER_NAMES) as (keyof typeof PRAYER_NAMES)[]).map((k) => <li key={k} className={"flex justify-between p-4 " + (k === next.key && t[k] === next.time ? "font-bold text-primary" : "")}>
           <span>{PRAYER_NAMES[k]}</span><span className="tabular-nums">{formatTime(t[k])}</span></li>)}
       </ul>
+      <AdhanDownloadCard />
       <p className="text-xs text-muted-foreground">الموقع: {loc.label ?? "محفوظ"} (<bdi dir="ltr">{arabicDigits(loc.latitude)}، {arabicDigits(loc.longitude)}</bdi>) · <Link className="underline" to="/settings">تغيير</Link></p>
       <CalcNote />
     </div>;
