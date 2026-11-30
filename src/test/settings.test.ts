@@ -28,6 +28,13 @@ describe("settings persistence", () => {
     expect(parsed.hijriAdjustment).toBe(0);
   });
 
+  it("reports unavailable storage instead of claiming a successful save", () => {
+    expect(loadSettings(undefined)).toEqual(defaultSettings);
+    expect(loadSettings({ getItem: () => { throw new Error("blocked"); } })).toEqual(defaultSettings);
+    expect(saveSettings(undefined, defaultSettings)).toBe(false);
+    expect(saveSettings({ setItem: () => { throw new Error("quota"); } }, defaultSettings)).toBe(false);
+  });
+
   it("rejects out-of-range coordinates", () => {
     expect(parseSettings({ location: { latitude: 200, longitude: 0 } }).location).toBeNull();
   });
