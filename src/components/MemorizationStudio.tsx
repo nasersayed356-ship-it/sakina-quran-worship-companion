@@ -100,6 +100,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     }
     return () => {
       mountedRef.current = false;
+      const media = mediaRef.current;
+      mediaRef.current = null;
+      if (media && media.state !== "inactive") media.stop();
+      media?.stream.getTracks().forEach((track) => track.stop());
       revokeTrackedObjectUrls(audioUrlsRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,6 +121,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     setPending(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const media = new MediaRecorder(stream);
       mediaRef.current = media;
       chunksRef.current = [];
@@ -125,6 +133,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       };
       media.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
+        if (!mountedRef.current) return;
         const durationMs = Date.now() - startedAtRef.current;
         setElapsedMs(durationMs);
         const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
