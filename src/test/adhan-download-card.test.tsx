@@ -194,6 +194,7 @@ describe("AdhanDownloadCard", () => {
       ["أذان الشيخ أحمد نعينع", "https://dl.islamweb.org/audio/info/88640"],
       ["أذان القاهرة — الشيخ أحمد نعينع", "https://dl.islamweb.org/audio/info/122663"],
       ["أذان القاهرة — الشيخ محمد رفعت", "https://dl.islamweb.org/audio/info/122665"],
+      ["أذان القاهرة — الشيخ عبد الباسط عبد الصمد", "https://audio.islamweb.net/audio/info/122664"],
     ];
     for (const [name, href] of links) {
       const link = screen.getByRole("link", { name: name });
