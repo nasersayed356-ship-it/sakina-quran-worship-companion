@@ -28,6 +28,13 @@ describe("AdhanDownloadCard", () => {
     expect(cambridgeArchive).toHaveAttribute("target", "_blank");
     expect(cambridgeArchive).toHaveAttribute("rel", "noopener noreferrer");
 
+    const fullCambridgeCollection = screen.getByRole("link", {
+      name: "فتح المجموعة الكاملة لأرشيف أصوات وأوجه الأذان في القاهرة بجامعة كامبريدج",
+    });
+    expect(fullCambridgeCollection).toHaveAttribute("href", "https://www.repository.cam.ac.uk/collections/7ec45509-5178-447e-96c5-a2baa7e47e9c");
+    expect(fullCambridgeCollection).toHaveAttribute("target", "_blank");
+    expect(fullCambridgeCollection).toHaveAttribute("rel", "noopener noreferrer");
+
     const radio = screen.getByRole("link", {
       name: "فتح الموقع الرسمي لإذاعة القرآن الكريم من القاهرة",
     });
