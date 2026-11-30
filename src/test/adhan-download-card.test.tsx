@@ -75,7 +75,7 @@ describe("AdhanDownloadCard", () => {
       ["الشيخ محمود محمد الخشت", "https://misrquran.gov.eg/audio-details/49f6f650-ad42-47d0-bea7-848218c31025"],
     ];
     for (const [name, href] of links) {
-      const link = screen.getByRole("link", { name: new RegExp(name) });
+      const link = screen.getByRole("link", { name });
       expect(link).toHaveAttribute("href", href);
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
