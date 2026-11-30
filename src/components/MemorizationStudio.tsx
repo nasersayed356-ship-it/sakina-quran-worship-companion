@@ -51,8 +51,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
   const savingRecordingRef = useRef(false);
-  const deletingRecordingIdsRef = useRef(new Set<string>());
-  const renamingRecordingIdsRef = useRef(new Set<string>());
+  const mutatingRecordingIdsRef = useRef(new Set<string>());
   const microphoneRequestRef = useRef(0);
   const microphoneRequestPendingRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
@@ -117,8 +116,20 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       microphoneRequestPendingRef.current = false;
       const media = mediaRef.current;
       mediaRef.current = null;
-      if (media && media.state !== "inactive") media.stop();
-      media?.stream.getTracks().forEach((track) => track.stop());
+      if (media) {
+        // Prevent late recorder events from retaining data or touching an unmounted screen.
+        media.ondataavailable = null;
+        media.onstop = null;
+        media.onerror = null;
+        if (media.state !== "inactive") {
+          try {
+            media.stop();
+          } catch {
+            // Stopping the stream tracks below remains the final cleanup path.
+          }
+        }
+        media.stream.getTracks().forEach((track) => track.stop());
+      }
       revokeTrackedObjectUrls(audioUrlsRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -266,8 +277,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
-    if (deletingRecordingIdsRef.current.has(meta.id)) return;
-    deletingRecordingIdsRef.current.add(meta.id);
+    if (mutatingRecordingIdsRef.current.has(meta.id)) return;
+    mutatingRecordingIdsRef.current.add(meta.id);
     audioLoadTokensRef.current.set(meta.id, (audioLoadTokensRef.current.get(meta.id) ?? 0) + 1);
     try {
       await deleteRecording(meta.id);
@@ -288,14 +299,14 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     } catch {
       if (mountedRef.current) toast.error("تعذّر حذف التسجيل");
     } finally {
-      deletingRecordingIdsRef.current.delete(meta.id);
+      mutatingRecordingIdsRef.current.delete(meta.id);
     }
   };
 
   const saveRename = async (meta: RecordingMeta) => {
     const next = editTitle.trim();
-    if (!next || renamingRecordingIdsRef.current.has(meta.id)) return;
-    renamingRecordingIdsRef.current.add(meta.id);
+    if (!next || mutatingRecordingIdsRef.current.has(meta.id)) return;
+    mutatingRecordingIdsRef.current.add(meta.id);
     try {
       await updateRecordingMeta({ ...meta, title: next });
       if (!mountedRef.current) return;
@@ -304,7 +315,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     } catch {
       if (mountedRef.current) toast.error("تعذّر تغيير الاسم");
     } finally {
-      renamingRecordingIdsRef.current.delete(meta.id);
+      mutatingRecordingIdsRef.current.delete(meta.id);
     }
   };
 
