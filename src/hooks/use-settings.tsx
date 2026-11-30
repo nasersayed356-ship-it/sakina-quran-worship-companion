@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { defaultSettings, effectiveUiScale, parseSettings, saveSettings, SETTINGS_STORAGE_KEY, type Settings } from "@/lib/settings";
+import { defaultSettings, effectiveUiScale, parseSettings, saveSettings, SETTINGS_STORAGE_KEY, settingsSchema, type Settings } from "@/lib/settings";
 
 type Ctx = {
   settings: Settings;
@@ -25,6 +25,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       // Do not silently replace an unreadable/corrupt saved value with defaults.
       if (raw !== null && (!parsed || typeof parsed !== "object" || Array.isArray(parsed))) {
         throw new Error("Stored settings are not a valid object");
+      }
+      // An unknown key may belong to a newer app version. Do not let this
+      // version's schema strip it on the next save.
+      if (
+        raw !== null &&
+        Object.keys(parsed as Record<string, unknown>).some((key) => !(key in settingsSchema.shape))
+      ) {
+        throw new Error("Stored settings contain fields from an unknown schema version");
       }
       setSettings(raw === null ? defaultSettings : parseSettings(parsed));
       setStorageReadable(true);
