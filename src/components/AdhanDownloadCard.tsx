@@ -123,6 +123,41 @@ export function AdhanDownloadCard() {
 
 
       <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">نماذج أذان تاريخية موثقة بمقال متخصص — أصوات مصرية</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          جمع المقال المتخصص «أذان الصلاة.. فن تألق ثم خبا (2)» نماذج معنونة لأذانات عدد من كبار المؤذنين والقراء، وذكر المقام أو سياق التسجيل لبعضها. الروابط التالية تفتح المقاطع المنشورة على YouTube كما أدرجها المقال؛ وهي روابط مشاهدة خارجية وليست تنزيلات مرخصة.
+        </p>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {[
+            ["أذان الشيخ طه الفشني — مقام الراست", "https://www.youtube.com/watch?v=YH7Lbgjee-Y"],
+            ["أذان الشيخ طه الفشني — مقام الحجاز", "https://www.youtube.com/watch?v=Hh7jlJmPYnU"],
+            ["أذان الفجر للشيخ طه الفشني — مقام البياتي، مسجد الإمام الحسين", "https://www.youtube.com/watch?v=1_ASGCy6qvw"],
+            ["أذان الشيخ سيد النقشبندي", "https://www.youtube.com/watch?v=t1AeV35KGKA"],
+            ["أذان الشيخ نصر الدين طوبار — مقام البياتي", "https://www.youtube.com/watch?v=J1DoDstWGb8"],
+            ["أذان الشيخ أبو العينين شعيشع", "https://www.youtube.com/watch?v=uDI5_jJy9hI"],
+            ["أذان الشيخ عبد الباسط عبد الصمد — مقام الراست", "https://www.youtube.com/watch?v=jaD4VMWIhBg"],
+            ["أذان الشيخ يوسف البهتيمي — مقام الراست", "https://www.youtube.com/watch?v=XzG5-Nx4vaw"],
+            ["أذان الشيخ يوسف البهتيمي — مقام الحجاز", "https://www.youtube.com/watch?v=PxCkqSshT3Y"],
+            ["أذان الشيخ عبد الفتاح الشعشاعي — مقام الراست", "https://www.youtube.com/watch?v=aFvxUzvrU4E"],
+            ["أذان الشيخ إبراهيم الشعشاعي — مقام الحجاز", "https://www.youtube.com/watch?v=iO1HSEA1anY"],
+            ["أذان الشيخ محمود محمد رمضان — مقام الكرد", "https://www.youtube.com/watch?v=IUi7AEWYm1c"],
+            ["أذان الفجر للشيخ محمد عمران — مقام الهزام", "https://www.youtube.com/watch?v=zAp8JdO_BRY"],
+          ].map(([name, href]) => (
+            <li key={href}>
+              <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href={href} target="_blank" rel="noopener noreferrer">
+                {name}
+                <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a className="mt-3 inline-flex items-center gap-2 text-xs text-muted-foreground underline-offset-4 hover:underline" href="https://aswatonline.com/2020/05/04/%D8%A3%D8%B0%D8%A7%D9%86-%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9-%D9%81%D9%86-%D8%AA%D8%A3%D9%84%D9%82-%D8%AB%D9%85-%D8%AE%D8%A8%D8%A7-2/" target="_blank" rel="noopener noreferrer">
+          قراءة المقال المرجعي وأوصاف التسجيلات
+          <ExternalLink className="size-3 opacity-70" aria-hidden />
+        </a>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border p-3">
         <p className="font-medium">مادة أرشيفية من مسجد الإمام الحسين</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">تسجيل مركب يجمع ابتهالًا وأذان الفجر؛ وليس ملف أذان منفردًا.</p>
         <a
