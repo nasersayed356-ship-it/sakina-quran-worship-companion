@@ -10,8 +10,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "pretest": "vite build",
-    "test": "vitest run",
+    "test": "vite build && vitest run",
     "test:watch": "vitest"
   },
   "overrides": {
