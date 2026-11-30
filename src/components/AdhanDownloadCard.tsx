@@ -372,6 +372,28 @@ export function AdhanDownloadCard() {
         </a>
       </div>
 
+      <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">تسجيل مركّب — تلاوة الكهف ثم أذان الجمعة بصوت كامل يوسف البهتيمي</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          تسجيل خارجي لشعائر الجمعة من مسجد عمر مكرم بالقاهرة سنة ١٩٦٢، يبدأ بتلاوة سورة الكهف (الآيات ١–٢٦) ثم يتبعها أذان الجمعة. هذا عنصر مركّب وليس ملف أذان منفردًا؛ ويذكر الناشر وجود بتر في الآية ١٨ من التلاوة. أُدرج للمشاهدة المرجعية فقط، مع عدم التحقق المستقل من سلسلة المصدر أو حقوق إعادة الاستخدام.
+        </p>
+        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.youtube.com/watch?v=ulh09gObQxU" target="_blank" rel="noopener noreferrer">
+          مشاهدة التلاوة والأذان من مسجد عمر مكرم — ١٩٦٢
+          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+        </a>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">مرجع أرشيفي تاريخي لاستخراج تسجيلات أذان مصرية</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          يجمع أرشيف منتدى سماعي مشاركات قديمة عن أذانات منسوبة إلى عدد من القراء المصريين، ومنها علي حزين وكامل يوسف البهتيمي وأحمد سليمان السعدني وعبد الفتاح الطاروطي وحمدي الزامل ومحمد بدر حسين ومحمود البجيرمي وشعبان عبد العزيز الصياد. بعض المشاركات تعرض أسماء ملفات مرفقة لكن عناوين المرفقات حُذفت أو لم تعد متاحة؛ لذلك هذا فهرس بحث تاريخي وليس قائمة تشغيل أو تنزيل.
+        </p>
+        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.sama3y.net/forum/archive/index.php/t-64659.html" target="_blank" rel="noopener noreferrer">
+          مراجعة أرشيف الأذان بصوت القراء والمنشدين — منتدى سماعي
+          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+        </a>
+      </div>
+
       <div className="mt-4 border-t border-border pt-3">
         <p className="text-sm font-medium">أصوات أخرى من خارج مصر</p>
         <a
