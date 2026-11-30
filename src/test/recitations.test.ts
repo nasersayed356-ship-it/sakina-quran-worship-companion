@@ -3,11 +3,18 @@ import { RECITERS, audioUrl, nextAvailableSurah, reciterById, searchReciters } f
 
 describe("Verified recitation catalog", () => {
   it("contains all ten requested reciters with actual official server paths", () => {
-    expect(RECITERS.map((r) => r.id)).toEqual(["sudais", "shuraim", "maher", "afasy", "abdulbasit", "minshawi", "husary", "mustafa-ismail", "shatri", "fares", "tablawi", "banna", "naina", "ajmi", "saad-ghamdi", "qatami", "yasser-dosari", "hazza"]);
+    expect(RECITERS.map((r) => r.id)).toEqual(["sudais", "shuraim", "maher", "afasy", "abdulbasit", "minshawi", "husary", "mustafa-ismail", "shatri", "fares", "minshawi-muallim", "tablawi", "banna", "naina", "ajmi", "saad-ghamdi", "qatami", "yasser-dosari", "hazza"]);
     const r = reciterById("sudais");
     if (!r) throw new Error("Missing reciter");
     expect(audioUrl(r, 1)).toBe("https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/001.mp3");
     expect(audioUrl(r, 114)).toBe("https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/114.mp3");
+  });
+  it("maps the teaching mushaf to its dedicated source and exposes all 114 surahs", () => {
+    const r = reciterById("minshawi-muallim");
+    if (!r) throw new Error("Missing teaching mushaf");
+    expect(r.surahs).toHaveLength(114);
+    expect(audioUrl(r, 1)).toBe("https://server10.mp3quran.net/minsh/Almusshaf-Al-Mo-lim/001.mp3");
+    expect(audioUrl(r, 114)).toBe("https://server10.mp3quran.net/minsh/Almusshaf-Al-Mo-lim/114.mp3");
   });
   it("never substitutes audio when a surah is unavailable", () => {
     const r = RECITERS[0];
