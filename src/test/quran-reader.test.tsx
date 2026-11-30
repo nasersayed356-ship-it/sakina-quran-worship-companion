@@ -40,6 +40,8 @@ afterEach(() => { window.localStorage.clear(); vi.unstubAllGlobals(); });
 
 describe("QuranReader deep-link persistence", () => {
   it("saves initial and changed URL focus while preserving bookmarks", async () => {
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => {});
     const bookmark = { surah: 1, ayah: 1 };
     window.localStorage.setItem(
       READING_STORAGE_KEY,
