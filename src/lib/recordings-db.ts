@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { recordingMetaSchema, type RecordingMeta } from "./memorization";
 
 /**
@@ -28,8 +29,8 @@ const draftSchema = recordingMetaSchema.pick({
   from: true,
   to: true,
 }).extend({
-  startedAt: (await import("zod")).z.string().datetime(),
-  mimeType: (await import("zod")).z.string().max(200),
+  startedAt: z.string().datetime(),
+  mimeType: z.string().max(200),
 });
 
 export function recordingsSupported(): boolean {
@@ -226,22 +227,29 @@ export async function completeRecordingDraft(
   factory?: IDBFactory,
 ): Promise<void> {
   const parsed = recordingMetaSchema.parse(meta);
-  if (!audio || audio.size <= 0) throw new Error("لا يمكن اعتماد تسجيل مرحلي فارغ");
+  if (!(audio instanceof Blob) || audio.size <= 0) throw new Error("لا يمكن اعتماد تسجيل مرحلي فارغ");
   const db = await openDb(factory);
   try {
     const tx = db.transaction([META_STORE, AUDIO_STORE, DRAFT_STORE, DRAFT_CHUNK_STORE], "readwrite");
-    tx.objectStore(META_STORE).put(parsed);
-    tx.objectStore(AUDIO_STORE).put(audio, parsed.id);
-    tx.objectStore(DRAFT_STORE).delete(parsed.id);
-    const chunks = tx.objectStore(DRAFT_CHUNK_STORE);
-    const range = IDBKeyRange.bound([parsed.id, 0], [parsed.id, Number.MAX_SAFE_INTEGER]);
-    const cursor = chunks.openKeyCursor(range);
-    cursor.onsuccess = () => {
-      const key = cursor.result;
-      if (key) {
-        chunks.delete(key.primaryKey);
-        key.continue();
+    const draftRequest = tx.objectStore(DRAFT_STORE).get(parsed.id);
+    draftRequest.onsuccess = () => {
+      if (!draftSchema.safeParse(draftRequest.result).success) {
+        tx.abort();
+        return;
       }
+      tx.objectStore(META_STORE).put(parsed);
+      tx.objectStore(AUDIO_STORE).put(audio, parsed.id);
+      tx.objectStore(DRAFT_STORE).delete(parsed.id);
+      const chunks = tx.objectStore(DRAFT_CHUNK_STORE);
+      const range = IDBKeyRange.bound([parsed.id, 0], [parsed.id, Number.MAX_SAFE_INTEGER]);
+      const cursor = chunks.openKeyCursor(range);
+      cursor.onsuccess = () => {
+        const key = cursor.result;
+        if (key) {
+          chunks.delete(key.primaryKey);
+          key.continue();
+        }
+      };
     };
     await txDone(tx);
   } finally {
