@@ -118,26 +118,44 @@ function RootComponent() {
 
     let disposed = false;
     let registration: ServiceWorkerRegistration | undefined;
+    let installingWorker: ServiceWorker | null = null;
+    let installingWorkerStateHandler: (() => void) | null = null;
+    let updateFoundHandler: (() => void) | null = null;
 
     const checkForUpdate = () => {
-      if (document.visibilityState === "visible") {
+      if (!disposed && document.visibilityState === "visible") {
         void registration?.update().catch((error) => {
-          console.error("تعذر التحقق من تحديث سكينة:", error);
+          if (!disposed) console.error("تعذر التحقق من تحديث سكينة:", error);
         });
       }
     };
 
     const watchForWaitingWorker = (worker: ServiceWorker | null) => {
-      if (!worker) return;
-      if (worker.state === "installed" && navigator.serviceWorker.controller) {
-        setUpdateWaiting(true);
-        return;
+      if (disposed || !worker) return;
+      if (installingWorker && installingWorkerStateHandler) {
+        installingWorker.removeEventListener("statechange", installingWorkerStateHandler);
       }
-      worker.addEventListener("statechange", () => {
+      installingWorker = worker;
+      const onStateChange = () => {
+        if (disposed) return;
         if (worker.state === "installed" && navigator.serviceWorker.controller) {
           setUpdateWaiting(true);
+          worker.removeEventListener("statechange", onStateChange);
+          if (installingWorker === worker) {
+            installingWorker = null;
+            installingWorkerStateHandler = null;
+          }
         }
-      });
+      };
+      installingWorkerStateHandler = onStateChange;
+      if (worker.state === "installed" && navigator.serviceWorker.controller) {
+        setUpdateWaiting(true);
+        worker.removeEventListener("statechange", onStateChange);
+        installingWorker = null;
+        installingWorkerStateHandler = null;
+      } else {
+        worker.addEventListener("statechange", onStateChange);
+      }
     };
 
     void navigator.serviceWorker
@@ -151,9 +169,10 @@ function RootComponent() {
           setUpdateWaiting(true);
         }
 
-        registration.addEventListener("updatefound", () => {
+        updateFoundHandler = () => {
           watchForWaitingWorker(registration?.installing ?? null);
-        });
+        };
+        registration.addEventListener("updatefound", updateFoundHandler);
         document.addEventListener("visibilitychange", checkForUpdate);
         checkForUpdate();
       })
@@ -164,6 +183,12 @@ function RootComponent() {
     return () => {
       disposed = true;
       document.removeEventListener("visibilitychange", checkForUpdate);
+      if (registration && updateFoundHandler) {
+        registration.removeEventListener("updatefound", updateFoundHandler);
+      }
+      if (installingWorker && installingWorkerStateHandler) {
+        installingWorker.removeEventListener("statechange", installingWorkerStateHandler);
+      }
     };
   }, []);
 
