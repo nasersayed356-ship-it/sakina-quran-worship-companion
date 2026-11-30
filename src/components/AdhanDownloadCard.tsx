@@ -146,6 +146,7 @@ export function AdhanDownloadCard() {
             ["أذان القاهرة — الشيخ أحمد نعينع", "https://dl.islamweb.org/audio/info/122663"],
             ["أذان القاهرة — الشيخ محمد رفعت", "https://dl.islamweb.org/audio/info/122665"],
             ["أذان القاهرة — الشيخ عبد الباسط عبد الصمد", "https://audio.islamweb.net/audio/info/122664"],
+            ["أذان الفجر — الشيخ عبد المنعم عبد المبدئ", "https://audio.islamweb.net/audio/info/321007"],
             ["أذان الشيخ عبد الباسط 1", "https://audio.islamweb.net/audio/info/88633"],
             ["أذان الشيخ عبد الباسط 2", "https://audio.islamweb.net/audio/info/88634"],
             ["أذان 4 — الشيخ عبد الباسط عبد الصمد", "https://audio.islamweb.net/audio/info/197594"],
