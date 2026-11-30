@@ -94,7 +94,7 @@ describe("RecitationProvider lifecycle", () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, "play")
       .mockReturnValueOnce(firstAttempt)
       .mockResolvedValueOnce(undefined);
-    render(<RecitationProvider><Controls /></Provider>);
+    render(<RecitationProvider><Controls /></RecitationProvider>);
     fireEvent.click(screen.getByRole("button", { name: "ابدأ" }));
     fireEvent.click(screen.getByRole("button", { name: "السورة الثانية" }));
 
