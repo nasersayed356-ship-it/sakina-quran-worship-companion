@@ -67,9 +67,9 @@ async function cachePublicResponse(cache, request, url, response) {
   }
 }
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
-});
+// Do not call skipWaiting(): an updated worker must wait until existing
+// clients controlled by the previous worker have closed. This keeps their
+// cached, content-hashed chunks available until those clients are gone.
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
