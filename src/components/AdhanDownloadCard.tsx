@@ -123,6 +123,26 @@ export function AdhanDownloadCard() {
 
 
       <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">أسماء مصرية إضافية ظهرت في فهرس الأذان الموسّع</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          يعرض الفهرس الخارجي ٣٥ اسمًا/مدخلًا للمؤذنين، ويورد تسجيلات فردية بأسماء متعددة. ومن الأسماء التي ظهرت في هذه المراجعة ولم نضف لها بعد روابط تسجيل فردية مستقلة داخل سكينة:
+        </p>
+        <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+          <li>الشيخ علي حزين — تسجيل واحد</li>
+          <li>الشيخ فتحي قنديل — تسجيل واحد</li>
+          <li>الشيخ محمود إسماعيل الشريف — تسجيل واحد</li>
+          <li>الشيخ عبد الوارث عبد العزيز الإمام — تسجيل واحد</li>
+        </ul>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">
+          هذه أسماء كما يعرضها الفهرس، وليست إثباتًا مستقلًا لهوية كل ملف أو ترخيص تنزيله. لا تُنشأ روابط مباشرة أو ملفات تنزيل قبل التحقق من صفحة التسجيل الأصلية وحقوقها.
+        </p>
+        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://eslami-platform.vercel.app/adhan" target="_blank" rel="noopener noreferrer">
+          فتح فهرس الأذان الموسّع ومراجعة التسجيلات
+          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+        </a>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border p-3">
         <p className="font-medium">نماذج أذان تاريخية موثقة بمقال متخصص — أصوات مصرية</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
           جمع المقال المتخصص «أذان الصلاة.. فن تألق ثم خبا (2)» نماذج معنونة لأذانات عدد من كبار المؤذنين والقراء، وذكر المقام أو سياق التسجيل لبعضها. الروابط التالية تفتح المقاطع المنشورة على YouTube كما أدرجها المقال؛ وهي روابط مشاهدة خارجية وليست تنزيلات مرخصة.
