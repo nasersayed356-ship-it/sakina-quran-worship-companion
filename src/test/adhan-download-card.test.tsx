@@ -49,6 +49,7 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/الشيخ محمود إسماعيل الشريف — ٣:٥٤/)).toBeInTheDocument();
     expect(screen.getByText(/نصر الدين طوبار/)).toBeInTheDocument();
     expect(screen.getByText(/لا تنسخ سكينة التسجيلات/)).toBeInTheDocument();
+    expect(screen.getByText(/تختلف في اسم المؤدي بين العنوان/)).toBeInTheDocument();
   });
 
 
