@@ -31,6 +31,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 
 import { NumericInput } from "@/components/NumericInput";
 import { arabicDigits } from "@/lib/numerals";
+import { revokeTrackedObjectUrls } from "@/lib/object-urls";
 
 const ar = (n: number) => n.toLocaleString("ar-EG-u-nu-arab");
 
@@ -56,6 +57,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [library, setLibrary] = useState<RecordingMeta[]>([]);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+  const audioUrlsRef = useRef(new Set<string>());
+  const mountedRef = useRef(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<RecordingMeta | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -84,6 +87,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setRecorder("unsupported");
     }
@@ -94,8 +98,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     } catch {
       /* storage unavailable; review list stays empty for this session */
     }
-    const urls = audioUrls;
-    return () => Object.values(urls).forEach((u) => URL.revokeObjectURL(u));
+    return () => {
+      mountedRef.current = false;
+      revokeTrackedObjectUrls(audioUrlsRef.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -184,14 +190,20 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       toast.error("تعذّر العثور على ملف التسجيل");
       return;
     }
-    setAudioUrls((prev) => ({ ...prev, [id]: URL.createObjectURL(blob) }));
+    if (!mountedRef.current) return;
+    const url = URL.createObjectURL(blob);
+    audioUrlsRef.current.add(url);
+    setAudioUrls((prev) => ({ ...prev, [id]: url }));
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
     try {
       await deleteRecording(meta.id);
       const url = audioUrls[meta.id];
-      if (url) URL.revokeObjectURL(url);
+      if (url) {
+        audioUrlsRef.current.delete(url);
+        URL.revokeObjectURL(url);
+      }
       setAudioUrls((prev) => {
         const next = { ...prev };
         delete next[meta.id];
