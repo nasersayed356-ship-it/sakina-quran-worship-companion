@@ -129,11 +129,20 @@ export function AdhanDownloadCard() {
         </p>
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           {[
+            ["أذان الشيخ علي محمود — مقام البياتي", "https://www.youtube.com/watch?v=TKe81Nhc82s"],
+            ["أذان الشيخ محمد رفعت — مقام السيكاه", "https://www.youtube.com/watch?v=yvSJay9_-PI"],
+            ["أذان الشيخ محمد رفعت — مقام الراست", "https://www.youtube.com/watch?v=aRDFhcjF91M"],
+            ["أذان الشيخ مصطفى إسماعيل — مقام الحجاز", "https://www.youtube.com/watch?v=1Va62YPxn2Y"],
+            ["أذان التليفزيون المصري بصوت الشيخ مصطفى إسماعيل — مقام الراست", "https://www.youtube.com/watch?v=lp3UtZPYXXY"],
+            ["أذان الشيخ مصطفى إسماعيل في المسجد الأموي بدمشق — 1959", "https://www.youtube.com/watch?v=abRBwxwAgt0"],
+            ["أذان الشيخ مصطفى إسماعيل في إسطنبول — 1969", "https://www.youtube.com/watch?v=XCrO-CBvT4o"],
+            ["فيديو للشيخ عبد الباسط عبد الصمد يرفع الأذان", "https://www.youtube.com/watch?v=zzu2MUktkbs"],
             ["أذان الشيخ طه الفشني — مقام الراست", "https://www.youtube.com/watch?v=YH7Lbgjee-Y"],
             ["أذان الشيخ طه الفشني — مقام الحجاز", "https://www.youtube.com/watch?v=Hh7jlJmPYnU"],
             ["أذان الفجر للشيخ طه الفشني — مقام البياتي، مسجد الإمام الحسين", "https://www.youtube.com/watch?v=1_ASGCy6qvw"],
             ["أذان الشيخ سيد النقشبندي", "https://www.youtube.com/watch?v=t1AeV35KGKA"],
-            ["أذان الشيخ نصر الدين طوبار — مقام البياتي", "https://www.youtube.com/watch?v=J1DoDstWGb8"],
+            ["أذان الشيخ نصر الدين طوبار — مقام البياتي", "https://www.youtube.com/watch?v=t1AeV35KGKA"],
+            ["أذان الفجر بصوت الشيخ نصر الدين طوبار — مقام البياتي", "https://www.youtube.com/watch?v=J1DoDstWGb8"],
             ["أذان الشيخ أبو العينين شعيشع", "https://www.youtube.com/watch?v=uDI5_jJy9hI"],
             ["أذان الشيخ عبد الباسط عبد الصمد — مقام الراست", "https://www.youtube.com/watch?v=jaD4VMWIhBg"],
             ["أذان الشيخ يوسف البهتيمي — مقام الراست", "https://www.youtube.com/watch?v=XzG5-Nx4vaw"],
