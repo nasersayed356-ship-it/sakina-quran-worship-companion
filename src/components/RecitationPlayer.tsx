@@ -25,20 +25,52 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const [volume, setVolume] = useState(1);
   const [volumeSupported, setVolumeSupported] = useState(true);
   const names = useRef<string[]>([]);
+  const playRequest = useRef(0);
   useEffect(() => { if (track && !names.current.length) void import("@/data/quran/quran.json").then((d) => { names.current = d.default.surahs.map((s) => s.name); }); }, [track]);
-  const begin = () => {
+  const begin = (selected: Track | null = track) => {
     const audio = ref.current;
-    if (!audio) return;
-    setError(false); setLoading(true);
-    void audio.play().catch(() => { setLoading(false); setError(true); });
+    if (!audio || !selected) return;
+    const request = ++playRequest.current;
+    const url = audioUrl(selected.reciter, selected.surah);
+    setError(false);
+    setPlaying(false);
+    setTime(0);
+    setDuration(0);
+    if (!url) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      setLoading(false);
+      setError(true);
+      return;
+    }
+    setLoading(true);
+    if (audio.getAttribute("src") !== url) {
+      audio.src = url;
+      audio.load();
+    }
+    void audio.play().catch(() => {
+      if (playRequest.current !== request) return;
+      setLoading(false);
+      setError(true);
+      setPlaying(false);
+    });
   };
   useEffect(() => {
     const audio = ref.current;
-    if (!audio || !track) return;
-    audio.pause(); setPlaying(false); setTime(0); setDuration(0); setError(false);
-    const url = audioUrl(track.reciter, track.surah);
-    if (!url) { setError(true); return; }
-    audio.src = url; audio.load(); begin();
+    if (!audio) return;
+    audio.pause();
+    setPlaying(false);
+    setTime(0);
+    setDuration(0);
+    if (track) begin(track);
+    else {
+      ++playRequest.current;
+      audio.removeAttribute("src");
+      audio.load();
+      setLoading(false);
+      setError(false);
+    }
   }, [track]);
   const play = (next: Track) => {
     if (track?.reciter.id === next.reciter.id && track.surah === next.surah) begin(); else setTrack(next);
@@ -58,7 +90,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
           <Button variant="ghost" size="icon" aria-label="السورة السابقة" title="السورة السابقة" disabled={!nextAvailableSurah(track.reciter, track.surah, -1)} onClick={() => move(-1)}><SkipForward /></Button>
           <Button size="icon" aria-label={playing ? "إيقاف التلاوة مؤقتًا" : "تشغيل التلاوة"} title={playing ? "إيقاف مؤقت" : "تشغيل"} onClick={() => { if (playing) ref.current?.pause(); else begin(); }}>{playing ? <Pause /> : <Play />}</Button>
           <Button variant="ghost" size="icon" aria-label="السورة التالية" title="السورة التالية" disabled={!nextAvailableSurah(track.reciter, track.surah, 1)} onClick={() => move(1)}><SkipBack /></Button>
-          <Button variant="ghost" size="icon" aria-label="إغلاق المشغل" title="إيقاف وإغلاق" onClick={() => { ref.current?.pause(); ref.current?.removeAttribute("src"); ref.current?.load(); setTrack(null); }}><X /></Button>
+          <Button variant="ghost" size="icon" aria-label="إغلاق المشغل" title="إيقاف وإغلاق" onClick={() => { ++playRequest.current; ref.current?.pause(); ref.current?.removeAttribute("src"); ref.current?.load(); setTrack(null); }}><X /></Button>
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs tabular-nums">{audioTime(time)}</span>
@@ -71,7 +103,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
           }} /></div>}
         </div>
         {loading && !error && <p role="status" className="text-xs text-muted-foreground">جارٍ تحميل التلاوة…</p>}
-        {error && <div role="alert" className="flex items-center gap-2 text-xs text-destructive"><span className="flex-1">تعذّر تحميل التلاوة؛ تحقق من الاتصال أو جرّب قارئًا آخر.</span><Button variant="ghost" size="icon" aria-label="إعادة تحميل التلاوة" title="إعادة المحاولة" onClick={() => { ref.current?.load(); begin(); }}><RotateCcw /></Button></div>}
+        {error && <div role="alert" className="flex items-center gap-2 text-xs text-destructive"><span className="flex-1">تعذّر تحميل التلاوة؛ تحقق من الاتصال أو جرّب قارئًا آخر.</span><Button variant="ghost" size="icon" aria-label="إعادة تحميل التلاوة" title="إعادة المحاولة" onClick={() => begin(track)}><RotateCcw /></Button></div>}
       </div>
     </section>}
   </PlayerContext.Provider>;
