@@ -1,5 +1,6 @@
 const CACHE_PREFIX = "sakina-static-";
 const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const MAX_CACHE_ENTRIES = 100;
 
 const STATIC_PATHS = new Set([
   "/favicon.png",
@@ -22,13 +23,36 @@ function isCacheableStaticAsset(url) {
   );
 }
 
-async function cachePublicResponse(cache, request, response) {
+function hasExpectedStaticContentType(url, response) {
+  const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
+  if (STATIC_PATHS.has(url.pathname)) return contentType.startsWith("image/png");
+
+  const extension = url.pathname.split(".").pop()?.toLowerCase();
+  if (extension === "js") return /javascript|ecmascript/.test(contentType);
+  if (extension === "css") return contentType.includes("text/css");
+  if (["woff", "woff2", "ttf", "otf"].includes(extension ?? "")) {
+    return /font|octet-stream/.test(contentType);
+  }
+  return false;
+}
+
+async function pruneCache(cache) {
+  const requests = await cache.keys();
+  const excess = requests.length - MAX_CACHE_ENTRIES;
+  if (excess <= 0) return;
+
+  // Cache.keys() preserves insertion order; evict the oldest entries first.
+  await Promise.all(requests.slice(0, excess).map((request) => cache.delete(request)));
+}
+
+async function cachePublicResponse(cache, request, url, response) {
   const cacheControl = (response.headers.get("cache-control") ?? "").toLowerCase();
   const isPublicCacheable =
     response.ok &&
     response.type === "basic" &&
     response.status === 200 &&
     response.headers.get("vary") !== "*" &&
+    hasExpectedStaticContentType(url, response) &&
     !cacheControl.includes("private") &&
     !cacheControl.includes("no-store");
 
@@ -37,6 +61,7 @@ async function cachePublicResponse(cache, request, response) {
   // A full cache must never break a successful network response.
   try {
     await cache.put(request, response.clone());
+    await pruneCache(cache);
   } catch {
     // Ignore quota and Cache API failures; the network response still works.
   }
@@ -77,7 +102,7 @@ self.addEventListener("fetch", (event) => {
         if (cached) return cached;
 
         const response = await fetch(request);
-        await cachePublicResponse(cache, request, response);
+        await cachePublicResponse(cache, request, url, response);
         return response;
       }
 
@@ -85,7 +110,7 @@ self.addEventListener("fetch", (event) => {
       // the cached copy; the old icon is only a fallback while offline.
       try {
         const response = await fetch(request);
-        await cachePublicResponse(cache, request, response);
+        await cachePublicResponse(cache, request, url, response);
         return response;
       } catch (error) {
         const cached = await cache.match(request);
