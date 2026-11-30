@@ -3,6 +3,10 @@
 This checklist is a release gate, not evidence that the current deployment has passed.
 The application server wrapper in `src/server.ts` can add headers only to responses that reach that entry point. Public files may be served earlier by Nitro or the hosting platform.
 
+## Identify the actual Nitro deployment target first
+
+The current Vite configuration delegates the Nitro build target to the shared TanStack configuration, whose repository comment identifies Cloudflare as the default target. This is a build default, not proof of the production hosting route. Before changing headers configuration, inspect the generated Nitro preset/output and the actual hosting deployment settings. Do not add a Cloudflare Pages `_headers` file or a Nitro route rule by assumption: the correct mechanism depends on whether deployment is Cloudflare Workers, Pages, or another adapter and on whether public assets are served by the worker or the platform static layer.
+
 ## Verify the actual deployed responses
 
 Run these checks against the final HTTPS origin after deployment, not against a local development server:
