@@ -87,8 +87,12 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   }, [data, focus?.surah, focus?.ayah, ready, storageReadable]);
 
   const persist = (next: ReadingState) => {
+    // A failed initial read may mean the saved payload is corrupt. Do not
+    // overwrite it through a later bookmark or manual position action.
     let ok = false;
-    try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
+    if (storageReadable) {
+      try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
+    }
     setStorageError(!ok);
     if (!ok) toast.error("تعذّر الحفظ على الجهاز؛ التغييرات متاحة لهذه الجلسة فقط");
     readingRef.current = next;
