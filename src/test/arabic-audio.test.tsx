@@ -68,6 +68,7 @@ describe("ArabicAudio source lifecycle", () => {
     const audio = document.querySelector("audio")!;
     fireEvent.play(audio);
     fireEvent.click(screen.getByRole("button", { name: "إيقاف التسجيل مؤقتًا" }));
+    fireEvent.pause(audio);
     rejectPending(new DOMException("Paused play rejected", "AbortError"));
     await pending.catch(() => undefined);
     await Promise.resolve();
