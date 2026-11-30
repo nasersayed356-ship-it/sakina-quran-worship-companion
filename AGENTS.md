@@ -1,13 +1,11 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+## Repository and delivery rules (SAKINA)
+- GitHub is the sole approved development and source-of-truth workflow for this project.
+- Work on isolated, purpose-specific branches and keep changes reviewable.
+- Never merge pull requests, push to `main`, deploy, publish, or modify live services without the user's explicit approval.
+- Security audits must remain isolated and read-only unless a narrowly scoped safe code change is explicitly authorized; never change production authentication, authorization, or RLS as part of an audit.
+- Do not claim tests, builds, browser checks, device checks, installation, offline behavior, or deployment unless they were actually executed and their results were observed.
+- The computer experience is a responsive website with optional PWA installation; Android may install the same web app as a PWA. Do not describe this as a native APK/AAB.
+- Identify the real hosting/deployment target before adding platform-specific headers, routing, or asset configuration. Never guess the hosting provider or its configuration format.
 
 ## Architecture rules (SAKINA)
 - UI is Arabic-first RTL: `<html lang="ar" dir="rtl">`; use logical Tailwind classes (ms/me/ps/pe/start/end), never left/right. Why: RTL correctness.
