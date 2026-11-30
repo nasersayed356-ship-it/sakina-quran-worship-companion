@@ -232,6 +232,17 @@ export function AdhanDownloadCard() {
         </a>
       </div>
 
+      <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">المشهد المسائي مع أذان العشاء — خان الخليلي، القاهرة</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          تسجيل ميداني بتاريخ ٢٧ مارس ٢٠٢٠ من مقهى على سطح مبنى في خان الخليلي. يوثّق بث أذان العشاء من إذاعة القرآن الكريم بالقاهرة عند ٧:١٤ مساءً مع أصوات المقهى والحي. الترخيص المعروض CC0. هذا مشهد صوتي محيط وليس تسجيل مؤذن منفرد.
+        </p>
+        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.masmaa.org/en/archive/6" target="_blank" rel="noopener noreferrer">
+          فتح أرشيف Masmaa — تسجيل خان الخليلي
+          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+        </a>
+      </div>
+
       <div className="mt-4 border-t border-border pt-3">
         <p className="text-sm font-medium">أصوات أخرى من خارج مصر</p>
         <a
