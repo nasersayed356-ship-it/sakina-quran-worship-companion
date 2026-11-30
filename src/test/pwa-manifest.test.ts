@@ -99,7 +99,7 @@ describe("SAKINA service worker safety boundary", () => {
   it("registers the service worker only in production browsers that support it", () => {
     expect(rootRoute).toContain('!import.meta.env.PROD');
     expect(rootRoute).toContain('"serviceWorker" in navigator');
-    expect(rootRoute).toContain('register("/sw.js", { scope: "/" })');
+    expect(rootRoute).toContain('register("/sw.js", { scope: "/", updateViaCache: "none" })');
   });
 
   it("limits caching to same-origin icons and content-hashed build assets", () => {
