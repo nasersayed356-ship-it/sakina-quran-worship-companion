@@ -282,6 +282,19 @@ describe("AdhanDownloadCard", () => {
     expect(kamelAdhan).toHaveAttribute("target", "_blank");
     expect(kamelAdhan).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText(/مصدر الرفع وحقوق إعادة الاستخدام غير محسومين/)).toBeInTheDocument();
+    const compositeKamel = screen.getByRole("link", {
+      name: "مشاهدة التلاوة والأذان من مسجد عمر مكرم — ١٩٦٢",
+    });
+    expect(compositeKamel).toHaveAttribute("href", "https://www.youtube.com/watch?v=ulh09gObQxU");
+    expect(compositeKamel).toHaveAttribute("target", "_blank");
+    expect(compositeKamel).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/هذا عنصر مركّب وليس ملف أذان منفردًا/)).toBeInTheDocument();
+    const sama3yArchive = screen.getByRole("link", {
+      name: "مراجعة أرشيف الأذان بصوت القراء والمنشدين — منتدى سماعي",
+    });
+    expect(sama3yArchive).toHaveAttribute("href", "https://www.sama3y.net/forum/archive/index.php/t-64659.html");
+    expect(sama3yArchive).toHaveAttribute("target", "_blank");
+    expect(screen.getByText(/فهرس بحث تاريخي وليس قائمة تشغيل أو تنزيل/)).toBeInTheDocument();
   });
 
 });
