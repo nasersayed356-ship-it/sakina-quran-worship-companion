@@ -123,6 +123,8 @@ describe("QuranReader deep-link persistence", () => {
   });
 
   it("does not replace malformed reading data when opening a deep link", async () => {
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => {});
     window.localStorage.setItem(READING_STORAGE_KEY, "{broken-json");
     const write = vi.spyOn(Storage.prototype, "setItem");
     render(
