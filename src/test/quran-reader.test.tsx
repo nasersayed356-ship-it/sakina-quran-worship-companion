@@ -1,0 +1,75 @@
+import { render, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { QuranReader } from "@/components/QuranReader";
+import { SettingsProvider } from "@/hooks/use-settings";
+import { READING_STORAGE_KEY } from "@/lib/quran-storage";
+import type { QuranData } from "@/lib/quran";
+
+vi.mock("@/components/SurahRecitation", () => ({
+  SurahRecitation: () => null,
+}));
+
+const data: QuranData = {
+  surahs: [
+    {
+      id: 1,
+      name: "الفاتحة",
+      transliteration: "Al-Fatihah",
+      revelation: "Meccan",
+      count: 2,
+      verses: [
+        { id: 1, text: "نص اختباري أول" },
+        { id: 2, text: "نص اختباري ثان" },
+      ],
+    },
+    {
+      id: 2,
+      name: "البقرة",
+      transliteration: "Al-Baqarah",
+      revelation: "Medinan",
+      count: 2,
+      verses: [
+        { id: 1, text: "نص اختباري ثالث" },
+        { id: 2, text: "نص اختباري رابع" },
+      ],
+    },
+  ],
+};
+
+describe("QuranReader deep-link persistence", () => {
+  it("saves initial and changed URL focus while preserving bookmarks", async () => {
+    const bookmark = { surah: 1, ayah: 1 };
+    window.localStorage.setItem(
+      READING_STORAGE_KEY,
+      JSON.stringify({ last: bookmark, bookmarks: [bookmark] }),
+    );
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value: () => {},
+    });
+
+    const { rerender } = render(
+      <SettingsProvider>
+        <QuranReader data={data} focus={{ surah: 1, ayah: 2 }} />
+      </SettingsProvider>,
+    );
+
+    await waitFor(() => {
+      const saved = JSON.parse(window.localStorage.getItem(READING_STORAGE_KEY) ?? "{}");
+      expect(saved.last).toEqual({ surah: 1, ayah: 2 });
+      expect(saved.bookmarks).toEqual([bookmark]);
+    });
+
+    rerender(
+      <SettingsProvider>
+        <QuranReader data={data} focus={{ surah: 2, ayah: 1 }} />
+      </SettingsProvider>,
+    );
+
+    await waitFor(() => {
+      const saved = JSON.parse(window.localStorage.getItem(READING_STORAGE_KEY) ?? "{}");
+      expect(saved.last).toEqual({ surah: 2, ayah: 1 });
+      expect(saved.bookmarks).toEqual([bookmark]);
+    });
+  });
+});
