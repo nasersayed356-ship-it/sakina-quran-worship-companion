@@ -148,6 +148,19 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/ترخيص الصفحة CC0/)).toBeInTheDocument();
   });
 
+  it("links to verified Egyptian muezzin profile pages without presenting them as adhan files", () => {
+    render(<AdhanDownloadCard />);
+    const abdelMoneim = screen.getByRole("link", { name: "الشيخ عبد المنعم عبد المبدئ — صفحة التعريف" });
+    expect(abdelMoneim).toHaveAttribute("href", "https://ar.assabile.com/abdel-moneim-abdel-mobdi");
+    expect(abdelMoneim).toHaveAttribute("target", "_blank");
+    expect(abdelMoneim).toHaveAttribute("rel", "noopener noreferrer");
+    const ahmed = screen.getByRole("link", { name: "الشيخ أحمد الحداد — صفحة التعريف" });
+    expect(ahmed).toHaveAttribute("href", "https://ar.assabile.com/ahmed-al-haddad");
+    expect(ahmed).toHaveAttribute("target", "_blank");
+    expect(ahmed).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/صفحات تعريفية وليست روابط تسجيل أذان بعينه/)).toBeInTheDocument();
+  });
+
   it("links to the secondary Egypt adhan discovery index with rights caveat", () => {
     render(<AdhanDownloadCard />);
     const link = screen.getByRole("link", { name: /استعراض فهرس الأذان المصنّف تحت مصر — Assabile/ });
