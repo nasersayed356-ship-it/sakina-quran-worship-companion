@@ -3,21 +3,6 @@ import { normalizeSearch } from "@/lib/quran";
 
 const RECITERS_API = "https://www.mp3quran.net/api/v3/reciters?language=ar";
 
-type ApiMoshaf = {
-  id: number;
-  name: string;
-  server: string;
-  surah_total?: number;
-  moshaf_type?: number;
-  surah_list: string;
-};
-
-type ApiReciter = {
-  id: number;
-  name: string;
-  moshaf: ApiMoshaf[];
-};
-
 export type Reciter = {
   /** MP3Quran moshaf ID; distinct from the parent reciter ID. */
   id: string;
@@ -47,7 +32,7 @@ function safeAudioServer(value: unknown): string | null {
   if (typeof value !== "string") return null;
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || !(url.hostname === "mp3quran.net" || url.hostname.endsWith(".mp3quran.net"))) return null;
+    if (url.protocol !== "https:" || url.username || url.password || url.port || url.search || url.hash || !(url.hostname === "mp3quran.net" || url.hostname.endsWith(".mp3quran.net"))) return null;
     return url.href.endsWith("/") ? url.href : `${url.href}/`;
   } catch {
     return null;
@@ -62,9 +47,9 @@ export function parseRecitersResponse(payload: unknown): Reciter[] {
 
   const entries: Reciter[] = [];
   for (const rawReciter of payload.reciters) {
-    if (!isRecord(rawReciter) || !Number.isInteger(rawReciter.id) || typeof rawReciter.name !== "string" || !Array.isArray(rawReciter.moshaf)) continue;
+    if (!isRecord(rawReciter) || !Number.isInteger(rawReciter.id) || (rawReciter.id as number) < 1 || typeof rawReciter.name !== "string" || !Array.isArray(rawReciter.moshaf)) continue;
     for (const rawMoshaf of rawReciter.moshaf) {
-      if (!isRecord(rawMoshaf) || !Number.isInteger(rawMoshaf.id) || typeof rawMoshaf.name !== "string") continue;
+      if (!isRecord(rawMoshaf) || !Number.isInteger(rawMoshaf.id) || (rawMoshaf.id as number) < 1 || typeof rawMoshaf.name !== "string") continue;
       const server = safeAudioServer(rawMoshaf.server);
       const surahs = parseSurahList(rawMoshaf.surah_list);
       if (!server || !surahs.length) continue;
