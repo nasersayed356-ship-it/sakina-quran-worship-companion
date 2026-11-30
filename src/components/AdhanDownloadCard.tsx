@@ -121,6 +121,21 @@ export function AdhanDownloadCard() {
         </ul>
       </div>
 
+
+      <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">مادة أرشيفية من مسجد الإمام الحسين</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">تسجيل مركب يجمع ابتهالًا وأذان الفجر؛ وليس ملف أذان منفردًا.</p>
+        <a
+          className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"
+          href="https://misrquran.gov.eg/episodedetails/15819150-90c7-4761-a020-bf3f44a986a3"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ابتهال وأذان الفجر للشيخ محمد عمران — تسجيل من رمضان ١٤٠٤هـ / ١٩٨٤م
+          <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      </div>
+
       <div className="mt-4 border-t border-border pt-3">
         <p className="text-sm font-medium">أصوات أخرى من خارج مصر</p>
         <a
