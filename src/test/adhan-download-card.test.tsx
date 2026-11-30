@@ -48,6 +48,31 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/لا تنسخ سكينة التسجيلات/)).toBeInTheDocument();
   });
 
+
+  it("lists individual adhan recordings from the official Egyptian Quran radio archive", () => {
+    render(<AdhanDownloadCard />);
+    const links = [
+      ["الشيخ عبد العظيم زاهر", "https://misrquran.gov.eg/audio-details/52c03c0d-4904-46c0-a6ae-ba2e569de555"],
+      ["الشيخ محمد أحمد شبيب", "https://misrquran.gov.eg/audio-details/35cd0f8e-a29b-4d41-93a1-f9123a097206"],
+      ["الشيخ محمود حسين منصور", "https://misrquran.gov.eg/audio-details/f9e7e6bb-87b6-40e7-99a8-2c1e3b0059d6"],
+      ["الشيخ كامل يوسف البهتيمي", "https://misrquran.gov.eg/audio-details/fe0798b5-1719-4573-8b79-7a88a21693bc"],
+      ["الشيخ محمد عبد العزيز الحصان", "https://misrquran.gov.eg/audio-details/1b039167-703b-42a0-b58f-8d6a1971a39b"],
+      ["الشيخ محمد صديق المنشاوي", "https://misrquran.gov.eg/audio-details/5cdeb169-d24b-4e22-aae2-0d84891c036c"],
+      ["الشيخ أحمد محمد عامر", "https://misrquran.gov.eg/audio-details/76574b21-371c-4b61-a7f6-52ccd2cb0d0e"],
+      ["الشيخ محمود عبد الحكم", "https://misrquran.gov.eg/audio-details/18de562c-e843-496b-a066-4ae958ff019a"],
+      ["الشيخ عبد الواحد زكي راضي", "https://misrquran.gov.eg/audio-details/ac738234-876f-4d51-97f1-afbabedd7b9e"],
+      ["الشيخ محمود خليل الحصري", "https://misrquran.gov.eg/audio-details/ee711ded-915f-41a8-a414-69a0b210810d"],
+      ["الشيخ محمد رفعت", "https://misrquran.gov.eg/audio-details/04ddfe19-a6ea-4611-9b29-5227bc6c8077"],
+      ["الشيخ محمد عطية حسب", "https://misrquran.gov.eg/audio-details/d27191f8-fce6-4790-b33d-6d39be44dd3b"],
+    ];
+    for (const [name, href] of links) {
+      const link = screen.getByRole("link", { name: new RegExp(name) });
+      expect(link).toHaveAttribute("href", href);
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+  });
+
   it("keeps the separate international muezzin collection available", () => {
     render(<AdhanDownloadCard />);
     expect(screen.getByRole("link", { name: /مكتبة أذان الحرم المكي بأصوات متعددة/ }))
