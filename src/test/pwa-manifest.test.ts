@@ -135,6 +135,12 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain("await cache.put(request, response.clone())");
     expect(worker).toContain("Ignore quota and Cache API failures");
   });
+  it("falls back to the network if Cache Storage cannot open or read an entry", () => {
+    expect(worker).toContain("cache = await caches.open(CACHE_NAME)");
+    expect(worker).toContain("Cache Storage must never become a dependency");
+    expect(worker).toContain("const cached = await cache.match(request)");
+    expect(worker).toContain("return fetch(request)");
+  });
   it("validates static asset MIME types before caching", () => {
     expect(worker).toContain("hasExpectedStaticContentType(url, response)");
     expect(worker).toContain('contentType.startsWith("image/png")');
