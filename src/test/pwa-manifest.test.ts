@@ -1,0 +1,71 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+type WebAppManifest = {
+  start_url: string;
+  scope: string;
+  display: string;
+  orientation: string;
+  lang: string;
+  dir: string;
+  theme_color: string;
+  icons: Array<{
+    src: string;
+    sizes: string;
+    type: string;
+    purpose?: string;
+  }>;
+};
+
+const publicDirectory = resolve(process.cwd(), "public");
+const manifest = JSON.parse(
+  readFileSync(resolve(publicDirectory, "manifest.webmanifest"), "utf8"),
+) as WebAppManifest;
+
+describe("SAKINA install manifest", () => {
+  it("declares a standalone Arabic RTL experience without locking screen orientation", () => {
+    expect(manifest.start_url).toBe("/");
+    expect(manifest.scope).toBe("/");
+    expect(manifest.display).toBe("standalone");
+    expect(manifest.orientation).toBe("any");
+    expect(manifest.lang).toBe("ar");
+    expect(manifest.dir).toBe("rtl");
+  });
+
+  it("uses the approved emerald browser theme", () => {
+    expect(manifest.theme_color.toUpperCase()).toBe("#0B3D2E");
+  });
+
+  it("provides existing PNG launcher icons at the required sizes", () => {
+    for (const size of [192, 512]) {
+      const icon = manifest.icons.find(
+        (entry) =>
+          entry.sizes === `${size}x${size}` &&
+          entry.type === "image/png" &&
+          entry.purpose !== "maskable",
+      );
+
+      expect(icon, `missing ${size}x${size} PNG icon declaration`).toBeDefined();
+      const iconPath = resolve(publicDirectory, icon!.src.replace(/^\//, ""));
+      expect(existsSync(iconPath), `missing icon file: ${icon!.src}`).toBe(true);
+
+      const bytes = readFileSync(iconPath);
+      expect(bytes.subarray(0, 8)).toEqual(
+        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      );
+      expect(bytes.readUInt32BE(16)).toBe(size);
+      expect(bytes.readUInt32BE(20)).toBe(size);
+    }
+  });
+
+  it("declares a maskable launcher icon", () => {
+    expect(
+      manifest.icons.some(
+        (entry) =>
+          entry.purpose?.split(/\\s+/).includes("maskable") &&
+          entry.type === "image/png",
+      ),
+    ).toBe(true);
+  });
+});
