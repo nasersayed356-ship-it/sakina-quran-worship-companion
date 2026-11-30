@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { NAV_ITEMS } from "@/lib/nav";
 import { useSettings } from "@/hooks/use-settings";
 import { cn } from "@/lib/utils";
+import { navigateBackOrHome } from "@/lib/navigation";
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
@@ -102,10 +103,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => {
-                  if (canGoBack) router.history.back();
-                  else void navigate({ to: "/" });
-                }}
+                onClick={() =>
+                  navigateBackOrHome(
+                    canGoBack,
+                    () => router.history.back(),
+                    () => void navigate({ to: "/" }),
+                  )
+                }
                 aria-label="الرجوع إلى الصفحة السابقة أو الرئيسية"
                 className="min-h-11 gap-2 text-primary hover:bg-primary/10"
               >
