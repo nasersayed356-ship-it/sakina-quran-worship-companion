@@ -230,6 +230,17 @@ export function AdhanDownloadCard() {
       </div>
 
       <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">أذان الظهر — الشيخ أحمد سليمان السعدني</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          رابط مشاهدة خارجي لمقطع منشور على قناة «روائع إذاعة القرآن» بتاريخ ٢ يونيو ٢٠٢٣، ويذكر وصف الناشر أن الأذان أُذيع عبر إذاعة القرآن الكريم بالقاهرة يوم ١ يونيو ٢٠٢٣. النسبة والعنوان مثبتان في بيانات النشر، لكن القناة ليست موثقة هنا كحساب رسمي للإذاعة؛ لذلك لا نعتبره ملفًا أصليًا صادرًا من الإذاعة ولا نمنح إذنًا بالتنزيل أو إعادة الاستخدام.
+        </p>
+        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.youtube.com/watch?v=qOcjGF66m90" target="_blank" rel="noopener noreferrer">
+          مشاهدة أذان الظهر بصوت الشيخ أحمد سليمان السعدني
+          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+        </a>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border p-3">
         <p className="font-medium">روابط القناة الرسمية للشيخ طه الفشني — نسخ نشر إضافية</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
           تنشر القناة الرسمية للشيخ طه الفشني مقطعين معنّونين «أذان بمقام رصد» و«أذان بمقام الحجاز». أُضيفا كمرجعين رسميين للمشاهدة فقط، ولا نعدّهما تسجيلين تاريخيين مستقلين إضافيين قبل المقارنة السمعية؛ فقد يكونان نسختين منشورتين من تسجيلات سبق إدراجها. لا يتيح هذا الربط تنزيل الصوت أو إعادة استخدامه.
