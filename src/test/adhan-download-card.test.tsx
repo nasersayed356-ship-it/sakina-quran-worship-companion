@@ -22,7 +22,9 @@ describe("AdhanDownloadCard", () => {
     expect(radio).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText(/٣٥ مدخلًا/)).toBeInTheDocument();
     expect(screen.getByText(/١٩٤ تسجيلًا إجمالًا/)).toBeInTheDocument();
-    expect(screen.getByText(/١٤٦ تسجيلًا ضمن تصنيف/)).toBeInTheDocument();
+    expect(screen.getByText(/١٤٦ في تصنيف/)).toBeInTheDocument();
+    expect(screen.getByText(/الأصوات التسعة/)).toBeInTheDocument();
+    expect(screen.getByText(/نصر الدين طوبار/)).toBeInTheDocument();
     expect(screen.getByText(/لا تنسخ سكينة التسجيلات/)).toBeInTheDocument();
   });
 
