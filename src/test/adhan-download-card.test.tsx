@@ -360,4 +360,20 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/هذا رابط توثيق هندسي وليس ميزة مزامنة منفّذة بعد/)).toBeInTheDocument();
   });
 
+
+  it("documents separate chapter-recitation and ayah-recitation catalogs", () => {
+    render(<AdhanDownloadCard />);
+    const audioDocs = screen.getByRole("link", { name: "تفاصيل الفصل بين معرّفات المصحف والآية" });
+    expect(audioDocs).toHaveAttribute("href", "https://api-docs.quran.com/docs/sdk/javascript/audio/");
+    expect(audioDocs).toHaveAttribute("target", "_blank");
+    expect(audioDocs).toHaveAttribute("rel", "noopener noreferrer");
+
+    const chapterDocs = screen.getByRole("link", { name: "مخطط ملف السورة والتوقيتات" });
+    expect(chapterDocs).toHaveAttribute("href", "https://api-docs.quran.com/docs/content_apis_versioned/4.0.0/chapter-reciter-audio-file/");
+    expect(chapterDocs).toHaveAttribute("target", "_blank");
+    expect(chapterDocs).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/معرّف القارئ في فهرس chapter_recitations ليس هو بالضرورة معرّفه في فهرس recitations/)).toBeInTheDocument();
+    expect(screen.getByText(/تُعرض توقيتات المقاطع بالمللي ثانية/)).toBeInTheDocument();
+  });
+
 });
