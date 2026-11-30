@@ -486,6 +486,21 @@ export function AdhanDownloadCard() {
         </div>
 
         <div className="mt-3 rounded-xl border border-border p-3">
+          <p className="font-medium">مزامنة التلاوة مع الآيات — Content Sync</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            توثّق Quran Foundation مجموعتي recitations وchapter_recitations ضمن المزامنة، وتشمل بيانات ملفات الصوت وتوقيتات الآيات والكلمات حيث تتوفر. يمكن أن تمهّد هذه البيانات لتظليل الآية أثناء الاستماع، والانتقال إلى موضعها، والتكرار والحفظ. يجب تحديث الموارد المتزامنة كل ٧ أيام على الأقل عند توفر الاتصال، وتطبيق التعديلات والحذف وتغييرات روابط الصوت. هذا رابط توثيق هندسي وليس ميزة مزامنة منفّذة بعد.
+          </p>
+          <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://api-docs.quran.com/docs/tutorials/content-sync/getting-started/" target="_blank" rel="noopener noreferrer">
+            دليل Content Sync الرسمي
+            <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+          </a>
+          <a className="mt-2 ml-4 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://api-docs.quran.com/docs/sdk/javascript/audio/" target="_blank" rel="noopener noreferrer">
+            مرجع Audio API وتوقيتات التلاوة
+            <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+          </a>
+        </div>
+
+        <div className="mt-3 rounded-xl border border-border p-3">
           <p className="font-medium">ضوابط اختيار التسجيل داخل سكينة</p>
           <ul className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
             <li>تمييز المرتّل عن المجوّد وعن المصحف المعلّم، وعدم وضع وصف تعليمي على تسجيل غير مخصص للتعليم.</li>
