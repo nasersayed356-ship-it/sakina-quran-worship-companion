@@ -129,6 +129,15 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/لا يحدد مؤذنًا فرديًا/)).toBeInTheDocument();
   });
 
+  it("links to the CC0 Khan El Khalili Isha adhan soundscape separately", () => {
+    render(<AdhanDownloadCard />);
+    const link = screen.getByRole("link", { name: /فتح أرشيف Masmaa — تسجيل خان الخليلي/ });
+    expect(link).toHaveAttribute("href", "https://www.masmaa.org/en/archive/6");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/ليس تسجيل مؤذن منفرد/)).toBeInTheDocument();
+  });
+
   it("keeps the separate international muezzin collection available", () => {
     render(<AdhanDownloadCard />);
     expect(screen.getByRole("link", { name: /مكتبة أذان الحرم المكي بأصوات متعددة/ }))
