@@ -56,6 +56,17 @@ export function AdhanDownloadCard() {
         </Button>
         <Button asChild variant="outline" className="w-full sm:w-auto">
           <a
+            href="https://www.repository.cam.ac.uk/collections/7ec45509-5178-447e-96c5-a2baa7e47e9c"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="فتح المجموعة الكاملة لأرشيف أصوات وأوجه الأذان في القاهرة بجامعة كامبريدج"
+          >
+            المجموعة الكاملة لأرشيف القاهرة
+            <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+          </a>
+        </Button>
+        <Button asChild variant="outline" className="w-full sm:w-auto">
+          <a
             href="https://misrquran.gov.eg/"
             target="_blank"
             rel="noopener noreferrer"
@@ -70,7 +81,7 @@ export function AdhanDownloadCard() {
         تفتح الأزرار المصادر الأصلية. لا تنسخ سكينة التسجيلات ولا تعيد توزيعها أو تتيح تنزيلها من خوادمها قبل التحقق من إذن صاحب التسجيل وشروطه. قد تختلف إمكانية الاستماع والتنزيل بحسب المصدر.
       </p>
       <p className="mt-2 text-xs leading-6 text-muted-foreground">
-        يضم أرشيف كامبريدج تسجيلات ميدانية لمؤذنين في مساجد القاهرة، ومنها عمر مكرم والسلطان حسن والسلطان أبي العلا. تظل الملفات خاضعة لشروط أصحاب الحقوق والمستودع.
+        يضم أرشيف كامبريدج تسجيلات ميدانية لمؤذنين في مساجد القاهرة، ومنها عمر مكرم والسلطان حسن والسلطان أبي العلا، إضافة إلى مشاهد صوتية جماعية من أحياء القاهرة. تظل الملفات خاضعة لشروط أصحاب الحقوق والمستودع.
       </p>
       <div className="mt-4 border-t border-border pt-3">
         <p className="text-sm font-medium">أصوات أخرى من خارج مصر</p>
