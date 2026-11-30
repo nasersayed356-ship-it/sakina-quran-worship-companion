@@ -156,8 +156,15 @@ export async function appendRecordingDraftChunk(
   }
   const db = await openDb(factory);
   try {
-    const tx = db.transaction(DRAFT_CHUNK_STORE, "readwrite");
-    tx.objectStore(DRAFT_CHUNK_STORE).put(chunk, [id, sequence]);
+    const tx = db.transaction([DRAFT_STORE, DRAFT_CHUNK_STORE], "readwrite");
+    const draftRequest = tx.objectStore(DRAFT_STORE).get(id);
+    draftRequest.onsuccess = () => {
+      if (!draftSchema.safeParse(draftRequest.result).success) {
+        tx.abort();
+        return;
+      }
+      tx.objectStore(DRAFT_CHUNK_STORE).put(chunk, [id, sequence]);
+    };
     await txDone(tx);
   } finally {
     db.close();
@@ -187,10 +194,16 @@ export async function getRecordingDraftAudio(id: string, factory?: IDBFactory): 
     const tx = db.transaction([DRAFT_STORE, DRAFT_CHUNK_STORE], "readonly");
     const draftPromise = req(tx.objectStore(DRAFT_STORE).get(id));
     const range = IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]);
-    const chunksPromise = req(tx.objectStore(DRAFT_CHUNK_STORE).getAll(range));
-    const [rawDraft, chunks] = await Promise.all([draftPromise, chunksPromise]);
+    const chunkStore = tx.objectStore(DRAFT_CHUNK_STORE);
+    const keysPromise = req(chunkStore.getAllKeys(range));
+    const chunksPromise = req(chunkStore.getAll(range));
+    const [rawDraft, keys, chunks] = await Promise.all([draftPromise, keysPromise, chunksPromise]);
     const draft = draftSchema.safeParse(rawDraft);
     if (!draft.success || !chunks.length || chunks.some((chunk) => !(chunk instanceof Blob) || chunk.size <= 0)) return null;
+    const contiguous = keys.every((key, index) =>
+      Array.isArray(key) && key[0] === id && key[1] === index,
+    );
+    if (!contiguous || keys.length !== chunks.length) return null;
     return new Blob(chunks as Blob[], { type: draft.data.mimeType || "application/octet-stream" });
   } finally {
     db.close();
