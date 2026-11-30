@@ -138,6 +138,16 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/ليس تسجيل مؤذن منفرد/)).toBeInTheDocument();
   });
 
+  it("lists the Giza Quranic street soundscape separately from adhan recordings", () => {
+    render(<AdhanDownloadCard />);
+    const link = screen.getByRole("link", { name: /الاستماع إلى التلاوة المسائية وضجيج الشارع — الجيزة، Masmaa/ });
+    expect(link).toHaveAttribute("href", "https://www.masmaa.org/ar/audio/%D8%A7%D9%84%D8%AA%D9%84%D8%A7%D9%88%D8%A9-%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%A6%D9%8A%D8%A9-%D9%88%D8%B6%D8%AC%D9%8A%D8%AC-%D8%A7%D9%84%D8%B4%D8%A7%D8%B1%D8%B9-%D8%A7%D9%84%D8%AC%D9%8A%D8%B2%D8%A9");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/ليس أذانًا ولا تسجيلًا لمؤذن/)).toBeInTheDocument();
+    expect(screen.getByText(/ترخيص الصفحة CC0/)).toBeInTheDocument();
+  });
+
   it("links to the secondary Egypt adhan discovery index with rights caveat", () => {
     render(<AdhanDownloadCard />);
     const link = screen.getByRole("link", { name: /استعراض فهرس الأذان المصنّف تحت مصر — Assabile/ });
