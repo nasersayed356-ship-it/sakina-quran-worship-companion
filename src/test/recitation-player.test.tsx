@@ -114,4 +114,32 @@ describe("RecitationProvider lifecycle", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+
+  it("retries a rejected track after the user explicitly requests playback again", async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play")
+      .mockRejectedValueOnce(new DOMException("Autoplay blocked", "NotAllowedError"))
+      .mockResolvedValueOnce(undefined);
+    render(<RecitationProvider><Controls /></RecitationProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "ابدأ" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "إعادة تحميل التلاوة" }));
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+    fireEvent.play(document.querySelector("audio")!);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("pauses the previous media element before starting a newly selected surah", async () => {
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause");
+    render(<RecitationProvider><Controls /></RecitationProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "ابدأ" }));
+    await waitFor(() => expect(document.querySelector("audio")?.getAttribute("src")).toBe("https://audio.example/1.mp3"));
+    const pausesBeforeSwitch = pause.mock.calls.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "السورة الثانية" }));
+    await waitFor(() => expect(document.querySelector("audio")?.getAttribute("src")).toBe("https://audio.example/2.mp3"));
+    expect(pause.mock.calls.length).toBeGreaterThan(pausesBeforeSwitch);
+  });
+
 });
