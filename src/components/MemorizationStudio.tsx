@@ -16,13 +16,20 @@ import {
   type VerseRange,
 } from "@/lib/memorization";
 import {
+  appendRecordingDraftChunk,
+  completeRecordingDraft,
+  createRecordingDraft,
   deleteRecording,
+  discardRecordingDraft,
   getRecordingAudio,
+  getRecordingDraftAudio,
+  listRecordingDrafts,
   listRecordings,
   QuotaExceeded,
   recordingsSupported,
   saveRecording,
   updateRecordingMeta,
+  type RecordingDraft,
 } from "@/lib/recordings-db";
 import type { QuranData } from "@/lib/quran";
 import { cn } from "@/lib/utils";
@@ -48,7 +55,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [elapsedMs, setElapsedMs] = useState(0);
   const [pending, setPending] = useState<{
     blob: Blob;
-    durationMs: number;
+    durationMs: number | null;
+    draft: RecordingDraft | null;
     surah: number;
     surahName: string;
     from: number;
@@ -62,11 +70,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const microphoneRequestRef = useRef(0);
   const microphoneRequestPendingRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
+  const draftWriteChainRef = useRef<Promise<void>>(Promise.resolve());
+  const draftSequenceRef = useRef(0);
+  const draftWriteFailedRef = useRef(false);
   const recorderFailedRef = useRef(false);
   const startedAtRef = useRef(0);
   // Library
   const [storageOk, setStorageOk] = useState(true);
   const [library, setLibrary] = useState<RecordingMeta[]>([]);
+  const [recoveryDrafts, setRecoveryDrafts] = useState<RecordingDraft[]>([]);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const audioUrlsRef = useRef(new Set<string>());
@@ -106,13 +118,22 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       setRecorder("unsupported");
     }
     if (!recordingsSupported()) setStorageOk(false);
-    else listRecordings()
-      .then((items) => {
-        if (mountedRef.current) setLibrary(items);
-      })
-      .catch(() => {
-        if (mountedRef.current) setStorageOk(false);
-      });
+    else {
+      listRecordings()
+        .then((items) => {
+          if (mountedRef.current) setLibrary(items);
+        })
+        .catch(() => {
+          if (mountedRef.current) setStorageOk(false);
+        });
+      listRecordingDrafts()
+        .then((items) => {
+          if (mountedRef.current) setRecoveryDrafts(items);
+        })
+        .catch(() => {
+          if (mountedRef.current) setStorageOk(false);
+        });
+    }
     try {
       setReview(loadReviewList(window.localStorage));
     } catch {
@@ -151,6 +172,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const startRecording = async () => {
     if (microphoneRequestPendingRef.current || mediaRef.current?.state === "recording") return;
+    if (pending?.draft) {
+      try {
+        await discardRecordingDraft(pending.draft.id);
+        setRecoveryDrafts((items) => items.filter((item) => item.id !== pending.draft?.id));
+      } catch {
+        toast.error("تعذّر تنظيف التسجيل المرحلي السابق؛ لم نبدأ تسجيلًا جديدًا");
+        return;
+      }
+    }
     const recordingSelection = {
       surah: surah?.id ?? surahId,
       surahName: surah?.name ?? "",
@@ -163,6 +193,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     setRecorder("requesting");
     setPending(null);
     let acquiredStream: MediaStream | null = null;
+    let draft: RecordingDraft | null = null;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       acquiredStream = stream;
@@ -173,10 +204,34 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       }
       const media = new MediaRecorder(stream);
       mediaRef.current = media;
+      draft = {
+        id: crypto.randomUUID(),
+        ...recordingSelection,
+        startedAt: new Date().toISOString(),
+        mimeType: media.mimeType || "audio/webm",
+      };
+      await createRecordingDraft(draft);
+      if (!mountedRef.current || microphoneRequestRef.current !== requestId) {
+        await discardRecordingDraft(draft.id);
+        stream.getTracks().forEach((track) => track.stop());
+        acquiredStream = null;
+        return;
+      }
       chunksRef.current = [];
+      draftSequenceRef.current = 0;
+      draftWriteChainRef.current = Promise.resolve();
+      draftWriteFailedRef.current = false;
       recorderFailedRef.current = false;
       media.ondataavailable = (e) => {
-        if (mediaRef.current === media && e.data.size > 0) chunksRef.current.push(e.data);
+        if (mediaRef.current !== media || e.data.size <= 0) return;
+        const sequence = draftSequenceRef.current++;
+        const chunk = e.data;
+        chunksRef.current.push(chunk);
+        draftWriteChainRef.current = draftWriteChainRef.current
+          .then(() => appendRecordingDraftChunk(draft!.id, sequence, chunk))
+          .catch(() => {
+            draftWriteFailedRef.current = true;
+          });
       };
       media.onerror = () => {
         if (mediaRef.current === media) recorderFailedRef.current = true;
@@ -184,35 +239,45 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       media.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         if (mediaRef.current === media) mediaRef.current = null;
-        if (!mountedRef.current) {
+        void (async () => {
+          await draftWriteChainRef.current;
+          if (!mountedRef.current) {
+            chunksRef.current = [];
+            return;
+          }
+          const durationMs = Date.now() - startedAtRef.current;
+          setElapsedMs(durationMs);
+          const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
           chunksRef.current = [];
-          return;
-        }
-        const durationMs = Date.now() - startedAtRef.current;
-        setElapsedMs(durationMs);
-        const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
-        chunksRef.current = [];
-        if (recorderFailedRef.current || blob.size === 0) {
-          recorderFailedRef.current = false;
-          setRecorder("error");
-          setTestRecorded(false);
-          toast.error("تعذّر إكمال التسجيل؛ لم نحفظ ملفًا غير مكتمل أو فارغًا");
-          return;
-        }
-        setPending({ blob, durationMs, ...recordingSelection });
-        setRecorder("idle");
-        setTestRecorded(true);
-        setTitle((t) => t || defaultRecordingTitle(recordingSelection.surahName, recordingSelection.from, recordingSelection.to));
+          if (recorderFailedRef.current || draftWriteFailedRef.current || blob.size === 0) {
+            recorderFailedRef.current = false;
+            draftWriteFailedRef.current = false;
+            try {
+              await discardRecordingDraft(draft!.id);
+            } catch {
+              // Keep the draft visible for explicit recovery/discard if cleanup fails.
+              setRecoveryDrafts((items) => [draft!, ...items.filter((item) => item.id !== draft!.id)]);
+            }
+            setRecorder("error");
+            setTestRecorded(false);
+            toast.error("تعذّر إكمال التسجيل أو حفظ أجزائه؛ لم نعتمده كتسجيل مكتمل");
+            return;
+          }
+          setPending({ blob, durationMs, draft, ...recordingSelection });
+          setRecoveryDrafts((items) => items.filter((item) => item.id !== draft!.id));
+          setRecorder("idle");
+          setTestRecorded(true);
+          setTitle((t) => t || defaultRecordingTitle(recordingSelection.surahName, recordingSelection.from, recordingSelection.to));
+        })();
       };
       startedAtRef.current = Date.now();
       setElapsedMs(0);
-      media.start();
-      acquiredStream = null; // The recorder's onstop handler now owns track cleanup.
+      media.start(1000);
+      acquiredStream = null; // The recorder's stop handler now owns track cleanup.
       setRecorder("recording");
     } catch (err) {
       const failedRecorder = mediaRef.current;
       if (failedRecorder) {
-        // A failed start must not leave a recorder or microphone stream active.
         failedRecorder.ondataavailable = null;
         failedRecorder.onstop = null;
         failedRecorder.onerror = null;
@@ -226,11 +291,18 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         mediaRef.current = null;
       }
       acquiredStream?.getTracks().forEach((track) => track.stop());
+      if (draft) {
+        try {
+          await discardRecordingDraft(draft.id);
+        } catch {
+          setRecoveryDrafts((items) => [draft!, ...items.filter((item) => item.id !== draft!.id)]);
+        }
+      }
       if (!mountedRef.current || microphoneRequestRef.current !== requestId) return;
       if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError")) setRecorder("denied");
       else {
         setRecorder("error");
-        toast.error("تعذّر الوصول إلى الميكروفون؛ تحقق من الجهاز ثم أعد المحاولة");
+        toast.error("تعذّر بدء التسجيل أو تهيئة التخزين المرحلي؛ تحقق من الجهاز ثم أعد المحاولة");
       }
     } finally {
       if (microphoneRequestRef.current === requestId) microphoneRequestPendingRef.current = false;
