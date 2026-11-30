@@ -469,6 +469,23 @@ export function AdhanDownloadCard() {
         </div>
 
         <div className="mt-3 rounded-xl border border-border p-3">
+          <p className="font-medium">Quran Foundation — QuranicAudio ومزامنة التلاوة</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            مصدر إضافي للتلاوات الصوتية وبيانات مزامنة الآيات. توضح وثائق Quran Foundation أن QuranicAudio تابع لها، وأن البث من مضيفيها مسموح وفق شروط المطورين مع ذكر نسبة Quran Foundation والقارئ، وعدم إعادة استضافة الملفات. وتسمح الشروط بالتنزيل الاختياري إلى التخزين الخاص داخل جهاز المستخدم للاستماع دون اتصال، بشرط عدم تصدير الملف أو إتاحته للتطبيقات الأخرى، ومراعاة المزامنة والحذف عند سحب التسجيل أو تغيّر رابطه. لا تحفظ سكينة نسخًا صوتية على خوادمها.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+            <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://quranicaudio.com/" target="_blank" rel="noopener noreferrer">
+              استعراض QuranicAudio
+              <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+            </a>
+            <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://api-docs.quran.com/docs/tutorials/faq/" target="_blank" rel="noopener noreferrer">
+              شروط الصوت والتنزيل دون اتصال — Quran Foundation
+              <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+            </a>
+          </div>
+        </div>
+
+        <div className="mt-3 rounded-xl border border-border p-3">
           <p className="font-medium">ضوابط اختيار التسجيل داخل سكينة</p>
           <ul className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
             <li>تمييز المرتّل عن المجوّد وعن المصحف المعلّم، وعدم وضع وصف تعليمي على تسجيل غير مخصص للتعليم.</li>
