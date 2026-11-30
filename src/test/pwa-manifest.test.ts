@@ -116,7 +116,7 @@ describe("SAKINA service worker safety boundary", () => {
     expect(rootRoute).toContain('registration.removeEventListener("updatefound", updateFoundHandler)');
     expect(rootRoute).toContain('installingWorker.removeEventListener("statechange", installingWorkerStateHandler)');
     expect(rootRoute).toContain('document.removeEventListener("visibilitychange", checkForUpdate)');
-    expect(rootRoute).toContain("if (!disposed) return;");
+    expect(rootRoute).toContain('if (!disposed && document.visibilityState === "visible")');
     expect(rootRoute).toContain("if (disposed) return;");
     expect(rootRoute).toContain('worker.state === "activated" || worker.state === "redundant"');
   });
