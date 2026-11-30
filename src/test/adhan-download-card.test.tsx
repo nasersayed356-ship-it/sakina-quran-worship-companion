@@ -49,7 +49,8 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/الشيخ محمود إسماعيل الشريف — ٣:٥٤/)).toBeInTheDocument();
     expect(screen.getByText(/نصر الدين طوبار/)).toBeInTheDocument();
     expect(screen.getByText(/لا تنسخ سكينة التسجيلات/)).toBeInTheDocument();
-    expect(screen.getByText(/تختلف في اسم المؤدي بين العنوان/)).toBeInTheDocument();
+    expect(screen.getByText(/نموذج الإيداع الأصلي يسمي المؤدي الشيخ شعبان محمد شعبان شحاتة/)).toBeInTheDocument();
+    expect(screen.getByText(/بينما يذكر الوصف المختصر للعنصر «Sheikh Said»/)).toBeInTheDocument();
   });
 
 
@@ -77,6 +78,7 @@ describe("AdhanDownloadCard", () => {
       ["الشيخ سيد النقشبندي", "https://misrquran.gov.eg/audio-details/ae587b62-9cdb-4ced-9808-3d44ebea3b71"],
       ["الشيخ شعبان عبد العزيز الصياد", "https://misrquran.gov.eg/audio-details/5d323ea4-d6d9-4eb6-9e50-8dbdc28cbf87"],
       ["الشيخ محمود محمد الخشت", "https://misrquran.gov.eg/audio-details/49f6f650-ad42-47d0-bea7-848218c31025"],
+      ["الشيخ محمود محمد رمضان", "https://misrquran.gov.eg/audio-details/3d47acbf-b658-4ebd-b497-22b098784944"],
     ];
     for (const [name, href] of links) {
       const link = screen.getByRole("link", { name });
