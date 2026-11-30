@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QuranReader } from "@/components/QuranReader";
 import { SettingsProvider } from "@/hooks/use-settings";
@@ -36,7 +36,7 @@ const data: QuranData = {
   ],
 };
 
-afterEach(() => { window.localStorage.clear(); vi.unstubAllGlobals(); });
+afterEach(() => { window.localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("QuranReader deep-link persistence", () => {
   it("saves initial and changed URL focus while preserving bookmarks", async () => {
@@ -76,4 +76,20 @@ describe("QuranReader deep-link persistence", () => {
       expect(saved.bookmarks).toEqual([bookmark]);
     });
   });
+  it("shows a warning when browser storage access is blocked", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+
+    render(
+      <SettingsProvider>
+        <QuranReader data={data} />
+      </SettingsProvider>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "التخزين غير متاح",
+    );
+  });
+
 });
