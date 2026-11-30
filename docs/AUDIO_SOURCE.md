@@ -438,3 +438,14 @@
   - FAQ (Audio and recitations): https://api-docs.quran.com/docs/tutorials/faq/
 - أضيفت روابط الدليل وAudio API إلى بطاقة المكتبة واختبارها.
 - لم تُشغّل الاختبارات أو Build أو Lint. لا دمج ولا نشر.
+
+
+### فصل فهارس المصحف الكامل عن فهارس الآية بآية
+- لا تستخدم سكينة معرّف قارئ `chapter_recitations` مع واجهة تشغيل `recitations` أو العكس؛ فهما فهرسان مستقلان ومعرّفاهما ليسا قابلين للتبادل حتى إن كان المحتوى الصوتي مرتبطًا.
+- المصحف سورةً بسورة يستخدم `chapter_recitations` ومعرّف `Audio::Recitation.id`، بينما التلاوة آيةً آيةً تستخدم `recitations` ومعرّف `Recitation.id`.
+- تسجيل السورة قد يعيد توقيتات الآيات، ومع خيار المقاطع قد يعيد توقيتات الكلمات. قيم البداية والنهاية بالمللي ثانية من بداية ملف السورة؛ مقاطع الكلمات تكون tuples من `[oneBasedWordIndex, startMs, endMs]`. استخدم `durationMs` عند توفره للحساب الدقيق، ولا تفترض توفر المقاطع لكل تسجيل.
+- عند غياب التوقيتات، يستمر التشغيل العادي دون تظليل متزامن؛ لا تخترع توقيتات أو تستنتجها من طول السورة.
+- لا تخلط صوت كلمة منفردة (`word.audioUrl`) مع تسجيل الآية أو السورة؛ لكل منها مسار مختلف في API.
+- مرجع Audio API: https://api-docs.quran.com/docs/sdk/javascript/audio/
+- مرجع chapter-reciter audio file: https://api-docs.quran.com/docs/content_apis_versioned/4.0.0/chapter-reciter-audio-file/
+- أضيفت بطاقة تنبيه وروابط مرجعية واختبار تحقق منها. لا يوجد تكامل مشغل منفذ حتى الآن.
