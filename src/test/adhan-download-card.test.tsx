@@ -181,7 +181,7 @@ describe("AdhanDownloadCard", () => {
       ["أذان بصوت أحمد علي — مصر (كما ورد في المصدر)", "https://audio.islamweb.net/audio/info/405192"],
     ];
     for (const [name, href] of links) {
-      const link = screen.getByRole("link", { name: new RegExp(name) });
+      const link = screen.getByRole("link", { name: name });
       expect(link).toHaveAttribute("href", href);
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -232,7 +232,7 @@ describe("AdhanDownloadCard", () => {
       ["أذان الفجر للشيخ محمد عمران — مقام الهزام", "https://www.youtube.com/watch?v=zAp8JdO_BRY"],
     ];
     for (const [name, href] of links) {
-      const link = screen.getByRole("link", { name: new RegExp(name) });
+      const link = screen.getByRole("link", { name: name });
       expect(link).toHaveAttribute("href", href);
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
