@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { useSettings } from "@/hooks/use-settings";
 import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validPosition, type QuranData } from "@/lib/quran";
-import { emptyReading, loadReading, saveReading, toggleBookmark, verseKey, type ReadingState, type VersePosition } from "@/lib/quran-storage";
+import { emptyReading, loadReading, saveReading, toggleBookmark, verseKey, withLastPosition, type ReadingState, type VersePosition } from "@/lib/quran-storage";
 import { cn } from "@/lib/utils";
 import { SurahRecitation } from "@/components/SurahRecitation";
 
@@ -55,6 +55,20 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     });
     return () => cancelAnimationFrame(frame);
   }, [position]);
+
+  // A deep link may change while this route remains mounted. Keep the displayed
+  // verse and the persisted "last read" position in sync with that URL.
+  useEffect(() => {
+    if (!ready || !focus || !validPosition(data, focus)) return;
+    setPosition(focus);
+    setJump(String(focus.ayah));
+    const next = withLastPosition(readingRef.current, focus);
+    let ok = false;
+    try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
+    readingRef.current = next;
+    setReading(next);
+    setStorageError(!ok);
+  }, [data, focus?.surah, focus?.ayah, ready]);
 
   const persist = (next: ReadingState) => {
     let ok = false;
