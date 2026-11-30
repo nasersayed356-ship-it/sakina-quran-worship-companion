@@ -1,0 +1,72 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { RecitationProvider, useRecitations } from "@/components/RecitationPlayer";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) => <a {...props}>{children}</a>,
+}));
+vi.mock("@/components/ui/button", () => ({
+  Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props}>{children}</button>,
+}));
+vi.mock("@/components/ui/slider", () => ({
+  Slider: (props: React.InputHTMLAttributes<HTMLInputElement> & { value?: number[]; onValueChange?: (value: number[]) => void }) => (
+    <input type="range" aria-label={props["aria-label"]} value={props.value?.[0] ?? 0} onChange={(event) => props.onValueChange?.([Number(event.currentTarget.value)])} />
+  ),
+}));
+vi.mock("@/lib/recitations", () => ({
+  audioTime: (value: number) => String(value),
+  audioUrl: (_reciter: { id: string }, surah: number) => surah >= 1 && surah <= 3 ? `https://audio.example/${surah}.mp3` : null,
+  nextAvailableSurah: (_reciter: { id: string }, surah: number, step: -1 | 1) => {
+    const next = surah + step;
+    return next >= 1 && next <= 3 ? next : null;
+  },
+}));
+vi.mock("@/components/ArabicAudio", () => ({ pauseOtherAudio: vi.fn() }));
+
+const reciter = { id: "test", name: "قارئ تجريبي", path: "test", surahs: [1, 2, 3] } as const;
+function Controls() {
+  const { play } = useRecitations();
+  return <button onClick={() => play({ reciter: reciter as never, surah: 1, name: "الفاتحة" })}>ابدأ</button>;
+}
+
+describe("RecitationProvider lifecycle", () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("starts the selected track and reports a rejected autoplay attempt", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValueOnce(new DOMException("Autoplay blocked", "NotAllowedError"));
+    render(<RecitationProvider><Controls /></RecitationProvider>);
+
+    fireEvent.click(screen.getByRole("button", { name: "ابدأ" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("تعذّر تحميل التلاوة");
+    expect(HTMLMediaElement.prototype.load).toHaveBeenCalled();
+  });
+
+  it("clears the active track when the player is closed", async () => {
+    render(<RecitationProvider><Controls /></RecitationProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "ابدأ" }));
+
+    const close = await screen.findByRole("button", { name: "إغلاق المشغل" });
+    fireEvent.click(close);
+
+    await waitFor(() => expect(screen.queryByRole("region", { name: "مشغل التلاوات" })).not.toBeInTheDocument());
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+  });
+
+  it("changes to the next available surah without wrapping", async () => {
+    render(<RecitationProvider><Controls /></RecitationProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "ابدأ" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "السورة التالية" }));
+    expect(await screen.findByRole("link", { name: "سورة السورة ٢" })).toBeInTheDocument();
+  });
+});
