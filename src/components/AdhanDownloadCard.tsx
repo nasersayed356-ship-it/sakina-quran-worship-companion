@@ -167,6 +167,27 @@ export function AdhanDownloadCard() {
       </div>
 
       <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">مواد إذاعية مركبة إضافية — ابتهال وأذان الفجر</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          تسجل صفحات الأرشيف الرسمي هذه المواد بصيغة تجمع الابتهال وأذان الفجر؛ لذلك أُفردت عن قائمة الأذان المنفرد، ولا تُعرض على أنها ملفات أذان خالصة.
+        </p>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          <li>
+            <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://misrquran.gov.eg/episodedetails/d29da2e8-1018-485f-940c-194a9e87e582" target="_blank" rel="noopener noreferrer">
+              ابتهال وأذان الفجر — الشيخ إبراهيم الإسكندراني
+              <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+            </a>
+          </li>
+          <li>
+            <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://misrquran.gov.eg/episodedetails/30a9837e-cce0-44a6-836f-5861deb3ae90" target="_blank" rel="noopener noreferrer">
+              ابتهال وأذان الفجر — الشيخ محمد الطوخي
+              <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border p-3">
         <p className="font-medium">مادة أرشيفية من مسجد الإمام الحسين</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">تسجيل مركب يجمع ابتهالًا وأذان الفجر؛ وليس ملف أذان منفردًا.</p>
         <a
