@@ -255,6 +255,27 @@ export function AdhanDownloadCard() {
       </div>
 
       <div className="mt-4 rounded-xl border border-border p-3">
+        <p className="font-medium">صفحات تعريفية لمؤذنين مصريين رُصدت في الفهرس</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          تؤكد بطاقتا Assabile التعريفيتان وصف صاحبيهما بأنهما قارئان ومؤذنان من مصر. هذه صفحات تعريفية وليست روابط تسجيل أذان بعينه؛ لذلك لا نعرضهما كملفين صوتيين جاهزين ولا نضيف زر تنزيل.
+        </p>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          <li>
+            <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://ar.assabile.com/abdel-moneim-abdel-mobdi" target="_blank" rel="noopener noreferrer">
+              الشيخ عبد المنعم عبد المبدئ — صفحة التعريف
+              <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+            </a>
+          </li>
+          <li>
+            <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://ar.assabile.com/ahmed-al-haddad" target="_blank" rel="noopener noreferrer">
+              الشيخ أحمد الحداد — صفحة التعريف
+              <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border p-3">
         <p className="font-medium">فهرس استكشافي إضافي — ٢٨ تسجيل أذان مصنّفًا تحت مصر</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
           تعرض الصفحة ٢٨ تسجيلًا لا ٢٨ مؤذنًا مختلفًا؛ إذ تتكرر بعض الأسماء. ومن الأسماء التي تحتاج مراجعة فردية: عبد المنعم عبد المبدئ، أحمد الحداد، عمران منصور، عبد الله الذهبي، إبراهيم جبر أبو رحيق، إسماعيل الشيخ، محمد حمود، محمود الطوخي (وموضع التسجيل المذكور مسجد الرفاعي بالقاهرة)، وأحمد علي، إضافة إلى تسجيل لمؤذن غير معروف. الفهرس أداة اكتشاف فقط؛ لا يثبت وحده جنسية المؤدي أو صحة النسبة أو حقوق التنزيل وإعادة الاستخدام.
