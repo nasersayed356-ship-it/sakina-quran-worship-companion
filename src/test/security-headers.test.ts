@@ -35,3 +35,21 @@ describe("response security headers", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 });
+
+
+describe("server security header integration", () => {
+  it("wraps both successful SSR responses and normalized error responses", () => {
+    const serverEntry = readFileSync(
+      resolve(process.cwd(), "src/server.ts"),
+      "utf8",
+    );
+
+    expect(serverEntry).toContain(
+      "withSecurityHeaders(await normalizeCatastrophicSsrResponse(response), request.url)",
+    );
+    expect(serverEntry).toContain(
+      "return withSecurityHeaders(",
+    );
+    expect(serverEntry).toContain("renderErrorPage()");
+  });
+});
