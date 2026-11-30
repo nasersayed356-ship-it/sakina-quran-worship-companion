@@ -119,6 +119,16 @@ describe("AdhanDownloadCard", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
+
+  it("lists the CC0 Cairo morning adhan soundscape separately from named muezzins", () => {
+    render(<AdhanDownloadCard />);
+    const link = screen.getByRole("link", { name: /الاستماع إلى تسجيل أذان الصباح في القاهرة — Masmaa/ });
+    expect(link).toHaveAttribute("href", "https://www.masmaa.org/en/audio/morning-call-to-prayer-in-cairo");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/لا يحدد مؤذنًا فرديًا/)).toBeInTheDocument();
+  });
+
   it("keeps the separate international muezzin collection available", () => {
     render(<AdhanDownloadCard />);
     expect(screen.getByRole("link", { name: /مكتبة أذان الحرم المكي بأصوات متعددة/ }))
