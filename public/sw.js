@@ -29,7 +29,8 @@ async function cachePublicResponse(cache, request, response) {
     response.type === "basic" &&
     response.status === 200 &&
     response.headers.get("vary") !== "*" &&
-    !/\\b(?:private|no-store)\\b/i.test(cacheControl);
+    !cacheControl.includes("private") &&
+    !cacheControl.includes("no-store");
 
   if (!isPublicCacheable) return;
 
