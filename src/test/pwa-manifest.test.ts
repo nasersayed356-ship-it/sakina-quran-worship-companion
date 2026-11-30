@@ -68,4 +68,23 @@ describe("SAKINA install manifest", () => {
       ),
     ).toBe(true);
   });
+  it("provides a valid Apple touch icon referenced by the root document", () => {
+    const rootRoute = readFileSync(
+      resolve(process.cwd(), "src/routes/__root.tsx"),
+      "utf8",
+    );
+    const iconPath = resolve(publicDirectory, "icons/apple-touch-icon.png");
+
+    expect(rootRoute).toContain('rel: "apple-touch-icon"');
+    expect(rootRoute).toContain('href: "/icons/apple-touch-icon.png"');
+    expect(existsSync(iconPath)).toBe(true);
+
+    const bytes = readFileSync(iconPath);
+    expect(bytes.subarray(0, 8)).toEqual(
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    );
+    expect(bytes.readUInt32BE(16)).toBeGreaterThan(0);
+    expect(bytes.readUInt32BE(20)).toBeGreaterThan(0);
+  });
+
 });
