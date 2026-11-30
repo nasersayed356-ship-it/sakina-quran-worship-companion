@@ -30,7 +30,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       // version's schema strip it on the next save.
       if (
         raw !== null &&
-        Object.keys(parsed as Record<string, unknown>).some((key) => !(key in settingsSchema.shape))
+        Object.keys(parsed as Record<string, unknown>).some(
+          (key) => !Object.prototype.hasOwnProperty.call(settingsSchema.shape, key),
+        )
       ) {
         throw new Error("Stored settings contain fields from an unknown schema version");
       }
