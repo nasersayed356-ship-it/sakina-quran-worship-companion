@@ -180,5 +180,23 @@ describe("RecitationProvider lifecycle", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("ignores a pending play rejection after the user pauses the active track", async () => {
+    let rejectPending!: (reason?: unknown) => void;
+    const pending = new Promise<void>((_resolve, reject) => { rejectPending = reject; });
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockReturnValueOnce(pending);
+    render(<RecitationProvider><Controls /></RecitationProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "ابدأ" }));
+    const audio = document.querySelector("audio")!;
+    fireEvent.play(audio);
+    fireEvent.click(await screen.findByRole("button", { name: "إيقاف التلاوة مؤقتًا" }));
+
+    rejectPending(new DOMException("Paused track rejected", "AbortError"));
+    await pending.catch(() => undefined);
+    await Promise.resolve();
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "تشغيل التلاوة" })).toBeInTheDocument();
+  });
+
 
 });
