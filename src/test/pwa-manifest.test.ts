@@ -149,6 +149,15 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain("await self.clients.claim()");
   });
 
+  it("does not let cache cleanup failures block service worker activation", () => {
+    const cleanupStart = worker.indexOf("// Cache cleanup is best-effort");
+    const claim = worker.indexOf("await self.clients.claim()", cleanupStart);
+    expect(cleanupStart).toBeGreaterThanOrEqual(0);
+    expect(worker.slice(cleanupStart, claim)).toContain("try {");
+    expect(worker.slice(cleanupStart, claim)).toContain("} catch {");
+    expect(claim).toBeGreaterThan(cleanupStart);
+  });
+
   it("uses network-first refresh for stable icon URLs", () => {
     expect(worker).toContain("Stable icon URLs use network-first");
     expect(worker).toContain("const response = await fetch(request);");
