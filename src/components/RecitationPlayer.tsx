@@ -54,7 +54,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     {track && <section className="recitation-dock border-t border-border bg-card text-card-foreground" aria-label="مشغل التلاوات">
       <div className="mx-auto grid max-w-5xl gap-2 px-4 py-3">
         <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1"><Link className="block truncate font-medium text-primary" to="/quran" search={{ surah: track.surah, ayah: 1 }}>سورة {track.name}</Link><p className="truncate text-xs text-muted-foreground">{track.reciter.name}</p></div>
+          <div className="min-w-0 flex-1"><Link className="block truncate font-medium text-primary" to="/quran" search={{ surah: track.surah, ayah: 1 }}>سورة {track.name}</Link><p className="truncate text-xs text-muted-foreground">{track.reciter.name} · {track.reciter.moshafName}</p></div>
           <Button variant="ghost" size="icon" aria-label="السورة السابقة" title="السورة السابقة" disabled={!nextAvailableSurah(track.reciter, track.surah, -1)} onClick={() => move(-1)}><SkipForward /></Button>
           <Button size="icon" aria-label={playing ? "إيقاف التلاوة مؤقتًا" : "تشغيل التلاوة"} title={playing ? "إيقاف مؤقت" : "تشغيل"} onClick={() => { if (playing) ref.current?.pause(); else begin(); }}>{playing ? <Pause /> : <Play />}</Button>
           <Button variant="ghost" size="icon" aria-label="السورة التالية" title="السورة التالية" disabled={!nextAvailableSurah(track.reciter, track.surah, 1)} onClick={() => move(1)}><SkipBack /></Button>
