@@ -204,7 +204,7 @@ export async function getRecordingDraftAudio(id: string, factory?: IDBFactory): 
       Array.isArray(key) && key[0] === id && key[1] === index,
     );
     if (!contiguous || keys.length !== chunks.length) return null;
-    return new Blob(chunks as Blob[], { type: draft.data.mimeType || "application/octet-stream" });
+    return new Blob(chunks as Blob[], { type: draft.data.mimeType || (chunks[0] as Blob).type || "application/octet-stream" });
   } finally {
     db.close();
   }
