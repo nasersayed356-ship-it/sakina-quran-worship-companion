@@ -65,7 +65,7 @@ function SettingsPage() {
           },
         });
         setLocating(false);
-        toast.success("تم حفظ الموقع على هذا الجهاز");
+        toast.success("تم تحديد الموقع؛ ستظهر حالة الحفظ هنا.");
       },
       (err) => {
         setLocating(false);
