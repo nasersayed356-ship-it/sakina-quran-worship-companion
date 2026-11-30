@@ -138,6 +138,15 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/ليس تسجيل مؤذن منفرد/)).toBeInTheDocument();
   });
 
+  it("links to the secondary Egypt adhan discovery index with rights caveat", () => {
+    render(<AdhanDownloadCard />);
+    const link = screen.getByRole("link", { name: /استعراض فهرس الأذان المصنّف تحت مصر — Assabile/ });
+    expect(link).toHaveAttribute("href", "https://www.assabile.com/adhan-call-prayer/egypt");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/لا يعني التصنيف وحده ثبوت جنسية المؤدي/)).toBeInTheDocument();
+  });
+
   it("keeps the separate international muezzin collection available", () => {
     render(<AdhanDownloadCard />);
     expect(screen.getByRole("link", { name: /مكتبة أذان الحرم المكي بأصوات متعددة/ }))
