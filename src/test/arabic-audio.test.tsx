@@ -58,4 +58,22 @@ describe("ArabicAudio source lifecycle", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(document.querySelector("audio")?.getAttribute("src")).toBe("https://audio.example/second.mp3");
   });
+  it("ignores a pending play rejection after the user pauses", async () => {
+    let rejectPending!: (reason?: unknown) => void;
+    const pending = new Promise<void>((_resolve, reject) => { rejectPending = reject; });
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockReturnValueOnce(pending);
+    render(<ArabicAudio src="https://audio.example/recording.mp3" label="التسجيل" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "تشغيل التسجيل" }));
+    const audio = document.querySelector("audio")!;
+    fireEvent.play(audio);
+    fireEvent.click(screen.getByRole("button", { name: "إيقاف التسجيل مؤقتًا" }));
+    rejectPending(new DOMException("Paused play rejected", "AbortError"));
+    await pending.catch(() => undefined);
+    await Promise.resolve();
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "تشغيل التسجيل" })).toBeInTheDocument();
+  });
+
 });
