@@ -151,7 +151,7 @@ describe("QuranReader deep-link persistence", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("التخزين غير متاح");
     screen.getByRole("button", { name: "فتح سورة الفاتحة" }).click();
-    screen.getByRole("button", { name: /حفظ موضع القراءة عند الآية/ }).click();
+    screen.getByRole("button", { name: "حفظ موضع القراءة عند الآية ١" }).click();
 
     expect(window.localStorage.getItem(READING_STORAGE_KEY)).toBe("{broken-json");
     expect(write).not.toHaveBeenCalledWith(READING_STORAGE_KEY, expect.any(String));
