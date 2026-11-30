@@ -209,7 +209,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         id: crypto.randomUUID(),
         ...recordingSelection,
         startedAt: new Date().toISOString(),
-        mimeType: media.mimeType || "audio/webm",
+        mimeType: media.mimeType || "",
       };
       await createRecordingDraft(draft);
       activeDraftIdsRef.current.add(draft.id);
