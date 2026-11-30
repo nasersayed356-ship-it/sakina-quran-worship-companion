@@ -405,6 +405,81 @@ export function AdhanDownloadCard() {
         </a>
       </div>
 
+      <div className="mt-6 rounded-2xl border border-gold/40 bg-card p-4 sm:p-5" aria-labelledby="quran-audio-library-title">
+        <div className="flex items-start gap-3">
+          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary" aria-hidden>
+            <Headphones className="size-6" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 id="quran-audio-library-title" className="font-semibold">مكتبة التلاوات القرآنية ومصادر المصحف الكامل</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              قسم مستقل للاستماع إلى التلاوات المصرية والتراثية والمصاحف المرتلة والمجوّدة، مع إمكان البحث باسم القارئ أو السورة أو الرواية. تُعرض المصادر الأصلية ولا تُنسخ الملفات إلى خوادم سكينة قبل التحقق من حقوق كل تسجيل وشروط مزود الخدمة.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-border p-3">
+          <p className="font-medium">أرشيف إذاعة القرآن الكريم المصرية — التلاوات المسجلة</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            فهرس المنارة المتصل بمكتبة الإذاعة يعرض ٦٥ قارئًا و٣٦٤٠ تلاوة في آخر مراجعة. تظهر فيه أسماء مصرية كثيرة، منها الحصري، عبد الباسط، المنشاوي، الطبلاوي، محمود علي البنا، مصطفى إسماعيل، أحمد نعينع، الشحات محمد أنور، علي حجاج السويسي، حلمي الجمل، محمد بدر حسين، وعبد الفتاح الطاروطي. الأعداد متغيرة، وهي مواد تلاوة لا تُحتسب ضمن الأذان.
+          </p>
+          <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://eslami-platform.vercel.app/recordings" target="_blank" rel="noopener noreferrer">
+            استعراض فهرس التلاوات المسجلة والبحث باسم القارئ أو السورة
+            <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+          </a>
+        </div>
+
+        <div className="mt-3 rounded-xl border border-border p-3">
+          <p className="font-medium">الأرشيف الرسمي — مصر قرآن كريم</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            مرجع أساسي للتسجيلات الإذاعية النادرة والمصاحف الكاملة بمختلف القراءات، إضافة إلى البرامج الدينية والأدعية. أعلنت وزارة الاتصالات أن الأرشيف يتجاوز ٦٠ عامًا ويضم أكثر من ٣٠٠٠ تلاوة نادرة وأكثر من ٢٠ مصحفًا كاملًا بمختلف القراءات. نفتح المصدر الرسمي ولا نفترض أن كل ملف متاح للتنزيل أو إعادة الاستخدام.
+          </p>
+          <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://misrquran.gov.eg/" target="_blank" rel="noopener noreferrer">
+            فتح منصة مصر قرآن كريم الرسمية
+            <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+          </a>
+        </div>
+
+        <div className="mt-3 rounded-xl border border-border p-3">
+          <p className="font-medium">مكتبة المصاحف المرتلة والمجوّدة — MP3Quran</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            فهرس تقني يتيح استعراض القراء والمصاحف والسور والروايات المتاحة، مع واجهة API موثقة للمطورين. يفيد في بناء بحث منظم داخل سكينة بدل تثبيت قائمة أسماء جامدة؛ يجب مراجعة شروط الخدمة وحقوق كل تسجيل قبل البث أو التنزيل أو التخزين.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+            <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.mp3quran.net/ar" target="_blank" rel="noopener noreferrer">
+              تصفح مكتبة MP3Quran
+              <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+            </a>
+            <a className="inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.mp3quran.net/ar/api" target="_blank" rel="noopener noreferrer">
+              توثيق واجهة المطورين والروايات
+              <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+            </a>
+          </div>
+        </div>
+
+        <div className="mt-3 rounded-xl border border-border p-3">
+          <p className="font-medium">التلاوة آيةً آية — EveryAyah</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            مصدر استكشافي للتسجيلات المجزأة بحسب الآية، ويمكن أن يخدم لاحقًا مزامنة التلاوة مع تظليل الآية والتكرار للحفظ. لا نعتبر توفر الملفات ترخيصًا عامًا؛ يجب تثبيت مصدر كل رواية وقارئ وشروط استخدامها قبل ربطها تشغيليًا.
+          </p>
+          <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://everyayah.com/" target="_blank" rel="noopener noreferrer">
+            استعراض أرشيف EveryAyah
+            <ExternalLink className="size-3.5 opacity-70" aria-hidden />
+          </a>
+        </div>
+
+        <div className="mt-3 rounded-xl border border-border p-3">
+          <p className="font-medium">ضوابط اختيار التسجيل داخل سكينة</p>
+          <ul className="mt-2 grid gap-1 text-xs leading-5 text-muted-foreground">
+            <li>تمييز المرتّل عن المجوّد وعن المصحف المعلّم، وعدم وضع وصف تعليمي على تسجيل غير مخصص للتعليم.</li>
+            <li>إظهار اسم القارئ والرواية والسورة ومصدر التسجيل، والتنبيه عند نقص أي معلومة أو وجود اختلاف في النسبة.</li>
+            <li>فحص اكتمال السور وجودة الصوت وخلو التسجيل من القطع والتشويش قبل اعتماده ضمن قوائم سكينة.</li>
+            <li>إتاحة التنزيل دون اتصال فقط بعد ثبوت الإذن المناسب لكل ملف؛ وإلا يكون الاستماع من المصدر وفق شروطه.</li>
+            <li>عدم استبدال نص القرآن أو توقيت الآيات اعتمادًا على ملفات صوتية؛ يبقى نص المصحف من مصدره النصي المعتمد.</li>
+          </ul>
+        </div>
+      </div>
+
       <div className="mt-4 border-t border-border pt-3">
         <p className="text-sm font-medium">أصوات أخرى من خارج مصر</p>
         <a
