@@ -1,36 +1,118 @@
 import { describe, expect, it } from "vitest";
-import { RECITERS, audioUrl, nextAvailableSurah, reciterById, searchReciters } from "@/lib/recitations";
+import {
+  audioUrl,
+  nextAvailableSurah,
+  parseRecitersResponse,
+  reciterById,
+  searchReciters,
+  type Reciter,
+} from "@/lib/recitations";
 
-describe("Verified recitation catalog", () => {
-  it("contains all ten requested reciters with actual official server paths", () => {
-    expect(RECITERS.map((r) => r.id)).toEqual(["sudais", "shuraim", "maher", "afasy", "abdulbasit", "minshawi", "husary", "mustafa-ismail", "shatri", "fares", "tablawi", "banna", "naina", "ajmi", "saad-ghamdi", "qatami", "yasser-dosari", "hazza"]);
-    const r = reciterById("sudais");
-    if (!r) throw new Error("Missing reciter");
-    expect(audioUrl(r, 1)).toBe("https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/001.mp3");
-    expect(audioUrl(r, 114)).toBe("https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/114.mp3");
+const payload = {
+  reciters: [
+    {
+      id: 12,
+      name: "قارئ تجريبي",
+      moshaf: [
+        {
+          id: 120,
+          name: "حفص عن عاصم - مرتل",
+          server: "https://server7.mp3quran.net/sample",
+          surah_total: 3,
+          moshaf_type: 11,
+          surah_list: "1,2,18",
+        },
+        {
+          id: 121,
+          name: "ورش عن نافع",
+          server: "https://server8.mp3quran.net/sample/",
+          surah_total: 1,
+          moshaf_type: 51,
+          surah_list: "1",
+        },
+      ],
+    },
+    {
+      id: 13,
+      name: "قارئة تجريبية",
+      moshaf: [{
+        id: 130,
+        name: "قالون عن نافع",
+        server: "https://server9.mp3quran.net/sample/",
+        surah_total: 114,
+        moshaf_type: 51,
+        surah_list: Array.from({ length: 114 }, (_, index) => index + 1).join(","),
+      }],
+    },
+  ],
+};
+
+describe("MP3Quran live recitation catalog", () => {
+  it("flattens each reciter's moshaf into a separate selectable entry", () => {
+    const entries = parseRecitersResponse(payload);
+    expect(entries).toHaveLength(3);
+    expect(entries.map((entry) => entry.id)).toEqual(["120", "121", "130"]);
+    expect(entries[0]?.name).toBe("قارئ تجريبي");
+    expect(entries[0]?.moshafName).toBe("حفص عن عاصم - مرتل");
+    expect(entries[1]?.moshafName).toBe("ورش عن نافع");
+    expect(entries[0]?.surahs).toEqual([1, 2, 18]);
   });
-  it("never substitutes audio when a surah is unavailable", () => {
-    const r = RECITERS[0];
-    if (!r) throw new Error("Missing reciter");
-    expect(audioUrl({ ...r, surahs: [1] }, 2)).toBeNull();
-    expect(audioUrl(r, 115)).toBeNull();
-    expect(audioUrl(r, 1.5)).toBeNull();
+
+  it("uses the exact server and only the published surah list", () => {
+    const entries = parseRecitersResponse(payload);
+    const hafs = reciterById(entries, "120");
+    if (!hafs) throw new Error("Missing test moshaf");
+    expect(audioUrl(hafs, 18)).toBe("https://server7.mp3quran.net/sample/018.mp3");
+    expect(audioUrl(hafs, 3)).toBeNull();
+    expect(audioUrl(hafs, 115)).toBeNull();
+    expect(audioUrl(hafs, 1.5)).toBeNull();
   });
-  it("navigates only available recordings without wrapping", () => {
-    const r = RECITERS[0];
-    if (!r) throw new Error("Missing reciter");
-    expect(nextAvailableSurah(r, 1, -1)).toBeNull();
-    expect(nextAvailableSurah(r, 114, 1)).toBeNull();
-    expect(nextAvailableSurah({ ...r, surahs: [1, 3] }, 1, 1)).toBe(3);
+
+  it("normalizes trailing slashes and rejects untrusted or insecure audio hosts", () => {
+    const entries = parseRecitersResponse({
+      reciters: [{
+        id: 1,
+        name: "قارئ",
+        moshaf: [
+          { id: 1, name: "مصدر صحيح", server: "https://server.mp3quran.net/a", surah_total: 1, surah_list: "1" },
+          { id: 2, name: "مصدر غير آمن", server: "http://server.mp3quran.net/a/", surah_total: 1, surah_list: "1" },
+          { id: 3, name: "مضيف غير موثوق", server: "https://example.com/a/", surah_total: 1, surah_list: "1" },
+        ],
+      }],
+    });
+    expect(entries.map((entry) => entry.id)).toEqual(["1"]);
+    expect(entries[0]?.server).toBe("https://server.mp3quran.net/a/");
   });
-  it("lists only the 91 surahs the catalog publishes for Hazza al-Balushi", () => {
-    const r = reciterById("hazza");
-    if (!r) throw new Error("Missing reciter");
-    expect(r.surahs.length).toBe(91);
-    expect(audioUrl(r, 2)).toBeNull();
-    expect(nextAvailableSurah(r, 1, 1)).toBe(6);
+
+  it("ignores malformed surah numbers, removes duplicates, and sorts coverage", () => {
+    const entries = parseRecitersResponse({
+      reciters: [{
+        id: 2,
+        name: "قارئ",
+        moshaf: [{ id: 2, name: "مصدر", server: "https://server.mp3quran.net/a/", surah_total: 4, surah_list: "18,1,1,0,115,x,2" }],
+      }],
+    });
+    expect(entries[0]?.surahs).toEqual([1, 2, 18]);
   });
-  it("finds Arabic names despite diacritics", () => {
-    expect(searchReciters("العَفاسي").map((r) => r.id)).toEqual(["afasy"]);
+
+  it("rejects an unexpected or empty API response", () => {
+    expect(() => parseRecitersResponse({})).toThrow("صيغة فهرس القراء غير متوقعة");
+    expect(() => parseRecitersResponse({ reciters: [] })).toThrow("لم يتضمن فهرس MP3Quran");
+  });
+
+  it("searches by both reciter name and moshaf/rewayah name", () => {
+    const entries = parseRecitersResponse(payload);
+    expect(searchReciters(entries, "قارئ تجريبي").map((entry) => entry.id)).toEqual(["120", "121"]);
+    expect(searchReciters(entries, "ورش").map((entry) => entry.id)).toEqual(["121"]);
+  });
+
+  it("navigates only available surahs and does not wrap or guess", () => {
+    const entries = parseRecitersResponse(payload);
+    const hafs = reciterById(entries, "120");
+    if (!hafs) throw new Error("Missing test moshaf");
+    expect(nextAvailableSurah(hafs, 1, -1)).toBeNull();
+    expect(nextAvailableSurah(hafs, 2, 1)).toBe(18);
+    expect(nextAvailableSurah(hafs, 18, 1)).toBeNull();
+    expect(nextAvailableSurah(hafs, 3, 1)).toBeNull();
   });
 });
