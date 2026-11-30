@@ -82,7 +82,7 @@ describe("SettingsProvider storage failure handling", () => {
     await waitFor(() => expect(screen.getByTestId("ready")).toHaveTextContent("true"));
     expect(screen.getByTestId("storage")).toHaveTextContent("false");
     screen.getByRole("button", { name: "تغيير السمة" }).click();
-    expect(write).toHaveBeenCalledTimes(1); // Initial fixture only; no provider overwrite.
+    expect(write).not.toHaveBeenCalled();
     expect(read).toHaveBeenCalledWith(SETTINGS_STORAGE_KEY);
     read.mockRestore();
     expect(window.localStorage.getItem(SETTINGS_STORAGE_KEY)).toBe(payload);
