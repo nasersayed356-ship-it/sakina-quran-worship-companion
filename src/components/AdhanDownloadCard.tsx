@@ -136,7 +136,7 @@ export function AdhanDownloadCard() {
             ["أذان التليفزيون المصري بصوت الشيخ مصطفى إسماعيل — مقام الراست", "https://www.youtube.com/watch?v=lp3UtZPYXXY"],
             ["أذان الشيخ مصطفى إسماعيل في المسجد الأموي بدمشق — 1959", "https://www.youtube.com/watch?v=abRBwxwAgt0"],
             ["أذان الشيخ مصطفى إسماعيل في إسطنبول — 1969", "https://www.youtube.com/watch?v=XCrO-CBvT4o"],
-            ["فيديو للشيخ عبد الباسط عبد الصمد يرفع الأذان", "https://www.youtube.com/watch?v=zzu2MUktkbs"],
+            ["فيديو للشيخ عبد الباسط عبد الصمد يرفع الأذان", "https://www.youtube.com/watch?v=PQ6Y7UKhzjw"],
             ["أذان الشيخ طه الفشني — مقام الراست", "https://www.youtube.com/watch?v=YH7Lbgjee-Y"],
             ["أذان الشيخ طه الفشني — مقام الحجاز", "https://www.youtube.com/watch?v=Hh7jlJmPYnU"],
             ["أذان الفجر للشيخ طه الفشني — مقام البياتي، مسجد الإمام الحسين", "https://www.youtube.com/watch?v=1_ASGCy6qvw"],
