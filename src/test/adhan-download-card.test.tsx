@@ -328,4 +328,20 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/إتاحة التنزيل دون اتصال فقط بعد ثبوت الإذن المناسب لكل ملف/)).toBeInTheDocument();
   });
 
+
+  it("links Quran Foundation audio terms and documents private offline-listening limits", () => {
+    render(<AdhanDownloadCard />);
+    const quranAudio = screen.getByRole("link", { name: "استعراض QuranicAudio" });
+    expect(quranAudio).toHaveAttribute("href", "https://quranicaudio.com/");
+    expect(quranAudio).toHaveAttribute("target", "_blank");
+    expect(quranAudio).toHaveAttribute("rel", "noopener noreferrer");
+
+    const terms = screen.getByRole("link", { name: "شروط الصوت والتنزيل دون اتصال — Quran Foundation" });
+    expect(terms).toHaveAttribute("href", "https://api-docs.quran.com/docs/tutorials/faq/");
+    expect(terms).toHaveAttribute("target", "_blank");
+    expect(terms).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/عدم إعادة استضافة الملفات/)).toBeInTheDocument();
+    expect(screen.getByText(/التخزين الخاص داخل جهاز المستخدم/)).toBeInTheDocument();
+  });
+
 });
