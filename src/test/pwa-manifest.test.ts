@@ -117,6 +117,19 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).not.toMatch(/\.mp3|\.m4a|\.ogg|supabase\.co/);
   });
 
+  it("does not cache the manifest or the service worker script itself", () => {
+    expect(worker).not.toContain('"/manifest.webmanifest"');
+    expect(worker).not.toContain('"/sw.js"');
+  });
+
+  it("activates the new worker and only removes older SAKINA static caches", () => {
+    expect(worker).toContain('self.addEventListener("install"');
+    expect(worker).toContain("self.skipWaiting()");
+    expect(worker).toContain('self.addEventListener("activate"');
+    expect(worker).toContain('key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME');
+    expect(worker).toContain("await self.clients.claim()");
+  });
+
   it("uses network-first refresh for stable icon URLs", () => {
     expect(worker).toContain("Stable icon URLs use network-first");
     expect(worker).toContain("const response = await fetch(request);");
