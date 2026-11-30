@@ -1,8 +1,14 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  appendRecordingDraftChunk,
+  completeRecordingDraft,
+  createRecordingDraft,
   deleteRecording,
+  discardRecordingDraft,
   getRecordingAudio,
+  getRecordingDraftAudio,
+  listRecordingDrafts,
   listRecordings,
   saveRecording,
   updateRecordingMeta,
@@ -74,6 +80,88 @@ describe("local memorization recording database", () => {
 
     expect(await listRecordings()).toEqual([]);
     expect(await getRecordingAudio(meta.id)).toBeNull();
+  });
+
+  it("restores a crash-interrupted draft from ordered IndexedDB chunks", async () => {
+    const draft = {
+      id: "draft-recovery-1",
+      surah: 1,
+      surahName: "الفاتحة",
+      from: 1,
+      to: 7,
+      startedAt: "2026-11-30T12:00:00.000Z",
+      mimeType: "audio/webm",
+    };
+    await createRecordingDraft(draft);
+    await appendRecordingDraftChunk(draft.id, 0, new Blob(["first-"]));
+    await appendRecordingDraftChunk(draft.id, 1, new Blob(["second"]));
+
+    expect(await listRecordingDrafts()).toEqual([draft]);
+    expect(await (await getRecordingDraftAudio(draft.id))?.text()).toBe("first-second");
+  });
+
+  it("refuses draft recovery when a chunk sequence has a gap", async () => {
+    const draft = {
+      id: "draft-gap-1",
+      surah: 1,
+      surahName: "الفاتحة",
+      from: 1,
+      to: 7,
+      startedAt: "2026-11-30T12:00:00.000Z",
+      mimeType: "audio/webm",
+    };
+    await createRecordingDraft(draft);
+    await appendRecordingDraftChunk(draft.id, 0, new Blob(["first-"]));
+    await appendRecordingDraftChunk(draft.id, 2, new Blob(["third"]));
+
+    expect(await getRecordingDraftAudio(draft.id)).toBeNull();
+  });
+
+  it("promotes a recovered draft atomically into the completed recordings library", async () => {
+    const draft = {
+      id: "draft-promote-1",
+      surah: 1,
+      surahName: "الفاتحة",
+      from: 1,
+      to: 7,
+      startedAt: "2026-11-30T12:00:00.000Z",
+      mimeType: "audio/webm",
+    };
+    await createRecordingDraft(draft);
+    await appendRecordingDraftChunk(draft.id, 0, new Blob(["recovered-audio"], { type: "audio/webm" }));
+    const recovered = await getRecordingDraftAudio(draft.id);
+    expect(recovered).not.toBeNull();
+
+    await completeRecordingDraft({
+      ...meta,
+      id: draft.id,
+      createdAt: draft.startedAt,
+      durationMs: 1500,
+    }, recovered!);
+
+    expect((await listRecordings()).map((item) => item.id)).toEqual([draft.id]);
+    expect(await (await getRecordingAudio(draft.id))?.text()).toBe("recovered-audio");
+    expect(await listRecordingDrafts()).toEqual([]);
+    expect(await getRecordingDraftAudio(draft.id)).toBeNull();
+  });
+
+  it("discards a draft and every staged audio chunk", async () => {
+    const draft = {
+      id: "draft-discard-1",
+      surah: 1,
+      surahName: "الفاتحة",
+      from: 1,
+      to: 7,
+      startedAt: "2026-11-30T12:00:00.000Z",
+      mimeType: "audio/webm",
+    };
+    await createRecordingDraft(draft);
+    await appendRecordingDraftChunk(draft.id, 0, new Blob(["temporary"]));
+
+    await discardRecordingDraft(draft.id);
+
+    expect(await listRecordingDrafts()).toEqual([]);
+    expect(await getRecordingDraftAudio(draft.id)).toBeNull();
   });
 
   it("rejects invalid metadata before creating or writing a recording", async () => {
