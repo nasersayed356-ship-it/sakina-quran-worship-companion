@@ -29,7 +29,7 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
       <Button variant="outline" size="icon" title={playing ? "إيقاف مؤقت" : "تشغيل"} aria-label={playing ? "إيقاف التسجيل مؤقتًا" : "تشغيل التسجيل"} onClick={() => {
         const audio = ref.current;
         if (!audio) return;
-        if (playing) audio.pause(); else {
+        if (playing) { ++playRequest.current; audio.pause(); } else {
           const request = ++playRequest.current;
           setError(false);
           void audio.play().catch(() => {
