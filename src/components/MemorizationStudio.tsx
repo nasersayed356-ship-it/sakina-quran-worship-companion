@@ -147,6 +147,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       media.start();
       setRecorder("recording");
     } catch (err) {
+      if (!mountedRef.current) return;
       if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError")) setRecorder("denied");
       else {
         setRecorder("error");
