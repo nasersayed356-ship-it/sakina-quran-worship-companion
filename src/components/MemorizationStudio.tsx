@@ -16,13 +16,20 @@ import {
   type VerseRange,
 } from "@/lib/memorization";
 import {
+  appendRecordingDraftChunk,
+  completeRecordingDraft,
+  createRecordingDraft,
   deleteRecording,
+  discardRecordingDraft,
   getRecordingAudio,
+  getRecordingDraftAudio,
+  listRecordingDrafts,
   listRecordings,
   QuotaExceeded,
   recordingsSupported,
   saveRecording,
   updateRecordingMeta,
+  type RecordingDraft,
 } from "@/lib/recordings-db";
 import type { QuranData } from "@/lib/quran";
 import { cn } from "@/lib/utils";
@@ -31,6 +38,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 
 import { NumericInput } from "@/components/NumericInput";
 import { arabicDigits } from "@/lib/numerals";
+import { revokeTrackedObjectUrls } from "@/lib/object-urls";
 
 const ar = (n: number) => n.toLocaleString("ar-EG-u-nu-arab");
 
@@ -45,17 +53,38 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   // Recorder
   const [recorder, setRecorder] = useState<RecorderStatus>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [pending, setPending] = useState<{ blob: Blob; durationMs: number } | null>(null);
+  const [pending, setPending] = useState<{
+    blob: Blob;
+    durationMs: number | null;
+    draft: RecordingDraft | null;
+    surah: number;
+    surahName: string;
+    from: number;
+    to: number;
+  } | null>(null);
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const savingRecordingRef = useRef(false);
+  const mutatingRecordingIdsRef = useRef(new Set<string>());
+  const microphoneRequestRef = useRef(0);
+  const microphoneRequestPendingRef = useRef(false);
+  const activeDraftIdsRef = useRef(new Set<string>());
+  const draftWriteChainRef = useRef<Promise<void>>(Promise.resolve());
+  const draftSequenceRef = useRef(0);
+  const draftWriteFailedRef = useRef(false);
+  const recorderFailedRef = useRef(false);
   const startedAtRef = useRef(0);
   // Library
   const [storageOk, setStorageOk] = useState(true);
   const [library, setLibrary] = useState<RecordingMeta[]>([]);
+  const [recoveryDrafts, setRecoveryDrafts] = useState<RecordingDraft[]>([]);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+  const audioUrlsRef = useRef(new Set<string>());
+  const pendingAudioLoadsRef = useRef(new Set<string>());
+  const audioLoadTokensRef = useRef(new Map<string, number>());
+  const mountedRef = useRef(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<RecordingMeta | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -84,18 +113,54 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setRecorder("unsupported");
     }
     if (!recordingsSupported()) setStorageOk(false);
-    else listRecordings().then(setLibrary).catch(() => setStorageOk(false));
+    else {
+      listRecordings()
+        .then((items) => {
+          if (mountedRef.current) setLibrary(items);
+        })
+        .catch(() => {
+          if (mountedRef.current) setStorageOk(false);
+        });
+      listRecordingDrafts()
+        .then((items) => {
+          if (mountedRef.current) setRecoveryDrafts(items.filter((item) => !activeDraftIdsRef.current.has(item.id)));
+        })
+        .catch(() => {
+          if (mountedRef.current) setStorageOk(false);
+        });
+    }
     try {
       setReview(loadReviewList(window.localStorage));
     } catch {
       /* storage unavailable; review list stays empty for this session */
     }
-    const urls = audioUrls;
-    return () => Object.values(urls).forEach((u) => URL.revokeObjectURL(u));
+    return () => {
+      mountedRef.current = false;
+      ++microphoneRequestRef.current;
+      microphoneRequestPendingRef.current = false;
+      const media = mediaRef.current;
+      mediaRef.current = null;
+      if (media) {
+        // Prevent late recorder events from retaining data or touching an unmounted screen.
+        media.ondataavailable = null;
+        media.onstop = null;
+        media.onerror = null;
+        if (media.state !== "inactive") {
+          try {
+            media.stop();
+          } catch {
+            // Stopping the stream tracks below remains the final cleanup path.
+          }
+        }
+        media.stream.getTracks().forEach((track) => track.stop());
+      }
+      revokeTrackedObjectUrls(audioUrlsRef.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -106,37 +171,149 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   }, [recorder]);
 
   const startRecording = async () => {
+    if (microphoneRequestPendingRef.current || mediaRef.current?.state === "recording") return;
+    if (pending?.draft) {
+      try {
+        await discardRecordingDraft(pending.draft.id);
+        activeDraftIdsRef.current.delete(pending.draft.id);
+        setRecoveryDrafts((items) => items.filter((item) => item.id !== pending.draft?.id));
+      } catch {
+        toast.error("تعذّر تنظيف التسجيل المرحلي السابق؛ لم نبدأ تسجيلًا جديدًا");
+        return;
+      }
+    }
+    const recordingSelection = {
+      surah: surah?.id ?? surahId,
+      surahName: surah?.name ?? "",
+      from: range.from,
+      to: range.to,
+    };
+    microphoneRequestPendingRef.current = true;
+    const requestId = ++microphoneRequestRef.current;
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setRecorder("requesting");
     setPending(null);
+    let acquiredStream: MediaStream | null = null;
+    let draft: RecordingDraft | null = null;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      acquiredStream = stream;
+      if (!mountedRef.current || microphoneRequestRef.current !== requestId) {
+        stream.getTracks().forEach((track) => track.stop());
+        acquiredStream = null;
+        return;
+      }
       const media = new MediaRecorder(stream);
       mediaRef.current = media;
-      chunksRef.current = [];
+      draft = {
+        id: crypto.randomUUID(),
+        ...recordingSelection,
+        startedAt: new Date().toISOString(),
+        mimeType: media.mimeType || "",
+      };
+      await createRecordingDraft(draft);
+      activeDraftIdsRef.current.add(draft.id);
+      if (!mountedRef.current || microphoneRequestRef.current !== requestId) {
+        await discardRecordingDraft(draft.id);
+        activeDraftIdsRef.current.delete(draft.id);
+        if (mediaRef.current === media) mediaRef.current = null;
+        stream.getTracks().forEach((track) => track.stop());
+        acquiredStream = null;
+        return;
+      }
+      draftSequenceRef.current = 0;
+      draftWriteChainRef.current = Promise.resolve();
+      draftWriteFailedRef.current = false;
+      recorderFailedRef.current = false;
       media.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (mediaRef.current !== media || e.data.size <= 0) return;
+        const sequence = draftSequenceRef.current++;
+        const chunk = e.data;
+        draftWriteChainRef.current = draftWriteChainRef.current
+          .then(() => appendRecordingDraftChunk(draft!.id, sequence, chunk))
+          .catch(() => {
+            draftWriteFailedRef.current = true;
+          });
+      };
+      media.onerror = () => {
+        if (mediaRef.current === media) recorderFailedRef.current = true;
       };
       media.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
-        const durationMs = Date.now() - startedAtRef.current;
-        setElapsedMs(durationMs);
-        const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
-        setPending({ blob, durationMs });
-        setRecorder("idle");
-        setTestRecorded(true);
-        setTitle((t) => t || defaultRecordingTitle(surah?.name ?? "", range.from, range.to));
+        if (mediaRef.current === media) mediaRef.current = null;
+        void (async () => {
+          let blob: Blob | null = null;
+          try {
+            await draftWriteChainRef.current;
+            if (!mountedRef.current) return;
+            blob = await getRecordingDraftAudio(draft!.id);
+          } catch {
+            draftWriteFailedRef.current = true;
+          }
+          if (!mountedRef.current) return;
+          const durationMs = Date.now() - startedAtRef.current;
+          setElapsedMs(durationMs);
+          if (recorderFailedRef.current || draftWriteFailedRef.current || !blob || blob.size === 0) {
+            recorderFailedRef.current = false;
+            draftWriteFailedRef.current = false;
+            try {
+              await discardRecordingDraft(draft!.id);
+              activeDraftIdsRef.current.delete(draft!.id);
+            } catch {
+              // Keep the draft visible for explicit recovery/discard if cleanup fails.
+              activeDraftIdsRef.current.delete(draft!.id);
+              setRecoveryDrafts((items) => [draft!, ...items.filter((item) => item.id !== draft!.id)]);
+            }
+            setRecorder("error");
+            setTestRecorded(false);
+            toast.error("تعذّر إكمال التسجيل أو حفظ أجزائه؛ لم نعتمده كتسجيل مكتمل");
+            return;
+          }
+          setPending({ blob, durationMs, draft, ...recordingSelection });
+          setRecoveryDrafts((items) => items.filter((item) => item.id !== draft!.id));
+          setRecorder("idle");
+          setTestRecorded(true);
+          setTitle((t) => t || defaultRecordingTitle(recordingSelection.surahName, recordingSelection.from, recordingSelection.to));
+        })();
       };
       startedAtRef.current = Date.now();
       setElapsedMs(0);
-      media.start();
+      media.start(1000);
+      acquiredStream = null; // The recorder's stop handler now owns track cleanup.
       setRecorder("recording");
     } catch (err) {
+      const failedRecorder = mediaRef.current;
+      if (failedRecorder) {
+        failedRecorder.ondataavailable = null;
+        failedRecorder.onstop = null;
+        failedRecorder.onerror = null;
+        if (failedRecorder.state !== "inactive") {
+          try {
+            failedRecorder.stop();
+          } catch {
+            /* The stream tracks below are the final cleanup fallback. */
+          }
+        }
+        mediaRef.current = null;
+      }
+      acquiredStream?.getTracks().forEach((track) => track.stop());
+      if (draft) {
+        try {
+          await discardRecordingDraft(draft.id);
+          activeDraftIdsRef.current.delete(draft.id);
+        } catch {
+          activeDraftIdsRef.current.delete(draft.id);
+          setRecoveryDrafts((items) => [draft!, ...items.filter((item) => item.id !== draft!.id)]);
+        }
+      }
+      if (!mountedRef.current || microphoneRequestRef.current !== requestId) return;
       if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError")) setRecorder("denied");
       else {
         setRecorder("error");
-        toast.error("تعذّر الوصول إلى الميكروفون؛ تحقق من الجهاز ثم أعد المحاولة");
+        toast.error("تعذّر بدء التسجيل أو تهيئة التخزين المرحلي؛ تحقق من الجهاز ثم أعد المحاولة");
       }
+    } finally {
+      if (microphoneRequestRef.current === requestId) microphoneRequestPendingRef.current = false;
     }
   };
 
@@ -146,52 +323,125 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const refreshLibrary = async () => {
     try {
-      setLibrary(await listRecordings());
+      const items = await listRecordings();
+      if (mountedRef.current) setLibrary(items);
     } catch {
-      setStorageOk(false);
+      if (mountedRef.current) setStorageOk(false);
     }
   };
 
   const savePending = async () => {
-    if (!pending || !rangeOk || !surah) return;
+    if (savingRecordingRef.current || !pending) return;
+    savingRecordingRef.current = true;
     const meta: RecordingMeta = {
-      id: crypto.randomUUID(),
-      title: title.trim() || defaultRecordingTitle(surah.name, range.from, range.to),
-      surah: surah.id,
-      surahName: surah.name,
-      from: range.from,
-      to: range.to,
-      createdAt: new Date().toISOString(),
+      id: pending.draft?.id ?? crypto.randomUUID(),
+      title: title.trim() || defaultRecordingTitle(pending.surahName, pending.from, pending.to),
+      surah: pending.surah,
+      surahName: pending.surahName,
+      from: pending.from,
+      to: pending.to,
+      createdAt: pending.draft?.startedAt ?? new Date().toISOString(),
       durationMs: pending.durationMs,
       mimeType: pending.blob.type,
     };
     try {
-      await saveRecording(meta, pending.blob);
+      if (pending.draft) {
+        await completeRecordingDraft(meta, pending.blob);
+        activeDraftIdsRef.current.delete(pending.draft.id);
+      } else await saveRecording(meta, pending.blob);
+      if (!mountedRef.current) return;
+      setRecoveryDrafts((items) => items.filter((item) => item.id !== meta.id));
       setPending(null);
       setTitle("");
       await refreshLibrary();
       toast.success("حُفظ التسجيل على هذا الجهاز فقط");
     } catch (err) {
+      if (!mountedRef.current) return;
       if (err instanceof QuotaExceeded) toast.error("مساحة التخزين على الجهاز ممتلئة؛ احذف تسجيلات قديمة ثم أعد المحاولة");
-      else toast.error("تعذّر حفظ التسجيل على الجهاز");
+      else toast.error("تعذّر حفظ التسجيل على الجهاز؛ بقيت النسخة المرحلية متاحة للاسترداد");
+    } finally {
+      savingRecordingRef.current = false;
+    }
+  };
+
+  const recoverDraft = async (draft: RecordingDraft) => {
+    try {
+      const blob = await getRecordingDraftAudio(draft.id);
+      if (!blob || blob.size <= 0) {
+        toast.error("تعذّر استرداد هذا التسجيل؛ أجزاؤه غير مكتملة أو تالفة");
+        return;
+      }
+      activeDraftIdsRef.current.add(draft.id);
+      setPending({
+        blob,
+        durationMs: null,
+        draft,
+        surah: draft.surah,
+        surahName: draft.surahName,
+        from: draft.from,
+        to: draft.to,
+      });
+      setTitle(defaultRecordingTitle(draft.surahName, draft.from, draft.to));
+      setRecoveryDrafts((items) => items.filter((item) => item.id !== draft.id));
+      toast.success("تم استرداد التسجيل المرحلي؛ استمع إليه قبل حفظه");
+    } catch {
+      toast.error("تعذّر قراءة التسجيل المرحلي من مساحة التخزين المحلية");
+    }
+  };
+
+  const discardDraft = async (draft: RecordingDraft) => {
+    try {
+      await discardRecordingDraft(draft.id);
+      activeDraftIdsRef.current.delete(draft.id);
+      setRecoveryDrafts((items) => items.filter((item) => item.id !== draft.id));
+      if (pending?.draft?.id === draft.id) {
+        setPending(null);
+        setTitle("");
+      }
+      toast.success("حُذف التسجيل المرحلي");
+    } catch {
+      toast.error("تعذّر حذف التسجيل المرحلي");
     }
   };
 
   const playRecording = async (id: string) => {
-    if (audioUrls[id]) return;
-    const blob = await getRecordingAudio(id);
-    if (!blob) {
-      toast.error("تعذّر العثور على ملف التسجيل");
-      return;
+    if (audioUrls[id] || pendingAudioLoadsRef.current.has(id)) return;
+    pendingAudioLoadsRef.current.add(id);
+    const token = (audioLoadTokensRef.current.get(id) ?? 0) + 1;
+    audioLoadTokensRef.current.set(id, token);
+    try {
+      const blob = await getRecordingAudio(id);
+      if (!blob) {
+        if (mountedRef.current && audioLoadTokensRef.current.get(id) === token) {
+          toast.error("تعذّر العثور على ملف التسجيل");
+        }
+        return;
+      }
+      if (!mountedRef.current || audioLoadTokensRef.current.get(id) !== token) return;
+      const url = URL.createObjectURL(blob);
+      audioUrlsRef.current.add(url);
+      setAudioUrls((prev) => ({ ...prev, [id]: url }));
+    } catch {
+      if (mountedRef.current && audioLoadTokensRef.current.get(id) === token) {
+        toast.error("تعذّر تحميل التسجيل من مساحة التخزين المحلية");
+      }
+    } finally {
+      pendingAudioLoadsRef.current.delete(id);
     }
-    setAudioUrls((prev) => ({ ...prev, [id]: URL.createObjectURL(blob) }));
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
+    if (mutatingRecordingIdsRef.current.has(meta.id)) return;
+    mutatingRecordingIdsRef.current.add(meta.id);
+    audioLoadTokensRef.current.set(meta.id, (audioLoadTokensRef.current.get(meta.id) ?? 0) + 1);
     try {
       await deleteRecording(meta.id);
+      if (!mountedRef.current) return;
       const url = audioUrls[meta.id];
-      if (url) URL.revokeObjectURL(url);
+      if (url) {
+        audioUrlsRef.current.delete(url);
+        URL.revokeObjectURL(url);
+      }
       setAudioUrls((prev) => {
         const next = { ...prev };
         delete next[meta.id];
@@ -201,19 +451,25 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       toast.success("حُذف التسجيل");
       setDeleting(null);
     } catch {
-      toast.error("تعذّر حذف التسجيل");
+      if (mountedRef.current) toast.error("تعذّر حذف التسجيل");
+    } finally {
+      mutatingRecordingIdsRef.current.delete(meta.id);
     }
   };
 
   const saveRename = async (meta: RecordingMeta) => {
     const next = editTitle.trim();
-    if (!next) return;
+    if (!next || mutatingRecordingIdsRef.current.has(meta.id)) return;
+    mutatingRecordingIdsRef.current.add(meta.id);
     try {
       await updateRecordingMeta({ ...meta, title: next });
+      if (!mountedRef.current) return;
       setEditingId(null);
       await refreshLibrary();
     } catch {
-      toast.error("تعذّر تغيير الاسم");
+      if (mountedRef.current) toast.error("تعذّر تغيير الاسم");
+    } finally {
+      mutatingRecordingIdsRef.current.delete(meta.id);
     }
   };
 
@@ -254,6 +510,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     setTestRecorded(false);
     setRevealed(false);
     setShowText(false);
+    if (pending?.draft) {
+      activeDraftIdsRef.current.delete(pending.draft.id);
+      setRecoveryDrafts((items) => [pending.draft!, ...items.filter((item) => item.id !== pending.draft!.id)]);
+    }
     setPending(null);
   };
 
@@ -355,6 +615,25 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         )}
       </section>
 
+      {recoveryDrafts.length > 0 && (
+        <section className="space-y-3 rounded-2xl border border-gold/40 bg-gold/10 p-5" aria-label="تسجيلات قابلة للاسترداد">
+          <h2 className="font-semibold">تسجيلات غير مكتملة قابلة للاسترداد</h2>
+          <p className="text-sm text-muted-foreground">قد تكون هذه التسجيلات قد توقفت بسبب إغلاق الصفحة أو انقطاع مفاجئ. استمع إلى الملف المسترد قبل حفظه، ولا يُعتمد تلقائيًا كتسجيل مكتمل.</p>
+          <ul className="space-y-2">
+            {recoveryDrafts.map((draft) => (
+              <li key={draft.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">سورة {draft.surahName} · الآيات {ar(draft.from)}–{ar(draft.to)}</p>
+                  <p className="text-xs text-muted-foreground">بدأ في {new Date(draft.startedAt).toLocaleString("ar-EG-u-nu-arab")}</p>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => void recoverDraft(draft)}>استرداد والاستماع</Button>
+                <Button size="sm" variant="ghost" onClick={() => void discardDraft(draft)}>حذف</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Recorder */}
       <section className="space-y-4 rounded-2xl border border-border bg-card p-5" aria-label="التسجيل">
         <h2 className="font-semibold">التسجيل الصوتي</h2>
@@ -393,8 +672,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                 اسم التسجيل
                 <Input aria-label="اسم التسجيل" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={surah ? arabicDigits(defaultRecordingTitle(surah.name, range.from, range.to)) : ""} />
               </label>
-              <Button onClick={savePending} disabled={!storageOk}>حفظ على الجهاز</Button>
-              <Button variant="ghost" onClick={() => { setPending(null); setTitle(""); }}>تجاهل</Button>
+              <Button onClick={savePending} disabled={!storageOk || !pending}>حفظ على الجهاز</Button>
+              <Button variant="ghost" onClick={() => { if (pending.draft) void discardDraft(pending.draft); else { setPending(null); setTitle(""); } }}>تجاهل</Button>
             </div>
           </div>
         )}
