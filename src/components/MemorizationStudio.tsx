@@ -166,8 +166,22 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       acquiredStream = null; // The recorder's onstop handler now owns track cleanup.
       setRecorder("recording");
     } catch (err) {
+      const failedRecorder = mediaRef.current;
+      if (failedRecorder) {
+        // A failed start must not leave a recorder or microphone stream active.
+        failedRecorder.ondataavailable = null;
+        failedRecorder.onstop = null;
+        failedRecorder.onerror = null;
+        if (failedRecorder.state !== "inactive") {
+          try {
+            failedRecorder.stop();
+          } catch {
+            /* The stream tracks below are the final cleanup fallback. */
+          }
+        }
+        mediaRef.current = null;
+      }
       acquiredStream?.getTracks().forEach((track) => track.stop());
-      if (mediaRef.current?.state !== "recording") mediaRef.current = null;
       if (!mountedRef.current || microphoneRequestRef.current !== requestId) return;
       if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError")) setRecorder("denied");
       else {
