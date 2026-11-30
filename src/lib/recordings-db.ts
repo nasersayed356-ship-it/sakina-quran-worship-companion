@@ -47,6 +47,7 @@ async function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
       resolve(db);
     };
     request.onerror = () => reject(wrapError(request.error));
+    request.onblocked = () => reject(new Error("تعذّر فتح قاعدة التسجيلات؛ أغلق نسخ سكينة الأخرى ثم أعد المحاولة"));
   });
 }
 
@@ -76,6 +77,9 @@ export async function listRecordings(factory?: IDBFactory): Promise<RecordingMet
 
 export async function saveRecording(meta: RecordingMeta, audio: Blob, factory?: IDBFactory): Promise<void> {
   const parsed = recordingMetaSchema.parse(meta);
+  if (!audio || typeof audio.size !== "number" || audio.size <= 0 || typeof audio.type !== "string") {
+    throw new Error("لا يمكن حفظ تسجيل صوتي فارغ أو غير صالح");
+  }
   const db = await openDb(factory);
   try {
     const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
