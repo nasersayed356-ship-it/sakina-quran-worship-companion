@@ -135,4 +135,23 @@ describe("QuranReader deep-link persistence", () => {
     expect(write).not.toHaveBeenCalledWith(READING_STORAGE_KEY, expect.any(String));
   });
 
+  it("preserves malformed reading data after a manual verse-position action", async () => {
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    window.localStorage.setItem(READING_STORAGE_KEY, "{broken-json");
+    const write = vi.spyOn(Storage.prototype, "setItem");
+
+    render(
+      <SettingsProvider>
+        <QuranReader data={data} />
+      </SettingsProvider>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("التخزين غير متاح");
+    screen.getByRole("button", { name: /حفظ موضع القراءة عند الآية/ }).click();
+
+    expect(window.localStorage.getItem(READING_STORAGE_KEY)).toBe("{broken-json");
+    expect(write).not.toHaveBeenCalledWith(READING_STORAGE_KEY, expect.any(String));
+  });
+
 });
