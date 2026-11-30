@@ -27,13 +27,7 @@ function wrapError(err: unknown): Error {
 
 function req<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    request.onsuccess = () => {
-      const db = request.result;
-      // Close stale connections promptly so a future schema upgrade in another
-      // tab is not blocked by an inactive SAKINA page.
-      db.onversionchange = () => db.close();
-      resolve(db);
-    };
+    request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(wrapError(request.error));
   });
 }
@@ -46,7 +40,12 @@ async function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE, { keyPath: "id" });
       if (!db.objectStoreNames.contains(AUDIO_STORE)) db.createObjectStore(AUDIO_STORE);
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      // Close this connection when another tab requests a schema upgrade.
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     request.onerror = () => reject(wrapError(request.error));
   });
 }
