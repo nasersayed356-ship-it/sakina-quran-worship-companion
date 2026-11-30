@@ -143,4 +143,24 @@ describe("RecitationProvider lifecycle", () => {
     expect(pause.mock.calls.length).toBeGreaterThan(pausesBeforeSwitch);
   });
 
+  it("isolates a newly selected track from late media events on the previous element", async () => {
+    render(<RecitationProvider><Controls /></RecitationProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "ابدأ" }));
+    const previousAudio = document.querySelector("audio")!;
+    fireEvent.play(previousAudio);
+
+    fireEvent.click(screen.getByRole("button", { name: "السورة الثانية" }));
+    const currentAudio = document.querySelector("audio")!;
+    expect(currentAudio).not.toBe(previousAudio);
+    expect(previousAudio.paused).toBe(true);
+
+    fireEvent.play(currentAudio);
+    fireEvent.error(previousAudio);
+    fireEvent.pause(previousAudio);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "إيقاف التلاوة مؤقتًا" })).toBeInTheDocument();
+    expect(currentAudio.getAttribute("src")).toBe("https://audio.example/2.mp3");
+  });
+
 });
