@@ -122,4 +122,16 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain("const response = await fetch(request);");
     expect(worker).toContain("const cached = await cache.match(request);");
   });
+  it("refuses private, no-store, wildcard-vary, partial, and range responses", () => {
+    expect(worker).toContain('request.headers.has("range")');
+    expect(worker).toContain('response.headers.get("vary") !== "*"');
+    expect(worker).toContain('response.status === 200');
+    expect(worker).toContain("/\\\\b(?:private|no-store)\\\\b/i");
+  });
+
+  it("does not fail a successful asset request when Cache Storage is unavailable or full", () => {
+    expect(worker).toContain("try {");
+    expect(worker).toContain("await cache.put(request, response.clone())");
+    expect(worker).toContain("Ignore quota and Cache API failures");
+  });
 });
