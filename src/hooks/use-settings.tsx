@@ -32,10 +32,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!ready || !storageReadable) return;
-    let saved = false;
-    try { saved = saveSettings(window.localStorage, settings); } catch { /* storage unavailable */ }
-    setStorageAvailable(saved);
+    if (ready && storageReadable) {
+      let saved = false;
+      try { saved = saveSettings(window.localStorage, settings); } catch { /* storage unavailable */ }
+      setStorageAvailable(saved);
+    }
     const root = document.documentElement;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () =>
