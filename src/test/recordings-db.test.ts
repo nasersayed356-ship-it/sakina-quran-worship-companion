@@ -82,6 +82,36 @@ describe("local memorization recording database", () => {
     expect(await getRecordingAudio(meta.id)).toBeNull();
   });
 
+  it("upgrades a version-1 database without losing existing completed recordings", async () => {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore("meta", { keyPath: "id" });
+        request.result.createObjectStore("audio");
+      };
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction(["meta", "audio"], "readwrite");
+        tx.objectStore("meta").put(meta);
+        tx.objectStore("audio").put(new Blob(["legacy-audio"], { type: "audio/webm" }), meta.id);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+      };
+    });
+
+    expect((await listRecordings()).map((item) => item.id)).toEqual([meta.id]);
+    expect(await (await getRecordingAudio(meta.id))?.text()).toBe("legacy-audio");
+    expect(await listRecordingDrafts()).toEqual([]);
+  });
+
+  it("does not write orphan chunks when the draft descriptor does not exist", async () => {
+    await expect(appendRecordingDraftChunk("missing-draft", 0, new Blob(["orphan"]))).rejects.toThrow();
+    expect(await getRecordingDraftAudio("missing-draft")).toBeNull();
+    expect(await listRecordingDrafts()).toEqual([]);
+  });
+
   it("restores a crash-interrupted draft from ordered IndexedDB chunks", async () => {
     const draft = {
       id: "draft-recovery-1",
