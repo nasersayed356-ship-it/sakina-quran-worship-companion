@@ -69,6 +69,7 @@ describe("AdhanDownloadCard", () => {
       ["الشيخ محمود علي البنا", "https://misrquran.gov.eg/audio-details/9d33098e-8d45-47de-86fc-d424d33ba55c"],
       ["الشيخ مصطفى إسماعيل", "https://misrquran.gov.eg/audio-details/5d15b162-5dfe-4b55-9217-4f20d26ccc12"],
       ["الشيخ محمد أحمد بسيوني", "https://misrquran.gov.eg/audio-details/2956716a-0489-4009-95f7-e31f7aad9e10"],
+      ["الشيخ عبد الرحيم دويدار", "https://misrquran.gov.eg/audio-details/a1bc4f40-f0b4-472e-8c80-eb9615c44350"],
     ];
     for (const [name, href] of links) {
       const link = screen.getByRole("link", { name: new RegExp(name) });
