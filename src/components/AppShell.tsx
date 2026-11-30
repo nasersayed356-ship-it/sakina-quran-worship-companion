@@ -1,4 +1,4 @@
-import { Link, useCanGoBack, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { ArrowRight, Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -65,8 +65,8 @@ function Brand() {
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  const canGoBack = useCanGoBack();
   const router = useRouter();
+  const canGoBack = useRouterState({ select: () => router.history.canGoBack() });
   const navigate = useNavigate();
   const primary = NAV_ITEMS.filter((i) => i.primary);
 
