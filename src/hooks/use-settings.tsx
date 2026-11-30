@@ -14,22 +14,25 @@ const SettingsContext = createContext<Ctx | null>(null);
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [ready, setReady] = useState(false);
-  const [storageAvailable, setStorageAvailable] = useState(true);
+  const [storageAvailable, setStorageAvailable] = useState(false);
+  const [storageReadable, setStorageReadable] = useState(false);
 
   useEffect(() => {
     try {
       const storage = window.localStorage;
       storage.getItem(SETTINGS_STORAGE_KEY);
       setSettings(loadSettings(storage));
+      setStorageReadable(true);
       setStorageAvailable(true);
     } catch {
+      setStorageReadable(false);
       setStorageAvailable(false);
     }
     setReady(true);
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !storageReadable) return;
     let saved = false;
     try { saved = saveSettings(window.localStorage, settings); } catch { /* storage unavailable */ }
     setStorageAvailable(saved);
@@ -43,7 +46,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.style.setProperty("--quran-scale", String(settings.quranFontScale));
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
-  }, [settings, ready]);
+  }, [settings, ready, storageReadable]);
 
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
   // Reset display prefs but keep the welcome tour dismissed.
