@@ -1,154 +1,64 @@
-# Sakina Quran Worship Companion
+# سَكِينَة — SAKINA Quran & Worship Companion
 
-Yes, begin building SAKINA, but I want a functional application,
+SAKINA is an Arabic-first Quran and worship companion. The project is maintained in this GitHub repository; this repository is the source of truth for application code and reviewed changes.
 
-not merely a visual prototype.
+## Product direction
 
+- **Desktop:** a complete responsive website used in a web browser. It is not a Windows desktop executable.
+- **Android (current status):** the repository currently contains a browser-based web/PWA implementation and a PWA manifest. The reviewed tree contains no native Android project, Gradle build, Capacitor/Expo wrapper, or verified APK/AAB artifact. Installing the PWA from a supported Android browser is not the same as delivering a native Android app. Native packaging, device integrations, store readiness, and Android-specific back-navigation remain unverified and require a separately reviewed implementation and real-device tests.
+- **Shared experience:** desktop web and Android feature parity is a product requirement, not a claim that parity has already been achieved. Keep navigation, user-facing features, and data behavior consistent wherever technically appropriate, and verify each platform independently.
+- **Language and layout:** Arabic-first, right-to-left by default.
+- **Visual identity:** emerald green, gold, and warm ivory, including accessible light and dark themes.
+- **Content integrity:** Quran text, hadith, adhkar, recitation attribution, and religious references must come from verified sources. Never generate, reconstruct, silently normalize, or alter Quran text. Document provenance and usage rights for audio and downloadable materials.
+- **Privacy:** keep personal recordings local by default. Do not upload recordings, enable cloud synchronization, or change authentication and row-level security policies without explicit review and approval.
+- **Honest feature status:** distinguish working features from partial, planned, blocked, and externally dependent features. Never add fake controls or report unrun tests as passing.
 
+## Engineering safeguards
 
-Start with Phase 1 and establish a production-oriented architecture
+1. Preserve the existing project, history, data, and integrations. Do not create a duplicate project or repository.
+2. Make changes on focused feature or fix branches and open pull requests for review.
+3. Do not merge to `main`, deploy, publish, alter production services, or change authentication/database security policies without explicit approval.
+4. Keep security audits read-only unless a separately approved remediation branch is requested. Do not enable automatic pushes for audit work.
+5. Review each change for regressions, accessibility, Arabic RTL behavior, responsive layouts, performance, and security.
+6. Test desktop browsers and Android devices separately. Clearly report which environments were actually tested.
+7. Protect Quran data and existing user data. Any content or schema migration requires a verified plan and a safe rollback path.
 
-that can support both a responsive web application and a future
+## Current implementation notes
 
-standalone Android application.
+The repository contains the application source, Quran dataset and source/license documentation, prayer and Qibla functionality, local settings and reading-position storage, audio catalog/player, and the PWA manifest. Individual screens and content catalogs may still be partial; consult their in-app status and the relevant tests before treating a feature as complete.
 
-
-
-IMPORTANT REQUIREMENTS:
-
-
-
-1. Build an Arabic-first application with correct RTL layout,
-
-   responsive design, and the visual identity described in my
-
-   original specification: royal blue, gold, and emerald green.
-
-
-
-2. Create a complete navigation structure for:
-
-   Home, Quran, Memorization & Recording, Qiyam Al-Layl,
-
-   Adhkar, Prayer Times, Qibla, Khatma Planner, Audio Library,
-
-   Calendar, Favorites, and Settings.
-
-
-
-3. Implement real functionality wherever possible.
-
-   Do not create fake buttons, simulated success messages,
-
-   or features that only look functional.
-
-
-
-4. Establish a reliable data architecture and persistent storage.
-
-   Explain which data is stored locally and which data requires a
-
-   backend or external service.
-
-
-
-5. For Quran content, use a verified source.
-
-   Never generate or reconstruct Quranic verses with AI.
-
-   Preserve Arabic text, diacritics, verse order, and verse numbers.
-
-   If the verified dataset is not available, clearly identify
-
-   the missing dependency instead of inventing content.
-
-
-
-6. Design the memorization and audio recording workflow carefully.
-
-   Test browser microphone permissions, recording, playback,
-
-   persistence, and deletion wherever supported.
-
-   Never upload personal recordings without explicit consent.
-
-
-
-7. Make the PWA installable where supported, with an appropriate
-
-   manifest, icons, theme colors, and service worker.
-
-   Implement offline caching only for resources that can safely
-
-   and legally be cached.
-
-
-
-8. Keep the architecture maintainable and document the technical
-
-   path for packaging the application as a standalone Android app
-
-   in the future. Do not claim that an APK or AAB has been created.
-
-
-
-9. Separate completed features from placeholders and features
-
-   requiring external APIs, verified datasets, additional code,
-
-   or native Android integration.
-
-
-
-10. Do not attempt to implement the entire application in one step.
-
-    First build and verify Phase 1:
-
-    - Project foundation
-
-    - Arabic RTL design system
-
-    - Navigation
-
-    - Responsive application shell
-
-    - Persistent settings
-
-    - PWA configuration
-
-    - Initial tests
-
-
-
-Before proceeding to the next phase, provide a concise report of
-
-what is actually implemented, what has been tested, and what
-
-remains.
-
-
-
-Start Phase 1 now.
-
-This project was built with [Lovable](https://lovable.dev).
-
-**Live app**: https://sakina-quran-worship-companion.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/3586c3b5-6952-47c3-a84b-952473c0de80).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+The audio catalog's surah index does not prove that every remote audio file is available or that its quality and rights have been verified. Do not infer availability from a generated URL alone.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+The project uses Bun and the committed `bun.lock` lockfile.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
+
+Available checks:
+
+```sh
+bun run build
+bun run lint
+bun run test
+```
+
+Run checks before requesting review and report their actual results. A GitHub Actions workflow is being reviewed separately; its presence alone is not evidence that a build or test run passed.
+
+## Environment configuration
+
+Configure the required Supabase project URL and publishable key in the local environment using the project's expected variable names. Never commit service-role keys, database passwords, access tokens, or other secrets. Publishable client keys are not substitutes for correct database row-level security.
+
+## Change reporting
+
+Every pull request should state:
+- What changed and why.
+- Files and user-visible behavior affected.
+- Tests actually run and their results.
+- Known limitations, external dependencies, and risks.
+- Whether any data, schema, authentication, permissions, or deployment behavior changed.
+
+No release or deployment should be claimed until it has been performed and independently verified.
