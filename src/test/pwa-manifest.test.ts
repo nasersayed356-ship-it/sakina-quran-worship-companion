@@ -102,6 +102,25 @@ describe("SAKINA service worker safety boundary", () => {
     expect(rootRoute).toContain('register("/sw.js", { scope: "/", updateViaCache: "none" })');
   });
 
+  it("announces a waiting update and explains the safe close-and-reopen flow", () => {
+    expect(rootRoute).toContain('registration.addEventListener("updatefound"');
+    expect(rootRoute).toContain('worker.state === "installed" && navigator.serviceWorker.controller');
+    expect(rootRoute).toContain('registration?.update()');
+    expect(rootRoute).toContain('document.addEventListener("visibilitychange", checkForUpdate)');
+    expect(rootRoute).toContain('role="status"');
+    expect(rootRoute).toContain("أغلق جميع نوافذ سكينة وافتحها مجددًا");
+    expect(rootRoute).not.toContain("registration.waiting.postMessage");
+  });
+
+  it("removes update listeners on cleanup and ignores callbacks after disposal", () => {
+    expect(rootRoute).toContain('registration.removeEventListener("updatefound", updateFoundHandler)');
+    expect(rootRoute).toContain('installingWorker.removeEventListener("statechange", installingWorkerStateHandler)');
+    expect(rootRoute).toContain('document.removeEventListener("visibilitychange", checkForUpdate)');
+    expect(rootRoute).toContain('if (!disposed && document.visibilityState === "visible")');
+    expect(rootRoute).toContain("if (disposed) return;");
+    expect(rootRoute).toContain('worker.state === "activated" || worker.state === "redundant"');
+  });
+
   it("limits caching to same-origin icons and content-hashed build assets", () => {
     expect(worker).toContain('url.origin === self.location.origin');
     expect(worker).toContain('url.pathname.startsWith("/assets/")');
@@ -122,12 +141,21 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).not.toContain('"/sw.js"');
   });
 
-  it("activates the new worker and only removes older SAKINA static caches", () => {
-    expect(worker).toContain('self.addEventListener("install"');
-    expect(worker).toContain("self.skipWaiting()");
+  it("waits for existing clients before activating an update, then removes only older SAKINA caches", () => {
+    expect(worker).not.toContain('self.addEventListener("install"');
+    expect(worker).not.toContain("self.skipWaiting()");
     expect(worker).toContain('self.addEventListener("activate"');
     expect(worker).toContain('key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME');
     expect(worker).toContain("await self.clients.claim()");
+  });
+
+  it("does not let cache cleanup failures block service worker activation", () => {
+    const cleanupStart = worker.indexOf("// Cache cleanup is best-effort");
+    const claim = worker.indexOf("await self.clients.claim()", cleanupStart);
+    expect(cleanupStart).toBeGreaterThanOrEqual(0);
+    expect(worker.slice(cleanupStart, claim)).toContain("try {");
+    expect(worker.slice(cleanupStart, claim)).toContain("} catch {");
+    expect(claim).toBeGreaterThan(cleanupStart);
   });
 
   it("uses network-first refresh for stable icon URLs", () => {

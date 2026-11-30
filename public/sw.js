@@ -67,19 +67,25 @@ async function cachePublicResponse(cache, request, url, response) {
   }
 }
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
-});
+// Do not call skipWaiting(): an updated worker must wait until existing
+// clients controlled by the previous worker have closed. This keeps their
+// cached, content-hashed chunks available until those clients are gone.
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const keys = await caches.keys();
-      await Promise.all(
-        keys
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-          .map((key) => caches.delete(key)),
-      );
+      // Cache cleanup is best-effort: Cache Storage failures must not block
+      // activation or leave the application without a controlling worker.
+      try {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
+        );
+      } catch {
+        // Keep the existing caches; the active worker can still serve the app.
+      }
       await self.clients.claim();
     })(),
   );
