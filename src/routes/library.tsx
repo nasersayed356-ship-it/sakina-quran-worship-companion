@@ -150,7 +150,7 @@ const collections: ScholarCollection[] = [
   {
     name: "الشيخ مصطفى العدوي",
     description: "مكتبة مستقلة لمؤلفات الشيخ في التفسير والحديث والعقيدة والفقه والفتاوى والخطب، بالاعتماد على صفحة الكتب في موقعه الرسمي. أُدرجت العناوين التي ظهرت في فهارس الموقع وصفحاته المتخصصة، مع إبقاء تفاصيل الطبعات والإتاحة لكل كتاب مرتبطة بصفحته الأصلية.",
-    catalogueUrl: "https://mostafaaladwy.com/الكتب/",
+    catalogueUrl: "https://mostafaaladwy.com/%D8%A7%D9%84%D9%83%D8%AA%D8%A8/",
     catalogueLabel: "مكتبة الكتب – الموقع الرسمي",
     sourceType: "official",
     books: [
