@@ -9,6 +9,7 @@ type ScholarCollection = {
   catalogueLabel: string;
   sourceType: "official" | "bibliographic";
   books: string[];
+  verifiedBookPages?: { title: string; url: string }[];
   note?: string;
 };
 
@@ -155,7 +156,12 @@ const collections: ScholarCollection[] = [
     sourceType: "official",
     books: [
       "التسهيل لتأويل التنزيل – التفسير في سؤال وجواب",
-      "تفسير الربانيين لعموم المسلمين",
+      "تفسير الربانيين لعموم المسلمين – سورة البقرة",
+      "تفسير الربانيين لعموم المسلمين – سورة آل عمران",
+      "تفسير الربانيين لعموم المسلمين – سورة النساء",
+      "تفسير الربانيين لعموم المسلمين – سورة المائدة",
+      "تفسير الربانيين لعموم المسلمين – جزء عم",
+      "فقه الدعاء والتعوذات",
       "النور الساري في شرح صحيح البخاري",
       "الصحيح المسند من أحاديث الفتن والملاحم وأشراط الساعة",
       "الصحيح المسند من أحكام النكاح",
@@ -164,10 +170,21 @@ const collections: ScholarCollection[] = [
       "ذلكم الله ربكم فاعبدوه",
       "الملائكة المقربون",
       "خطب العام – الأجزاء الأول والثاني والثالث",
-      "فتاوى مهمة لنساء الأمة",
+      "فتاوى مهمة لنساء الأمة – الجزء الأول",
+      "فتاوى مهمة لنساء الأمة – الجزء الثاني",
       "الناسخ والمنسوخ في القرآن الكريم",
     ],
-    note: "هذه عناوين ظهرت في مكتبة الموقع الرسمي وصفحات التصنيفات المتخصصة. يُفتح رابط المصدر للتحقق من تفاصيل كل عنوان ونسخته وخيار القراءة أو التحميل؛ ظهور زر التحميل لا يُعمّم على بقية الكتب، ولا يعني السماح لسكينة بإعادة استضافة الملفات. لم أضمّن عناوين إضافية من متاجر أو فهارس غير رسمية ضمن القائمة المعتمدة.",
+    verifiedBookPages: [
+      { title: "تفسير سورة المائدة – تفسير الربانيين", url: "https://mostafaaladwy.com/books/193782/%D8%AA%D9%81%D8%B3%D9%8A%D8%B1-%D8%B3%D9%88%D8%B1%D8%A9-%D8%A7%D9%84%D9%85%D8%A7%D8%A6%D8%AF%D8%A9-%D9%80-%D8%AA%D9%81%D8%B3%D9%8A%D8%B1-%D8%A7%D9%84%D8%B1%D8%A8%D8%A7%D9%86%D9%8A%D9%8A%D9%86/" },
+      { title: "تفسير سورة النساء – تفسير الربانيين", url: "https://mostafaaladwy.com/books/193780/%D8%AA%D9%81%D8%B3%D9%8A%D8%B1-%D8%B3%D9%88%D8%B1%D8%A9-%D8%A7%D9%84%D9%86%D8%B3%D8%A7%D8%A1-%D9%80-%D8%AA%D9%81%D8%B3%D9%8A%D8%B1-%D8%A7%D9%84%D8%B1%D8%A8%D8%A7%D9%86%D9%8A%D9%8A%D9%86/" },
+      { title: "تفسير الربانيين – سورة البقرة", url: "https://mostafaaladwy.com/books/193773/%D8%AA%D9%81%D8%B3%D9%8A%D8%B1-%D8%A7%D9%84%D8%B1%D8%A8%D8%A7%D9%86%D9%8A%D9%8A%D9%86-%D9%80-%D8%B3%D9%88%D8%B1%D8%A9-%D8%A7%D9%84%D8%A8%D9%82%D8%B1%D8%A9/" },
+      { title: "تفسير الربانيين – سورة آل عمران", url: "https://mostafaaladwy.com/books/193636/%D8%AA%D9%81%D8%B3%D9%8A%D8%B1-%D8%A7%D9%84%D8%B1%D8%A8%D8%A7%D9%86%D9%8A%D9%8A%D9%86-%D8%B3%D9%88%D8%B1%D8%A9-%D8%A2%D9%84-%D8%B9%D9%85%D8%B1%D8%A7%D9%86/" },
+      { title: "تفسير الربانيين – جزء عم", url: "https://mostafaaladwy.com/books/193634/%D8%AA%D9%81%D8%B3%D9%8A%D8%B1-%D8%A7%D9%84%D8%B1%D8%A8%D8%A7%D9%86%D9%8A%D9%8A%D9%86-%D8%AC%D8%B2%D8%A1-%D8%B9%D9%85/" },
+      { title: "فقه الدعاء والتعوذات", url: "https://mostafaaladwy.com/books/193631/%D9%81%D9%82%D9%87-%D8%A7%D9%84%D8%AF%D8%B9%D8%A7%D8%A1-%D9%88-%D8%A7%D9%84%D8%AA%D8%B9%D9%88%D8%B0%D8%A7%D8%AA-%D8%A8%D9%8A-%D8%AF%D9%8A-%D8%A7%D9%81/" },
+      { title: "فتاوى مهمة لنساء الأمة – الجزء الأول", url: "https://mostafaaladwy.com/books/193701/%D9%81%D8%AA%D8%A7%D9%88%D9%89-%D9%85%D9%87%D9%85%D8%A9-%D9%84%D9%86%D8%B3%D8%A7%D8%A1-%D8%A7%D9%84%D8%A3%D9%85%D8%A9-%D8%AC1/" },
+      { title: "فتاوى مهمة لنساء الأمة – الجزء الثاني", url: "https://mostafaaladwy.com/books/193703/%D9%81%D8%AA%D8%A7%D9%88%D9%89-%D9%85%D9%87%D9%85%D8%A9-%D9%84%D9%86%D8%B3%D8%A7%D8%A1-%D8%A7%D9%84%D8%A3%D9%85%D8%A9-%D8%AC-2/" },
+    ],
+    note: "القائمة الموسعة مبنية على عناوين مكتبة الموقع الرسمي وتصنيفاته. أضيفت روابط فردية مباشرة للصفحات التي أمكن فتحها والتحقق من ظهور اسم الشيخ فيها، وبعضها يعرض خيارات التصفح والتنزيل من الموقع نفسه. لم تُحوّل الأجزاء إلى مؤلفات مستقلة بلا بيان، ولم تُدرج كتب لغير الشيخ ظهرت ضمن نتائج المكتبة مثل «إعلام الموقعين» على أنها من تأليفه. إتاحة التنزيل من الموقع لا تعني تلقائيًا السماح لسكينة بنسخ الملف أو إعادة استضافته؛ يلزم إذن مستقل لذلك.",
   },
   {
     name: "الشيخ محمود المصري (أبو عمار)",
@@ -255,6 +272,20 @@ function IslamicLibraryPage() {
               </a>
               <span className="text-xs text-muted-foreground">{collection.sourceType === "official" ? "مصدر رسمي" : "فهرس ببليوغرافي"}</span>
             </div>
+            {collection.verifiedBookPages && collection.verifiedBookPages.length > 0 && (
+              <div className="mt-4 rounded-xl border border-border/70 p-3">
+                <h3 className="text-sm font-semibold text-foreground">صفحات كتب موثقة من الموقع الرسمي</h3>
+                <ul className="mt-2 space-y-2 text-sm leading-6">
+                  {collection.verifiedBookPages.map((book) => (
+                    <li key={book.url}>
+                      <a href={book.url} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        {book.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {collection.books.length > 0 ? (
               <details className="mt-4 rounded-xl border border-border/70 p-3">
                 <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
