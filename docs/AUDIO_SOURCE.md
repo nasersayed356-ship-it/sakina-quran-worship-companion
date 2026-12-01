@@ -1258,16 +1258,11 @@
 ### دفعة إضافية من الابتهالات والأمسيات — ١ ديسمبر ٢٠٢٦
 تمت إضافة السجلات التالية من صفحات إذاعة القرآن الكريم الرسمية. الروابط من نوع `audio-details` للابتهالات المستقلة، ومن نوع `episodedetails` للأمسيات المركبة:
 
-- **ابتهال يسبح باسمك صمتي وصوتي** — إسماعيل السمكري. https://misrquran.gov.eg/audio-details/8c2e65de-2b4d-4489-a19f-aa519a6b424d
 - **ابتهال يا رسول الله يا سندي** — نصر الدين طوبار. https://misrquran.gov.eg/audio-details/db9c6f58-45e3-43f6-9326-0f26747e8243
-- **ابتهال جل المنادي** — نصر الدين طوبار. https://misrquran.gov.eg/audio-details/1c006068-9050-49f7-aa20-0ce71752088a
 - **ابتهال يا رب هيئ لنا من أمرنا رشدا** — صلاح عمار. https://misrquran.gov.eg/audio-details/7debf4ce-cfe0-4144-a22c-417a97fb8faf
-- **ابتهال جل الذي بعث الرسول رحيما** — إسماعيل السمكري. https://misrquran.gov.eg/audio-details/6081f19c-cd33-4d17-acbd-b348d2e808ce
 - **ابتهال سبحانك لا نعصى ثناء عليك** — إسماعيل السمكري. https://misrquran.gov.eg/audio-details/db78d9df-476f-4264-a045-9661d2072f25
 - **ابتهال يا من يجيب دعا المضطر في الظلم** — إسماعيل السمكري. https://misrquran.gov.eg/audio-details/ae5667fc-67db-4452-9326-1e46af8c45f0
-- **ابتهال أكرمنا بفضلك واهد العباد** — إسماعيل السمكري. https://misrquran.gov.eg/audio-details/437d0853-f9f9-4d7e-af65-4ab87d47e332
 - **ابتهال يا من يراني في علاه** — نصر الدين طوبار. https://misrquran.gov.eg/audio-details/13da365c-7e8a-4689-8f2b-0619cdea3151
-- **ابتهال بشرى لنا نلنا المنى** — إسماعيل السمكري. https://misrquran.gov.eg/audio-details/002bd22f-8509-4f0e-b380-f570485d254a
 - **أمسية دينية من ساحة المسجد الكبير بكفر أيوب** — تلاوة الشحات محمد أنور وابتهالات علي محمد الزاوي وكلمة دينية. https://misrquran.gov.eg/episodedetails/b9c6b8db-6fd3-451a-8aa1-b9a57e4964a7
 - **أمسية احتفال هيئة قناة السويس بالمولد النبوي** — محاضرة للشيخ محمد متولي الشعراوي ضمن الاحتفال. https://misrquran.gov.eg/episodedetails/ae88c258-b853-41ac-8f36-806c3ecd1e09
 - **أمسية احتفال هيئة قناة السويس بالمولد النبوي** — تلاوة محمود علي البنا من سورة آل عمران ضمن الاحتفال. https://misrquran.gov.eg/episodedetails/08322f5f-e6c8-4087-8985-ba8e26830492
