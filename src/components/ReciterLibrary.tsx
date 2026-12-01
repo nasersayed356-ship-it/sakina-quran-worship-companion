@@ -11,7 +11,7 @@ import { searchSurahs, type QuranData } from "@/lib/quran";
 export function AudioSourceNote({ style = "رواية حفص عن عاصم · التلاوة المرتلة" }: { style?: string }) {
   return <footer className="space-y-2 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
     <p>المصدر: <a className="underline" href="https://www.mp3quran.net/ar" target="_blank" rel="noreferrer">المكتبة الصوتية للقرآن الكريم</a> · {style}.</p>
-    <p>البث من المصدر مباشرة بإذن استخدام مواده وروابطه المنشور في <a className="underline" href="https://www.mp3quran.net/eng/privacy" target="_blank" rel="noreferrer">سياسة الموقع</a>. يلزم اتصال بالإنترنت؛ لا تُنزّل الملفات ولا تُحفظ للاستماع دون اتصال.</p>
+    <p>البث من المصدر مباشرة وفق سياسة الاستخدام المنشورة لدى المصدر؛ وهي ليست ترخيصًا مستقلًا موثقًا لكل تسجيل. لا تُنزّل سكينة الملفات ولا تعيد استضافتها، ويلزم اتصال بالإنترنت. راجع <a className="underline" href="https://www.mp3quran.net/eng/privacy" target="_blank" rel="noreferrer">سياسة الموقع</a>. يلزم اتصال بالإنترنت؛ لا تُنزّل الملفات ولا تُحفظ للاستماع دون اتصال.</p>
     <p>الاستماع للسورة كاملة دون مزامنة مع الآيات. استمرار الصوت عند قفل الهاتف يعتمد على المتصفح والنظام.</p>
   </footer>;
 }
