@@ -6,6 +6,19 @@ const ARCHIVE_URL = "https://misrquran.gov.eg/";
 
 const collections = [
   {
+    title: "تراث فضيلة الشيخ عطية صقر رحمه الله",
+    description: "مواد موثقة من أرشيف إذاعة القرآن الكريم تتضمن أحاديثه الدينية وموضوعات الحج والصيام، ولقاءاته في القواعد الفقهية. أُدرجت الروابط إلى صفحات المصدر الرسمي؛ ولا يعني ذلك أن جميع تسجيلاته التاريخية قد حُصرت أو أن الملفات مرخصة لإعادة الاستضافة.",
+    icon: Archive,
+    links: [
+      { label: "من تراث الشيخ عطية صقر — أحاديث دينية والحج", url: "https://misrquran.gov.eg/episodedetails/34f1245d-e23f-4c1c-a011-91ace71dc7ff" },
+      { label: "الشيخ عطية صقر يحدثنا عن حكمة الصيام", url: "https://misrquran.gov.eg/episodedetails/a5f07fb2-9e84-4f13-aed2-dfe773fc232f" },
+      { label: "قاعدة: استعمال الناس حجة يجب العمل بها", url: "https://misrquran.gov.eg/episodedetails/ee56254e-7a27-4050-966e-c0b865e12bb4" },
+      { label: "قاعدة: يُتحمل الضرر الخاص لدفع الضرر العام", url: "https://misrquran.gov.eg/episodedetails/26178c4c-762e-4961-ba95-ace5d321b614" },
+      { label: "برنامج من تسجيلاتنا الخارجية — لقاءات كبار العلماء", url: "https://misrquran.gov.eg/programmes/details/ad0f1bf2-2e26-4b98-925d-67cf0a6705da" },
+      { label: "تلاوة للشحات محمد أنور مع تعليق الشيخ عطية صقر (مادة مرتبطة)", url: "https://misrquran.gov.eg/episodedetails/ca26f03c-3ba6-4545-b874-2f728c1a0999" },
+    ],
+  },
+  {
     title: "التلاوات النادرة والتسجيلات الخارجية",
     description: "تعرّف على التسجيلات التراثية والقراءات المسجلة من المساجد والمحافظات. وجود صفحة البرنامج لا يثبت اكتمال كل تسجيل أو جودة ملفه.",
     icon: Headphones,
