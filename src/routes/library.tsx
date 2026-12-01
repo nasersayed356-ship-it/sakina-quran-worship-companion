@@ -10,6 +10,7 @@ type ScholarCollection = {
   sourceType: "official" | "bibliographic";
   books: string[];
   verifiedBookPages?: { title: string; url: string }[];
+  sermonCollections?: { title: string; count?: string; url: string; description: string }[];
   note?: string;
 };
 
@@ -192,6 +193,38 @@ const collections: ScholarCollection[] = [
     catalogueUrl: "https://www.alzoghby.com/",
     catalogueLabel: "الموقع الرسمي للشيخ",
     sourceType: "official",
+    sermonCollections: [
+      {
+        title: "سلسلة خطب الجمعة",
+        count: "12 خطبة",
+        url: "https://old.way2allah.com/khotab-series-5335.htm",
+        description: "فهرس سلسلة الخطب، ويضم عناوين مثل: رحمة النبي وأخلاق الأعداء، نداء إلى الشباب في زمن الفتن، احذر الخاتمة، أزمة أمة، الله يدافع عن أوليائه، وأمة واحدة.",
+      },
+      {
+        title: "الصوتيات والخطب",
+        count: "فهرس صوتي: 58 مادة و9 سلاسل",
+        url: "https://api.moazinplus.com/lectures?sheikh=mhmd-aabd-almlk-alzghby&type=audio",
+        description: "فهرس صوتي عام للشيخ؛ تُراجع كل مادة منفردة لتمييز الخطبة من الدرس والمحاضرة قبل عرضها في تصنيفها النهائي.",
+      },
+      {
+        title: "صوتيات الشيخ – الطريق إلى الله",
+        count: "يتضمن قائمة خطب ودروس",
+        url: "https://way2allah.com/khotab-audio-69.htm",
+        description: "أرشيف صوتي يضم خطبًا ودروسًا، ومنها سلسلة العالم الآخر ومواد في الدعاء والعقيدة.",
+      },
+      {
+        title: "مرئيات قناة الرحمة – الطريق إلى الله",
+        count: "سلاسل مرئية متعددة",
+        url: "https://site.way2allah.com/channel-2-69.htm",
+        description: "أرشيف مرئي يضم سلاسل ومحاضرات وبرامج؛ لا تُصنف جميع مواده على أنها خطب جمعة.",
+      },
+      {
+        title: "مواد الشيخ على منصة مداد",
+        count: "27 محاضرة بحسب الفهرس",
+        url: "https://midad.com/scholar/42106",
+        description: "فهرس إضافي للمحاضرات والمواد العلمية، يستخدم للمقارنة واستكمال البيانات لا لإثبات الحقوق.",
+      },
+    ],
     books: [
       "صرخة إلى العصاة",
       "الواعظ الصامت",
@@ -354,6 +387,25 @@ function IslamicLibraryPage() {
               <p className="mt-4 rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground">
                 لم تُنشر بعد قائمة عناوين تفصيلية معتمدة في المصدر الرسمي؛ ننتظر الفهرس الموثق بدل اختلاق أسماء.
               </p>
+            )}
+            {collection.sermonCollections && collection.sermonCollections.length > 0 && (
+              <details className="mt-4 rounded-xl border border-gold/30 bg-gold/5 p-3">
+                <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
+                  <BookOpen className="size-4" aria-hidden />
+                  الخطب والدروس والمحاضرات ({collection.sermonCollections.length} فهارس)
+                </summary>
+                <ul className="mt-3 space-y-3">
+                  {collection.sermonCollections.map((item) => (
+                    <li key={item.url} className="text-sm leading-6">
+                      <a href={item.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        {item.title}
+                      </a>
+                      {item.count && <span className="ms-2 text-xs text-muted-foreground">({item.count})</span>}
+                      <p className="mt-1 text-muted-foreground">{item.description}</p>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
             {collection.note && <p className="mt-3 text-xs leading-6 text-muted-foreground">{collection.note}</p>}
           </article>
