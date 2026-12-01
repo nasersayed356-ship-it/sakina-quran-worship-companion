@@ -242,6 +242,7 @@ export function RareRecitationSources() {
     <div>
       <h2 id="rare-recitation-sources" className="font-display text-2xl">كنوز التلاوات النادرة والتراث الإذاعي</h2>
       <p className="mt-1 text-sm text-muted-foreground">مسارات بحث موثقة لاكتشاف التسجيلات القديمة والنادرة، مع التمييز بين الأرشيف الرسمي والفهارس الخارجية.</p>
+      <p className="mt-2 rounded-md border border-gold/40 bg-card p-3 text-sm leading-6">تنبيه في الفهرسة: قد تتكرر السورة للقارئ نفسه في تسجيلات مستقلة، باختلاف الأداء أو المقام أو الوقف والابتداء أو المناسبة أو المسجد أو تاريخ التسجيل. لا تُحذف هذه المواد ولا تُدمج لمجرد تطابق اسم القارئ والسورة؛ يُتحقق من هوية التسجيل وسياقه قبل اعتباره نسخة مكررة.</p>
     </div>
     <div className="grid gap-3 sm:grid-cols-2">
       {RARE_RECITATION_SOURCES.map((source) => <article key={source.href} className="space-y-2 rounded-lg border border-border bg-card p-4">
