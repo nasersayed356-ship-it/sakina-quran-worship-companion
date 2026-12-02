@@ -83,6 +83,10 @@ export function saveReading(
       if (raw !== null) {
         const existing: unknown = JSON.parse(raw);
         if (!existing || typeof existing !== "object" || Array.isArray(existing)) return false;
+        const record = existing as Record<string, unknown>;
+        const hasValidLast = "last" in record && (record.last === null || positionSchema.safeParse(record.last).success);
+        const hasValidBookmarks = "bookmarks" in record && Array.isArray(record.bookmarks);
+        if (!hasValidLast && !hasValidBookmarks) return false;
       }
     }
     storage.setItem(READING_STORAGE_KEY, JSON.stringify(readingSchema.parse(state)));
