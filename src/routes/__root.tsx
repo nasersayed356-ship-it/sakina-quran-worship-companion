@@ -118,6 +118,7 @@ function RootComponent() {
   useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
 
+    let disposed = false;
     let registration: ServiceWorkerRegistration | undefined;
     let installingWorker: ServiceWorker | null = null;
     let onInstallingStateChange: (() => void) | undefined;
@@ -146,6 +147,7 @@ function RootComponent() {
     void navigator.serviceWorker
       .register("/sw.js", { scope: "/", updateViaCache: "none" })
       .then((result) => {
+        if (disposed) return;
         registration = result;
         if (result.waiting && navigator.serviceWorker.controller) {
           setWaitingWorker(result.waiting);
@@ -157,6 +159,7 @@ function RootComponent() {
       });
 
     return () => {
+      disposed = true;
       navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
       registration?.removeEventListener("updatefound", onUpdateFound);
       if (installingWorker && onInstallingStateChange) {
