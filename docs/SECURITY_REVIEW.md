@@ -404,3 +404,11 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - If the audio request fails, the associated transaction rejection is consumed and the original request error is preserved for the caller. This follows the IndexedDB transaction lifecycle: request success and transaction commit are distinct events.
 - Existing malformed/zero-byte audio validation is unchanged. No new failure-injection test was added because the current fake IndexedDB suite does not provide a deterministic request-failure case for this path. No build, lint, unit, browser, Android, or deployment checks were run.
 - No stored audio, metadata, Quran content, authentication, RLS, or production configuration was changed.
+
+## Follow-up correction — isolate late MediaRecorder events between retries
+
+- Added recorder-identity checks to the memorization recording callbacks. A delayed `dataavailable` event from an older recorder can no longer append bytes to a newer take's shared chunk list.
+- A stale `error` event now only stops its own microphone stream; it cannot mark a newer recording as failed or reset its UI state.
+- A stale `stop` event now exits after releasing its own stream and cannot clear the newer recorder reference, consume its chunks, or publish an outdated pending recording.
+- This matters because the MediaRecorder API emits a final `dataavailable` event before `stop`, including after certain runtime errors. The event sequence is documented by MDN, but this correction has only been source-reviewed here.
+- No regression test was added for the React event interleaving. Build, lint, unit, browser, physical Android, and deployment checks were not run. No saved recordings, Quran data, authentication, RLS, or production configuration were changed.
