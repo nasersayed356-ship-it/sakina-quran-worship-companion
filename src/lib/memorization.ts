@@ -32,6 +32,29 @@ export const recordingMetaSchema = z.object({
 });
 export type RecordingMeta = z.infer<typeof recordingMetaSchema>;
 
+/** Prefer a browser-confirmed audio container; never assume WebM on every platform. */
+const RECORDING_MIME_CANDIDATES = [
+  "audio/webm;codecs=opus",
+  "audio/mp4",
+  "audio/ogg;codecs=opus",
+  "audio/webm",
+  "audio/ogg",
+] as const;
+
+export function preferredRecordingMimeType(
+  isTypeSupported?: (mimeType: string) => boolean,
+): string | undefined {
+  if (!isTypeSupported) return undefined;
+  for (const mimeType of RECORDING_MIME_CANDIDATES) {
+    try {
+      if (isTypeSupported(mimeType)) return mimeType;
+    } catch {
+      // A broken capability probe must not prevent the browser-default path.
+    }
+  }
+  return undefined;
+}
+
 export function defaultRecordingTitle(surahName: string, from: number, to: number): string {
   return `تلاوة ${surahName} (${from}–${to})`;
 }
