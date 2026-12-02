@@ -57,7 +57,9 @@ export async function listRecordings(factory?: IDBFactory): Promise<RecordingMet
   const db = await openDb(factory);
   try {
     const tx = db.transaction(META_STORE, "readonly");
+    const done = txDone(tx);
     const raw = await req(tx.objectStore(META_STORE).getAll());
+    await done;
     const metas: RecordingMeta[] = [];
     for (const item of raw) {
       const parsed = recordingMetaSchema.safeParse(item);
@@ -88,8 +90,14 @@ export async function getRecordingAudio(id: string, factory?: IDBFactory): Promi
   try {
     const tx = db.transaction(AUDIO_STORE, "readonly");
     const blob: unknown = await req(tx.objectStore(AUDIO_STORE).get(id));
-    // Loose check: some environments clone Blob into a plain blob-like object.
-    return blob && typeof blob === "object" && "size" in blob && "type" in blob ? (blob as Blob) : null;
+    // IndexedDB may return a Blob or a compatible structured-clone object.
+    // Reject malformed and zero-byte entries so the UI never offers an empty
+    // or unusable recording as playable audio.
+    if (!blob || typeof blob !== "object" || !("size" in blob) || !("type" in blob)) return null;
+    const candidate = blob as { size: unknown; type: unknown };
+    if (typeof candidate.size !== "number" || !Number.isFinite(candidate.size) || candidate.size <= 0) return null;
+    if (typeof candidate.type !== "string") return null;
+    return blob as Blob;
   } finally {
     db.close();
   }
