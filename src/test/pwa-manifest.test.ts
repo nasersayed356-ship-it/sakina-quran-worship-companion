@@ -233,6 +233,16 @@ describe("SAKINA service worker safety boundary", () => {
     expect(rootRoute).toContain("onClick={updateFailed ? () => window.location.reload() : applyServiceWorkerUpdate}");
   });
 
+  it("offers a deliberate recovery action for recognized lazy-chunk loading failures", () => {
+    expect(rootRoute).toContain("function isChunkLoadFailure(reason: unknown): boolean");
+    expect(rootRoute).toContain('name === "ChunkLoadError"');
+    expect(rootRoute).toContain("failed to fetch dynamically imported module");
+    expect(rootRoute).toContain('window.addEventListener("unhandledrejection", onUnhandledRejection)');
+    expect(rootRoute).toContain("تعذر تحميل جزء من ملفات سكينة");
+    expect(rootRoute).toContain("لن نعيد تحميلها تلقائيًا");
+    expect(rootRoute).toContain("chunkLoadFailed || updateFailed ? () => window.location.reload() : applyServiceWorkerUpdate");
+  });
+
   it("ignores queued service-worker update callbacks after the root component unmounts", () => {
     const controllerHandler =
       rootRoute.split("const onControllerChange = () => {")[1]?.split("};")[0] ?? "";
