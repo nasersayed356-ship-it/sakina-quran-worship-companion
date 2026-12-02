@@ -62,3 +62,11 @@ The source changes and static tests do not replace deployed browser verification
 - A recognized failure displays an Arabic recovery message with a deliberate reload action.
 - No automatic reload loop is started; the user remains in control and can avoid losing unsaved work.
 - This is a best-effort recovery prompt. It does not guarantee that all bundler/browser error shapes are detected, and it must be verified against the production build in desktop and Android browsers.
+
+
+## Navigation and Android back-button verification
+
+- The router enables TanStack Router scroll restoration and the application navigation surfaces use router links.
+- The mobile side drawer is closed when an internal navigation link is selected.
+- No global `popstate` handler or direct browser-history override is installed by the root route or router setup.
+- These source-level safeguards do not prove Android system Back behavior for an installed PWA. Verify on physical Android Chrome/PWA: navigate between several internal routes, open and close the side drawer, press system Back from a nested route, and confirm the app returns to the previous in-app route rather than exiting unexpectedly. Also verify the expected exit behavior when already at the home route.
