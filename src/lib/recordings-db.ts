@@ -63,7 +63,20 @@ export async function listRecordings(factory?: IDBFactory): Promise<RecordingMet
   try {
     const tx = db.transaction(META_STORE, "readonly");
     const done = txDone(tx);
-    const raw = await req(tx.objectStore(META_STORE).getAll());
+    let raw: unknown[];
+    try {
+      raw = await req(tx.objectStore(META_STORE).getAll());
+    } catch (error) {
+      // A failed request normally aborts its transaction as well. Consume the
+      // transaction rejection so it cannot surface as an unhandled promise,
+      // while preserving the request error that explains the actual failure.
+      try {
+        await done;
+      } catch {
+        // The transaction failure is expected after the request has failed.
+      }
+      throw error;
+    }
     await done;
     const metas: RecordingMeta[] = [];
     for (const item of raw) {
