@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import raw from "@/data/quran/quran.json";
 import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validateQuran, validPosition } from "@/lib/quran";
-import { emptyReading, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark } from "@/lib/quran-storage";
+import { emptyReading, loadReading, readReading, READING_STORAGE_KEY, saveReading, toggleBookmark } from "@/lib/quran-storage";
 
 const data = validateQuran(raw);
 const xmlText = readFileSync("src/data/quran/quran-uthmani.xml", "utf8");
@@ -114,6 +114,12 @@ describe("device-local reader persistence", () => {
     expect(reader).toContain('window.removeEventListener("offline", sync)');
   });
 
+  it("uses a memoized selected-verse set during Quran rendering", () => {
+    const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
+    expect(reader).toContain("const selectedSet = useMemo(() => new Set(selected), [selected]);");
+    expect(reader).toContain("selectedSet.has(v.id)");
+  });
+
   it("uses a memoized bookmark-key set when rendering Quran verses", () => {
     const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
     expect(reader).toContain("const bookmarkKeys = useMemo(() => new Set(reading.bookmarks.map(verseKey)), [reading.bookmarks]);");
@@ -151,6 +157,26 @@ describe("device-local reader persistence", () => {
       last: { surah: 36, ayah: 12 },
       bookmarks: [],
     });
+  });
+
+  it("distinguishes missing, recovered, corrupt, and unavailable reading storage", () => {
+    expect(readReading({ getItem: () => null })).toEqual({ state: emptyReading, status: "missing" });
+    expect(readReading({ getItem: () => JSON.stringify({ last: { surah: 2, ayah: 10 }, bookmarks: [{ surah: 115, ayah: 1 }] }) })).toEqual({
+      state: { last: { surah: 2, ayah: 10 }, bookmarks: [] },
+      status: "recovered",
+    });
+    expect(readReading({ getItem: () => "not-json" })).toEqual({ state: emptyReading, status: "corrupt" });
+    expect(readReading({ getItem: () => { throw new Error("blocked"); } })).toEqual({ state: emptyReading, status: "unavailable" });
+  });
+
+  it("does not overwrite unreadable or structurally invalid saved JSON", () => {
+    const values = new Map<string, string>([[READING_STORAGE_KEY, "not-json"]]);
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+    };
+    expect(saveReading(storage, { last: { surah: 2, ayah: 1 }, bookmarks: [] })).toBe(false);
+    expect(values.get(READING_STORAGE_KEY)).toBe("not-json");
   });
 
   it("handles corrupt data and unavailable storage honestly", () => {
