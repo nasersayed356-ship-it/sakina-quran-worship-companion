@@ -97,3 +97,10 @@ The source changes and static tests do not replace deployed browser verification
 - Duplicate bookmarks are deduplicated by surah/ayah key; invalid entries are skipped, and the reader's existing Quran-data validation still filters positions outside the actual surah verse count.
 - This recovery is read-only: loading does not rewrite or erase the stored value. A later explicit save writes the validated state.
 - Test mixed valid/invalid bookmark records, duplicate entries, malformed bookmark collections, invalid JSON, and unavailable/quota-limited storage. Do not claim browser crash durability or cross-device sync from localStorage.
+
+
+### Quran reader connectivity and bookmark rendering
+
+- The reader now subscribes to both `online` and `offline` events so its connectivity notice updates when network status changes after the page has loaded; both listeners are removed on unmount.
+- Bookmark membership during verse rendering uses a memoized key set rather than scanning the full bookmark array for every verse. The set is rebuilt only when the bookmark array changes.
+- This is a bounded client-side lookup improvement, not a claim of measured frame-rate or device performance. Validate with large bookmark sets and real desktop/Android devices.
