@@ -13,6 +13,14 @@ Read and follow the repository-root `AGENTS.md` before proposing or editing code
 - Keep secrets and Supabase service-role functionality server-only. Never expose secret values in code, logs, comments, or review output.
 - Keep Arabic-first RTL, accessible labels, logical CSS properties, and desktop + Android PWA compatibility.
 
+## Existing project verification commands
+The repository currently defines these scripts in `package.json`:
+- `bun run test` — Vitest unit tests.
+- `bun run lint` — ESLint.
+- `bun run build` — Vite production build.
+
+Run them in a project checkout with the approved Bun runtime and lockfile. Do not change package manager, lockfile, dependency-age policy, or package registry configuration merely to make a run pass. Report each command separately and preserve its actual exit status.
+
 ## Evidence and reporting
 - Never say a command passed unless it was executed and its output checked.
 - Distinguish code inspection from tests, browser/device verification, security scans, and deployment checks.
