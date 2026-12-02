@@ -33,7 +33,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   const readingRef = useRef(reading);
 
   useEffect(() => {
-    let loadResult = { state: emptyReading, status: "unavailable" as const };
+    let loadResult: ReturnType<typeof readReading> = { state: emptyReading, status: "unavailable" };
     try { loadResult = readReading(window.localStorage); } catch { /* localStorage access itself may throw */ }
     let saved: ReadingState = loadResult.state;
     setStorageError(loadResult.status === "unavailable" || loadResult.status === "corrupt");
