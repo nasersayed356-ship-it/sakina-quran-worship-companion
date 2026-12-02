@@ -419,3 +419,33 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - This mirrors the atomic failure handling already used by the paired metadata/audio save operation and prevents a failed write path from leaving a partially queued transaction unresolved.
 - The parsed metadata schema contains cloneable primitive fields, so no artificial failure-injection test was added solely to force this synchronous IndexedDB exception. This remains source-reviewed only.
 - No recording metadata or audio was modified. Build, lint, unit, browser, Android, and deployment checks were not run.
+
+## Follow-up review — recorder event isolation and IndexedDB transaction completion
+
+**Reviewed branch head:** `aecee961316dbc14ea6915f9abb2d75b9e5d8904`  
+**Files re-fetched for this review:** `src/components/MemorizationStudio.tsx`, `src/lib/recordings-db.ts`, and `src/test/memorization.test.ts`.
+
+### Recorder lifecycle observations
+
+- `startInProgressRef` closes the same-tick double-start window while the microphone permission request is pending.
+- Each recorder's `dataavailable`, `error`, and `stop` handlers compare the recorder instance against `mediaRef.current`. A late event from an earlier take therefore cannot append bytes to, clear chunks from, or reset the state of a newer take.
+- The error path marks the take failed and clears buffered chunks. The final `dataavailable` event that can follow a MediaRecorder error is ignored while the failure flag is set; the matching `stop` handler then clears the failed recorder reference.
+- The `start()` exception path detaches handlers, attempts to stop a partially initialized recorder, stops microphone tracks, and clears the shared chunk buffer.
+- Unmount cleanup detaches recorder handlers and stops the active recorder and microphone tracks.
+
+These guards match the MediaRecorder event lifecycle documented by MDN: a fatal recording error can be followed by a final `dataavailable` event and then `stop`; normal stopping also delivers `dataavailable` before `stop`. This is why failure state and recorder identity must be checked at both handlers.
+
+### IndexedDB transaction observations
+
+- `getRecordingAudio()` waits for both the `get()` request and the readonly transaction completion before returning the stored value.
+- `updateRecordingMeta()` verifies that the metadata record exists inside the readwrite transaction before updating it. A synchronous `put()` failure aborts the transaction and consumes the transaction rejection while preserving the original error.
+- `saveRecording()` uses one readwrite transaction for metadata and audio, rejects empty audio, and aborts the transaction if either queued write fails synchronously.
+- `listRecordings()` waits for transaction completion and consumes the expected transaction rejection when its request fails.
+
+### Remaining verification
+
+The source review found no additional deterministic defect in these inspected paths. The current tests cover metadata validation, MIME negotiation, empty/malformed audio, normal save/read/rename/delete, and missing metadata. They do not yet simulate a browser's delayed MediaRecorder event sequence or force every IndexedDB transaction error mode.
+
+Do not mark this behavior fully verified until the Vitest suite runs and a browser/device test exercises: permission denial, rapid repeated start, error followed by final data/stop, retry while the prior stop event is pending, navigation away during permission prompt, and save/delete/rename under storage quota pressure.
+
+No build, lint, unit test, browser automation, physical Android test, or deployment test was run during this source-review pass.
