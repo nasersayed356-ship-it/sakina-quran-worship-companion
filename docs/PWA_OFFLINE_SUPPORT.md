@@ -132,3 +132,13 @@ The source changes and static tests do not replace deployed browser verification
 - Unmounting the global provider captures the audio element during effect setup, then invalidates pending play attempts, pauses playback, removes the source, and reloads the element during cleanup. Capturing the element avoids relying on an object ref that React may already have cleared by passive-effect cleanup time.
 - Static regression checks cover stale promise rejection, explicit close/unmount cleanup, and provider placement above route content. They do not simulate real browser media decoding or device audio focus.
 - Verify on desktop Chromium and Android Chrome/PWA: rapid track switching, denied autoplay, offline failure, explicit close during playback, route navigation during playback, and leaving the application/provider.
+
+
+### Personal audio player lifecycle and single-playback coordination
+
+- The shared `pauseOtherAudio` coordinator is used by both the global Quran recitation dock and the reusable Arabic audio player. When either begins playback, sibling HTML audio elements are paused; this is the current single-audio playback policy.
+- Personal Arabic audio now tags each play request with a generation token. A delayed rejected `play()` promise cannot display an error after the source has changed or playback has been paused.
+- The selected source is tracked so a delayed media `error` event from an older URL does not mark the newly selected source as failed.
+- On component unmount, the player invalidates pending attempts, pauses the captured audio element, removes its source, and calls `load()` to release the resource.
+- Static regression checks cover these source/attempt guards and unmount cleanup. They do not prove device audio-focus behavior, lock-screen controls, background playback, or uninterrupted recovery after network loss.
+- Real-device validation remains required on desktop browsers and Android Chrome/PWA, including switching rapidly between Quran recitation and personal recordings.
