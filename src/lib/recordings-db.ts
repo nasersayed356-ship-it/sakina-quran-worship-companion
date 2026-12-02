@@ -179,8 +179,24 @@ export async function updateRecordingMeta(meta: RecordingMeta, factory?: IDBFact
       }
       throw new Error("Recording metadata does not exist");
     }
-    store.put(parsed);
-    await done;
+    try {
+      store.put(parsed);
+      await done;
+    } catch (error) {
+      // A synchronous write failure must abort the transaction; otherwise a
+      // partially queued operation could remain pending or commit unexpectedly.
+      try {
+        tx.abort();
+      } catch {
+        // The transaction may already have completed or aborted.
+      }
+      try {
+        await done;
+      } catch {
+        // Consume the transaction rejection while preserving the write error.
+      }
+      throw wrapError(error);
+    }
   } finally {
     db.close();
   }
