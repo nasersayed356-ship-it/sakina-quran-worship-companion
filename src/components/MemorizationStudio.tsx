@@ -56,6 +56,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [library, setLibrary] = useState<RecordingMeta[]>([]);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+  const audioUrlsRef = useRef(new Map<string, string>());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<RecordingMeta | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -94,8 +95,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     } catch {
       /* storage unavailable; review list stays empty for this session */
     }
-    const urls = audioUrls;
-    return () => Object.values(urls).forEach((u) => URL.revokeObjectURL(u));
+    return () => {
+      for (const url of audioUrlsRef.current.values()) URL.revokeObjectURL(url);
+      audioUrlsRef.current.clear();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -178,20 +181,25 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const playRecording = async (id: string) => {
-    if (audioUrls[id]) return;
+    if (audioUrlsRef.current.has(id)) return;
     const blob = await getRecordingAudio(id);
     if (!blob) {
       toast.error("تعذّر العثور على ملف التسجيل");
       return;
     }
-    setAudioUrls((prev) => ({ ...prev, [id]: URL.createObjectURL(blob) }));
+    // A second request may finish while the first one is still reading IndexedDB.
+    if (audioUrlsRef.current.has(id)) return;
+    const url = URL.createObjectURL(blob);
+    audioUrlsRef.current.set(id, url);
+    setAudioUrls((prev) => ({ ...prev, [id]: url }));
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
     try {
       await deleteRecording(meta.id);
-      const url = audioUrls[meta.id];
+      const url = audioUrlsRef.current.get(meta.id);
       if (url) URL.revokeObjectURL(url);
+      audioUrlsRef.current.delete(meta.id);
       setAudioUrls((prev) => {
         const next = { ...prev };
         delete next[meta.id];
