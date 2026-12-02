@@ -329,3 +329,13 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - The unmount cleanup now detaches the recorder error callback as well as the data and stop callbacks before stopping the recorder.
 - This guards the UI against treating an errored/partial recording as a valid memorization attempt. It does not establish codec reliability or guarantee every browser emits identical event sequences; those require browser and Android runtime tests.
 - No tests were added for the React MediaRecorder event sequence in this pass, and no build, lint, unit, browser, or Android tests were run.
+
+
+## Follow-up correction — browser-selected memorization audio format
+
+- The recorder previously labeled output as `audio/webm` whenever `MediaRecorder.mimeType` was empty. That could mislabel a browser-selected format on platforms that do not produce WebM.
+- Added a small MIME negotiation helper that checks a conservative list of audio formats with `MediaRecorder.isTypeSupported()`. If a browser confirms a candidate, the recorder requests it; if construction still rejects that candidate, it retries with the browser default.
+- The saved Blob now uses the recorder's reported `mimeType`, then a non-empty chunk type if needed. If neither exists, it leaves the Blob type empty rather than inventing a container label.
+- Added unit cases for preferred-format selection, no supported candidate, missing capability probe, and a throwing probe. These tests were added but not executed in this environment.
+- MDN notes that `mimeType` reports the selected/actual recording format and that `isTypeSupported()` is only a capability indication; resource constraints can still cause recording failure. Browser/device recording and playback therefore remain mandatory release checks.
+- No audio is uploaded, no existing recordings are rewritten, and no production configuration or deployment was changed. Build, lint, tests, desktop browsers, Android, and iOS were not run in this pass.
