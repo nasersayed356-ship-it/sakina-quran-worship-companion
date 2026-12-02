@@ -306,3 +306,11 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - Added a regression test that attempts to update a missing recording ID and confirms the library remains unchanged.
 - IndexedDB lookup failures are propagated while the transaction rejection is consumed safely; the database is closed in the existing `finally` path.
 - Source and test files were re-fetched after the changes. Tests have not been executed; fake IndexedDB coverage still requires a real browser storage check before release.
+
+## Follow-up correction — recording library async action guards
+
+- Added a synchronous in-flight guard to the save action so rapid repeated clicks cannot create multiple recordings for one pending take while the first IndexedDB write is still pending.
+- Initial library loading and subsequent refreshes now check the mounted flag before changing React state after asynchronous IndexedDB work completes.
+- Playback loading now catches IndexedDB read failures and presents a user-facing error instead of allowing an unhandled rejected promise. It also retains the post-read unmount and duplicate-object-URL guards.
+- The save operation still completes if navigation occurs after the user initiated it, preserving the requested local save; UI state and notifications are skipped after unmount.
+- These are source-level changes only. No component test, build, lint, browser test, or Android test was run.
