@@ -314,3 +314,10 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - Playback loading now catches IndexedDB read failures and presents a user-facing error instead of allowing an unhandled rejected promise. It also retains the post-read unmount and duplicate-object-URL guards.
 - The save operation still completes if navigation occurs after the user initiated it, preserving the requested local save; UI state and notifications are skipped after unmount.
 - These are source-level changes only. No component test, build, lint, browser test, or Android test was run.
+
+## Follow-up correction — reject empty memorization audio
+
+- The recording stop handler now checks the resulting Blob before presenting it as a completed take. If the browser produces no audio bytes, the UI discards the empty take, clears the collected chunk array and recorder reference, leaves the comparison state uncompleted, and asks the user to retry.
+- The IndexedDB persistence boundary independently rejects zero-byte audio Blobs before opening a database transaction. This prevents another caller from creating metadata for an empty recording.
+- Added a regression test that submits an empty Blob and confirms the recordings library remains empty before a valid recording is saved.
+- The test was added but not executed. Browser-specific MediaRecorder behavior, codec output, microphone permissions, and Android device recording still require runtime verification.
