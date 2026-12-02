@@ -99,8 +99,20 @@ export async function updateRecordingMeta(meta: RecordingMeta, factory?: IDBFact
   const db = await openDb(factory);
   try {
     const tx = db.transaction(META_STORE, "readwrite");
-    tx.objectStore(META_STORE).put(parsed);
-    await txDone(tx);
+    const done = txDone(tx);
+    const store = tx.objectStore(META_STORE);
+    const existing = await req(store.get(parsed.id));
+    if (existing === undefined) {
+      tx.abort();
+      try {
+        await done;
+      } catch {
+        // The abort is expected: do not create metadata without its audio record.
+      }
+      throw new Error("Recording metadata does not exist");
+    }
+    store.put(parsed);
+    await done;
   } finally {
     db.close();
   }
