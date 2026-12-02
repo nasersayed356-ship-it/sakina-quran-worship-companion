@@ -13,36 +13,78 @@ const readingSchema = z.object({
 export type ReadingState = z.infer<typeof readingSchema>;
 export const emptyReading: ReadingState = { last: null, bookmarks: [] };
 
-export function loadReading(storage: Pick<Storage, "getItem">): ReadingState {
-  try {
-    const raw = storage.getItem(READING_STORAGE_KEY);
-    if (!raw) return emptyReading;
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return emptyReading;
+export type ReadingLoadStatus = "missing" | "ok" | "recovered" | "corrupt" | "unavailable";
+export type ReadingLoadResult = { state: ReadingState; status: ReadingLoadStatus };
 
-    const record = parsed as Record<string, unknown>;
-    const lastResult = positionSchema.nullable().safeParse(record.last ?? null);
-    const last = lastResult.success ? lastResult.data : null;
-    const bookmarks: VersePosition[] = [];
-    const seen = new Set<string>();
-    if (Array.isArray(record.bookmarks)) {
-      for (const candidate of record.bookmarks.slice(0, 6236)) {
-        const result = positionSchema.safeParse(candidate);
-        if (!result.success) continue;
-        const key = verseKey(result.data);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        bookmarks.push(result.data);
-      }
-    }
-    return { last, bookmarks };
+export function readReading(storage: Pick<Storage, "getItem">): ReadingLoadResult {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(READING_STORAGE_KEY);
   } catch {
-    return emptyReading;
+    return { state: emptyReading, status: "unavailable" };
   }
+  if (raw === null) return { state: emptyReading, status: "missing" };
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { state: emptyReading, status: "corrupt" };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { state: emptyReading, status: "corrupt" };
+  }
+
+  const record = parsed as Record<string, unknown>;
+  let recovered = false;
+  const lastResult = positionSchema.nullable().safeParse(record.last ?? null);
+  const last = lastResult.success ? lastResult.data : null;
+  if (!lastResult.success) recovered = true;
+
+  const bookmarks: VersePosition[] = [];
+  const seen = new Set<string>();
+  if (record.bookmarks !== undefined && !Array.isArray(record.bookmarks)) recovered = true;
+  if (Array.isArray(record.bookmarks)) {
+    if (record.bookmarks.length > 6236) recovered = true;
+    for (const candidate of record.bookmarks.slice(0, 6236)) {
+      const result = positionSchema.safeParse(candidate);
+      if (!result.success) {
+        recovered = true;
+        continue;
+      }
+      const key = verseKey(result.data);
+      if (seen.has(key)) {
+        recovered = true;
+        continue;
+      }
+      seen.add(key);
+      bookmarks.push(result.data);
+    }
+  }
+
+  return {
+    state: { last, bookmarks },
+    status: recovered ? "recovered" : "ok",
+  };
 }
 
-export function saveReading(storage: Pick<Storage, "setItem">, state: ReadingState): boolean {
+export function loadReading(storage: Pick<Storage, "getItem">): ReadingState {
+  return readReading(storage).state;
+}
+
+export function saveReading(
+  storage: Pick<Storage, "setItem"> & Partial<Pick<Storage, "getItem">>,
+  state: ReadingState,
+): boolean {
   try {
+    // Never overwrite an unreadable or structurally invalid existing value.
+    if (storage.getItem) {
+      const raw = storage.getItem(READING_STORAGE_KEY);
+      if (raw !== null) {
+        const existing: unknown = JSON.parse(raw);
+        if (!existing || typeof existing !== "object" || Array.isArray(existing)) return false;
+      }
+    }
     storage.setItem(READING_STORAGE_KEY, JSON.stringify(readingSchema.parse(state)));
     return true;
   } catch {
