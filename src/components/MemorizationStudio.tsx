@@ -167,9 +167,17 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       recorderFailedRef.current = false;
       chunksRef.current = [];
       media.ondataavailable = (e) => {
-        if (!recorderFailedRef.current && e.data.size > 0) chunksRef.current.push(e.data);
+        // A late event from an older recorder must never enter a newer take.
+        if (mediaRef.current === media && !recorderFailedRef.current && e.data.size > 0) {
+          chunksRef.current.push(e.data);
+        }
       };
       media.onerror = () => {
+        // Ignore stale recorder errors after a newer recorder has taken ownership.
+        if (mediaRef.current !== media) {
+          stream?.getTracks().forEach((track) => track.stop());
+          return;
+        }
         recorderFailedRef.current = true;
         chunksRef.current = [];
         stream?.getTracks().forEach((track) => track.stop());
@@ -180,6 +188,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       };
       media.onstop = () => {
         stream?.getTracks().forEach((track) => track.stop());
+        // A prior recorder may finish after a retry has already started.
+        if (mediaRef.current !== media) return;
         if (recorderFailedRef.current) {
           recorderFailedRef.current = false;
           chunksRef.current = [];
