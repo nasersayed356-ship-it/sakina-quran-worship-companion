@@ -21,7 +21,12 @@ export class QuotaExceeded extends Error {
 }
 
 function wrapError(err: unknown): Error {
-  if (err instanceof DOMException && (err.name === "QuotaExceededError" || err.code === 22)) return new QuotaExceeded();
+  if (typeof err === "object" && err !== null) {
+    const candidate = err as { name?: unknown; code?: unknown };
+    // IndexedDB errors may originate in another realm (or a test/runtime shim),
+    // so do not depend on this realm's DOMException constructor.
+    if (candidate.name === "QuotaExceededError" || candidate.code === 22) return new QuotaExceeded();
+  }
   return err instanceof Error ? err : new Error("تعذّر الوصول إلى التخزين المحلي");
 }
 
@@ -77,9 +82,26 @@ export async function saveRecording(meta: RecordingMeta, audio: Blob, factory?: 
   const db = await openDb(factory);
   try {
     const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
-    tx.objectStore(META_STORE).put(parsed);
-    tx.objectStore(AUDIO_STORE).put(audio, parsed.id);
-    await txDone(tx);
+    const done = txDone(tx);
+    try {
+      tx.objectStore(META_STORE).put(parsed);
+      tx.objectStore(AUDIO_STORE).put(audio, parsed.id);
+      await done;
+    } catch (error) {
+      // A synchronous put() failure must not leave the earlier metadata write
+      // committed. Abort the shared transaction and consume its completion error.
+      try {
+        tx.abort();
+      } catch {
+        // The transaction may already have aborted or completed.
+      }
+      try {
+        await done;
+      } catch {
+        // Preserve the original request/clone error below.
+      }
+      throw wrapError(error);
+    }
   } finally {
     db.close();
   }
