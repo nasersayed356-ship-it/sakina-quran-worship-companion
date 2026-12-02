@@ -76,6 +76,11 @@ file was inspected by key names only; no values are reproduced here. Do not
 commit secrets or copy the tracked environment file into deployment settings
 without a separate secret classification review.
 
+The inspected branch has no checked-in `.github/workflows` directory, so it has
+no branch-local CI workflow definition at this revision. The recent failed CI
+runs visible in repository history belong to a different branch and must not be
+reported as failures of this branch.
+
 The repository currently has no Wrangler configuration and no explicit
 Cloudflare Vite plugin setup. Before changing the build pipeline:
 
