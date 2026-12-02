@@ -372,3 +372,11 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - Unmount cleanup also clears pending read tokens alongside revoking existing object URLs. A late read checks both the mounted state and its token before creating a URL.
 - This is a lifecycle/race-condition safeguard; it does not change stored audio, metadata, or the recording format.
 - The change has not been exercised in a browser race test. Build, lint, unit tests, browser, Android, and deployment checks remain unrun.
+
+
+## Follow-up correction — consume failed recording-list transaction
+
+- The recording library's readonly listing path now handles a failed `getAll()` request by awaiting and consuming the associated transaction rejection before rethrowing the original request error.
+- This prevents a transaction abort from producing a second unhandled promise rejection while preserving the request failure for the caller. Successful listing behavior and metadata validation/sorting are unchanged.
+- This is a source-level correction. No regression test was added because the existing fake IndexedDB suite does not expose a natural deterministic `getAll()` request-failure trigger; introducing a custom transaction shim solely for this path would add disproportionate test scaffolding. Build, lint, unit tests, browser tests, Android runtime tests, and deployment checks were not run in this pass.
+- No recording bytes, metadata, Quran content, authentication, RLS, or production configuration were changed.
