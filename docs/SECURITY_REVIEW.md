@@ -356,3 +356,11 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - Delete still revokes the recording's object URL and refreshes the library when the screen remains mounted. Rename refreshes the visible list only while mounted.
 - Extended the IndexedDB regression test to verify that renaming metadata leaves the corresponding audio bytes intact.
 - The test was added but not executed. This is source/test coverage only; concurrent browser interaction, actual audio playback, build, lint, Android, and deployment remain unverified. No existing user recordings were modified by this repository change.
+
+## Follow-up correction — atomic recording save and quota error recognition
+
+- Recording metadata and its audio Blob are written in one read-write transaction. The save path now attaches the transaction completion handlers before queuing writes and explicitly aborts the transaction if either `put()` call fails synchronously (for example, a structured-clone/DataCloneError while storing the audio). This prevents the earlier metadata write from being committed by itself.
+- The abort/completion rejection is consumed while preserving the original write error for the caller.
+- Quota detection now checks the IndexedDB error's `name` and legacy `code` structurally instead of requiring `instanceof DOMException`; this accommodates errors created in another JavaScript realm or by compatible test/runtime shims.
+- Added a regression test using a non-cloneable audio value to force the audio-store write to fail and verify that neither metadata nor audio remains.
+- The test has been added but not executed. Browser-specific quota exhaustion and transaction-abort behavior still require verification in supported browsers and on Android devices. No build, lint, unit, browser, Android, or deployment test was run.
