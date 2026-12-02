@@ -118,6 +118,7 @@ describe("device-local reader persistence", () => {
     const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
     expect(reader).toContain("const selectedSet = useMemo(() => new Set(selected), [selected]);");
     expect(reader).toContain("selectedSet.has(v.id)");
+    expect(reader).not.toContain("selected.includes(v.id)");
   });
 
   it("uses a memoized bookmark-key set when rendering Quran verses", () => {
