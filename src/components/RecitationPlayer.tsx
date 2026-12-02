@@ -48,9 +48,11 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     audio.src = url; audio.load(); begin();
   }, [track]);
   useEffect(() => {
+    // Capture the element during setup; object refs may already be cleared by
+    // the time a passive-effect cleanup runs during unmount.
+    const audio = ref.current;
     return () => {
       ++playAttemptRef.current;
-      const audio = ref.current;
       if (!audio) return;
       audio.pause();
       audio.removeAttribute("src");
