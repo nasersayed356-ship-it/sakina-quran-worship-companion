@@ -132,7 +132,7 @@ describe("SAKINA service worker safety boundary", () => {
     expect(offlinePage).toContain('<html lang="ar" dir="rtl">');
     expect(offlinePage).toContain("أنت غير متصل بالإنترنت");
     expect(offlinePage).toContain("لا تعني أن صفحات الحساب");
-    expect(worker).toContain('const CACHE_NAME = `${CACHE_PREFIX}v2`;');
+    expect(worker).toContain('const CACHE_NAME = `${CACHE_PREFIX}v3`;');
     expect(worker).toContain('cache.add("/offline.html")');
     expect(worker).toContain("Best-effort fallback caching must not block service worker updates");
     expect(worker).toContain('event.data?.type === "SKIP_WAITING"');
@@ -168,11 +168,15 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain("void self.skipWaiting()");
   });
 
-  it("activates the approved worker and only removes older SAKINA static caches", () => {
+  it("retains recent asset generations for older open tabs during activation", () => {
     expect(worker).toContain('self.addEventListener("install"');
     expect(worker).toContain('self.addEventListener("activate"');
-    expect(worker).toContain('key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME');
+    expect(worker).toContain("const MAX_RETAINED_PREVIOUS_CACHES = 2;");
+    expect(worker).toContain("previousCaches.slice(");
+    expect(worker).toContain("previousCaches.length - MAX_RETAINED_PREVIOUS_CACHES");
     expect(worker).toContain("await self.clients.claim()");
+    expect(worker).toContain("const previousCacheNames = cacheNames.filter(");
+    expect(worker).toContain("const previousResponse = await previousCache.match(request)");
   });
 
   it("uses network-first refresh for stable icon URLs", () => {
@@ -208,7 +212,7 @@ describe("SAKINA service worker safety boundary", () => {
 
   it("bounds the static cache to prevent unbounded growth across deployments", () => {
     expect(worker).toContain("const MAX_CACHE_ENTRIES = 100;");
-    expect(worker).toContain("const excess = requests.length - MAX_CACHE_ENTRIES;");
-    expect(worker).toContain("requests.slice(0, excess)");
+    expect(worker).toContain("const excess = evictable.length - MAX_CACHE_ENTRIES;");
+    expect(worker).toContain("evictable.slice(0, excess)");
   });
 });
