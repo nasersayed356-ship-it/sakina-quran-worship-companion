@@ -117,6 +117,9 @@ describe("IndexedDB recordings store", () => {
 
     await updateRecordingMeta(meta({ title: "اسم جديد" }), factory);
     expect((await listRecordings(factory)).find((r) => r.id === "r1")?.title).toBe("اسم جديد");
+    const audioAfterRename = await getRecordingAudio("r1", factory);
+    expect(audioAfterRename).not.toBeNull();
+    expect(await audioAfterRename!.text()).toBe("fake-audio-bytes");
 
     await expect(updateRecordingMeta(meta({ id: "missing", title: "يتيم" }), factory)).rejects.toThrow("Recording metadata does not exist");
     expect((await listRecordings(factory)).map((r) => r.id)).toEqual(["r2", "r1"]);
