@@ -193,9 +193,11 @@ The memorization library created object URLs for locally stored recordings and r
 **Correction committed:** `41bd60a6b0ade5a7847c4d8e8b7cd63346ad5680`
 
 - Added a ref-backed map tracking every object URL created for a stored recording.
+- Added a mounted-state guard after the asynchronous IndexedDB read, so a read that resolves after navigation away cannot create a new object URL after cleanup.
 - Added a second existence check after the asynchronous IndexedDB read to avoid creating duplicate object URLs when repeated requests overlap.
 - Kept immediate URL revocation on deletion and removed the URL from the tracking map.
-- The unmount cleanup now revokes every URL currently tracked by the ref, rather than reading a stale state snapshot.
+- The unmount cleanup now marks the component unmounted and revokes every URL currently tracked by the ref, rather than reading a stale state snapshot.
+- Follow-up hardening committed separately: `0adc1a3a74fe0520be8e517c911901188f07fccc`; the updated source was fetched and the mounted-state setup, post-await guard, and cleanup reset were verified.
 - The pending unsaved recording preview already had its own effect cleanup and remains unchanged.
 
 The changed file was fetched again after the commit; the ref-backed map, overlapping-request guard, delete cleanup, and unmount cleanup were all confirmed in the returned source.
