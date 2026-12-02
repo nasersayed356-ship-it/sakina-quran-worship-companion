@@ -292,3 +292,10 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - If the browser permission prompt resolves after the user has left the screen, the newly granted stream is stopped immediately instead of starting a background recording.
 - If recorder initialization fails after microphone access was granted, acquired tracks are stopped in the error path as well.
 - This is a source-level lifecycle correction. Permission-prompt races and navigation during active recording still require browser tests on desktop and Android; no such runtime test was run here.
+
+## Follow-up correction — recording metadata validation and readable error causes
+
+- Tightened the recording metadata schema so a saved verse range cannot end before it starts. Added focused tests for reversed and single-verse ranges; these tests were added but not executed in this environment.
+- Corrected error-cause formatting to use actual newline separators rather than the literal two-character escape sequence, so multi-level error causes remain readable in logs.
+- Existing IndexedDB tests already cover save/list/read/rename/delete and skipping corrupt metadata. The `fake-indexeddb` package is suitable for Node-side IndexedDB tests, but it is an in-memory implementation and does not replace browser/device verification.
+- No dependency versions or lockfiles were changed. No build, lint, unit, browser, Android, or live deployment test was run.
