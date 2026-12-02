@@ -55,6 +55,14 @@ describe("global recitation player lifecycle", () => {
     expect(player).toContain("if (playAttemptRef.current !== attempt) return;");
   });
 
+  it("ignores delayed media events from a previously selected recitation source", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(player).toContain("const sourceRef = useRef<string | null>(null);");
+    expect(player).toContain("sourceRef.current = url;");
+    expect(player).toContain("audio.currentSrc !== sourceRef.current");
+    expect(player).toContain("sourceRef.current = null;");
+  });
+
   it("releases the audio source on provider unmount and explicit close", () => {
     const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
     expect(player).toContain("audio.removeAttribute(\"src\");");
