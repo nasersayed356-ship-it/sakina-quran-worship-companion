@@ -106,3 +106,18 @@ The source changes and static tests do not replace deployed browser verification
 - This is a bounded client-side lookup improvement, not a claim of measured frame-rate or device performance. Validate with large bookmark sets and real desktop/Android devices.
 - The connectivity banner is deliberately phrased as a hint: `navigator.onLine` is a browser connectivity heuristic and does not prove that SAKINA's server or a particular endpoint is reachable.
 
+
+
+### Quran storage status and non-destructive recovery
+
+- Reading-state loading now distinguishes an empty key, valid data, partially recovered data, malformed JSON/structure, and unavailable storage.
+- Partially malformed bookmark entries are skipped while valid positions are retained; the reader displays a notice when recovery skipped invalid records.
+- If the existing saved value is invalid JSON or a non-object structure, the save helper refuses to overwrite it. This avoids silently replacing unreadable prior data with an empty or newly edited state.
+- If browser storage access is blocked or throws, the reader reports that persistence may not be available. The user can continue in the current session, but changes are not represented as durable.
+- A valid object with some invalid bookmark records can be rewritten only through a later successful explicit reader persistence action; this normalizes the recovered state.
+- These safeguards do not provide backups or guarantee recovery from browser storage eviction. Verify quota, blocked storage, malformed JSON, and partial-record recovery in supported browsers.
+
+### Quran verse-selection rendering
+
+- The selected verse IDs are also indexed in a memoized `Set`, avoiding a repeated linear `includes` scan for every rendered verse.
+- This complements the memoized bookmark-key set. It is a code-level reduction in repeated lookup work, not a measured performance claim.
