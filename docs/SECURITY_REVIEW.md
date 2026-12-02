@@ -380,3 +380,11 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - This prevents a transaction abort from producing a second unhandled promise rejection while preserving the request failure for the caller. Successful listing behavior and metadata validation/sorting are unchanged.
 - This is a source-level correction. No regression test was added because the existing fake IndexedDB suite does not expose a natural deterministic `getAll()` request-failure trigger; introducing a custom transaction shim solely for this path would add disproportionate test scaffolding. Build, lint, unit tests, browser tests, Android runtime tests, and deployment checks were not run in this pass.
 - No recording bytes, metadata, Quran content, authentication, RLS, or production configuration were changed.
+
+
+## Follow-up correction — release recorder after startup failure
+
+- The microphone startup error path now also checks whether a `MediaRecorder` was already assigned before the failure (for example, if `media.start()` throws).
+- When that occurs, recorder callbacks are detached, an unexpectedly active recorder is stopped defensively, the recorder reference is cleared, collected chunks are discarded, and microphone tracks are stopped. The original permission/error UI behavior is preserved.
+- This closes a source-level cleanup gap after partial recorder initialization. It has not been exercised with browser-specific MediaRecorder mocks or on physical Android devices; no build, lint, unit, browser, Android, or deployment checks were run.
+- No saved recordings, Quran data, authentication, RLS, or production configuration were changed.
