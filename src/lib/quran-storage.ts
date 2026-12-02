@@ -17,8 +17,25 @@ export function loadReading(storage: Pick<Storage, "getItem">): ReadingState {
   try {
     const raw = storage.getItem(READING_STORAGE_KEY);
     if (!raw) return emptyReading;
-    const result = readingSchema.safeParse(JSON.parse(raw));
-    return result.success ? result.data : emptyReading;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return emptyReading;
+
+    const record = parsed as Record<string, unknown>;
+    const lastResult = positionSchema.nullable().safeParse(record.last ?? null);
+    const last = lastResult.success ? lastResult.data : null;
+    const bookmarks: VersePosition[] = [];
+    const seen = new Set<string>();
+    if (Array.isArray(record.bookmarks)) {
+      for (const candidate of record.bookmarks.slice(0, 6236)) {
+        const result = positionSchema.safeParse(candidate);
+        if (!result.success) continue;
+        const key = verseKey(result.data);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        bookmarks.push(result.data);
+      }
+    }
+    return { last, bookmarks };
   } catch {
     return emptyReading;
   }
