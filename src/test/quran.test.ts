@@ -101,6 +101,11 @@ describe("device-local reader persistence", () => {
     expect(reader).toContain("[focus?.surah, focus?.ayah, data, ready, persist]");
   });
 
+  it("declares the persistence callback before the focus effect uses it", () => {
+    const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
+    expect(reader.indexOf("const persist = useCallback")).toBeLessThan(reader.indexOf("if (!ready || !focus || !validPosition(data, focus)) return;"));
+  });
+
   it("synchronizes saved reading state from other same-origin tabs", () => {
     const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
     expect(reader).toContain('window.addEventListener("storage", syncReading)');
