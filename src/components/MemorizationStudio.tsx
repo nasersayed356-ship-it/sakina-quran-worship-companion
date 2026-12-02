@@ -206,7 +206,25 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       media.start();
       setRecorder("recording");
     } catch (err) {
+      // MediaRecorder.start() can throw after the recorder has been assigned.
+      // Detach callbacks and release that recorder as well as its microphone
+      // tracks so a failed start cannot leave a stale recorder reference.
+      const failedRecorder = mediaRef.current;
+      if (failedRecorder && failedRecorder.stream === stream) {
+        failedRecorder.ondataavailable = null;
+        failedRecorder.onerror = null;
+        failedRecorder.onstop = null;
+        if (failedRecorder.state !== "inactive") {
+          try {
+            failedRecorder.stop();
+          } catch {
+            // The recorder may already have transitioned to an inactive state.
+          }
+        }
+        mediaRef.current = null;
+      }
       stream?.getTracks().forEach((track) => track.stop());
+      chunksRef.current = [];
       if (!mountedRef.current) return;
       if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError")) setRecorder("denied");
       else {
