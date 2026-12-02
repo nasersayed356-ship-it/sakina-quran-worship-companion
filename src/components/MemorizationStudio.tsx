@@ -49,6 +49,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
+  const saveInProgressRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef(0);
   // Library
@@ -91,7 +92,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       setRecorder("unsupported");
     }
     if (!recordingsSupported()) setStorageOk(false);
-    else listRecordings().then(setLibrary).catch(() => setStorageOk(false));
+    else listRecordings().then((items) => {
+      if (mountedRef.current) setLibrary(items);
+    }).catch(() => {
+      if (mountedRef.current) setStorageOk(false);
+    });
     try {
       setReview(loadReviewList(window.localStorage));
     } catch {
@@ -169,14 +174,16 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const refreshLibrary = async () => {
     try {
-      setLibrary(await listRecordings());
+      const items = await listRecordings();
+      if (mountedRef.current) setLibrary(items);
     } catch {
-      setStorageOk(false);
+      if (mountedRef.current) setStorageOk(false);
     }
   };
 
   const savePending = async () => {
-    if (!pending || !rangeOk || !surah) return;
+    if (!pending || !rangeOk || !surah || saveInProgressRef.current) return;
+    saveInProgressRef.current = true;
     const meta: RecordingMeta = {
       id: crypto.randomUUID(),
       title: title.trim() || defaultRecordingTitle(surah.name, range.from, range.to),
@@ -190,29 +197,37 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     };
     try {
       await saveRecording(meta, pending.blob);
+      if (!mountedRef.current) return;
       setPending(null);
       setTitle("");
       await refreshLibrary();
       toast.success("حُفظ التسجيل على هذا الجهاز فقط");
     } catch (err) {
+      if (!mountedRef.current) return;
       if (err instanceof QuotaExceeded) toast.error("مساحة التخزين على الجهاز ممتلئة؛ احذف تسجيلات قديمة ثم أعد المحاولة");
       else toast.error("تعذّر حفظ التسجيل على الجهاز");
+    } finally {
+      saveInProgressRef.current = false;
     }
   };
 
   const playRecording = async (id: string) => {
     if (audioUrlsRef.current.has(id)) return;
-    const blob = await getRecordingAudio(id);
-    if (!mountedRef.current) return;
-    if (!blob) {
-      toast.error("تعذّر العثور على ملف التسجيل");
-      return;
+    try {
+      const blob = await getRecordingAudio(id);
+      if (!mountedRef.current) return;
+      if (!blob) {
+        toast.error("تعذّر العثور على ملف التسجيل");
+        return;
+      }
+      // A second request may finish while the first one is still reading IndexedDB.
+      if (audioUrlsRef.current.has(id)) return;
+      const url = URL.createObjectURL(blob);
+      audioUrlsRef.current.set(id, url);
+      setAudioUrls((prev) => ({ ...prev, [id]: url }));
+    } catch {
+      if (mountedRef.current) toast.error("تعذّر تشغيل التسجيل من التخزين المحلي");
     }
-    // A second request may finish while the first one is still reading IndexedDB.
-    if (audioUrlsRef.current.has(id)) return;
-    const url = URL.createObjectURL(blob);
-    audioUrlsRef.current.set(id, url);
-    setAudioUrls((prev) => ({ ...prev, [id]: url }));
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
