@@ -268,13 +268,17 @@ describe("SAKINA service worker safety boundary", () => {
 
   it("serves an old hashed chunk from a retained generation before network", async () => {
     const oldChunk = { source: "previous-generation" };
+    let networkRequested = false;
     const harness = createWorkerHarness(
       worker,
       [
         ["sakina-static-v2", [["https://sakina.example/assets/old-chunk-AbCdEf12.js", oldChunk]]],
         ["sakina-static-v3", []],
       ],
-      async () => ({ source: "network" }),
+      async () => {
+        networkRequested = true;
+        return { source: "network" };
+      },
     );
     let responsePromise: Promise<unknown> | undefined;
     harness.listeners.get("fetch")?.({
@@ -290,6 +294,29 @@ describe("SAKINA service worker safety boundary", () => {
     });
 
     await expect(responsePromise).resolves.toBe(oldChunk);
+    expect(networkRequested).toBe(false);
+  });
+
+  it("prefers the current generation when the same hashed asset exists in multiple caches", async () => {
+    const currentChunk = { source: "current-generation" };
+    const harness = createWorkerHarness(worker, [
+      ["sakina-static-v2", [["https://sakina.example/assets/shared-AbCdEf12.js", { source: "old-generation" }]]],
+      ["sakina-static-v3", [["https://sakina.example/assets/shared-AbCdEf12.js", currentChunk]]],
+    ]);
+    let responsePromise: Promise<unknown> | undefined;
+    harness.listeners.get("fetch")?.({
+      request: {
+        url: "https://sakina.example/assets/shared-AbCdEf12.js",
+        method: "GET",
+        mode: "cors",
+        headers: { has: () => false },
+      },
+      respondWith(promise: Promise<unknown>) {
+        responsePromise = promise;
+      },
+    });
+
+    await expect(responsePromise).resolves.toBe(currentChunk);
   });
 
   it("uses network-first refresh for stable icon URLs", () => {
