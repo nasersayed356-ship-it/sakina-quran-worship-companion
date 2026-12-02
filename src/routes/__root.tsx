@@ -131,8 +131,11 @@ function RootComponent() {
 
     const watchInstallingWorker = () => {
       const worker = registration?.installing;
-      if (!worker) return;
+      if (!worker || installingWorker === worker) return;
 
+      if (installingWorker && onInstallingStateChange) {
+        installingWorker.removeEventListener("statechange", onInstallingStateChange);
+      }
       installingWorker = worker;
       onInstallingStateChange = () => {
         if (worker.state === "installed" && navigator.serviceWorker.controller) {
