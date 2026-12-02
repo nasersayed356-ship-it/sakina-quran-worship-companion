@@ -121,3 +121,14 @@ The source changes and static tests do not replace deployed browser verification
 
 - The selected verse IDs are also indexed in a memoized `Set`, avoiding a repeated linear `includes` scan for every rendered verse.
 - This complements the memoized bookmark-key set. It is a code-level reduction in repeated lookup work, not a measured performance claim.
+
+
+### Quran recitation player lifecycle
+
+- The global recitation provider remains above route content, so navigating away from the Quran reader does not automatically terminate an intentionally playing recitation.
+- Each `audio.play()` attempt receives a generation token. A rejected promise from an older attempt is ignored after another track or playback attempt has superseded it.
+- Changing tracks invalidates pending play failures and resets loading/time/error state before loading the next source.
+- Explicitly closing the player invalidates pending attempts, pauses playback, removes the media `src`, reloads the element to release the resource, and resets player state.
+- Unmounting the global provider performs the same media-resource release and invalidates pending play attempts.
+- Static regression checks cover stale promise rejection, explicit close/unmount cleanup, and provider placement above route content. They do not simulate real browser media decoding or device audio focus.
+- Verify on desktop Chromium and Android Chrome/PWA: rapid track switching, denied autoplay, offline failure, explicit close during playback, route navigation during playback, and leaving the application/provider.
