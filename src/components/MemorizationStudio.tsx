@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import {
   defaultRecordingTitle,
   formatDuration,
+  preferredRecordingMimeType,
   loadReviewList,
   saveReviewList,
   setReviewStatus,
@@ -138,7 +139,22 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
-      const media = new MediaRecorder(stream);
+      const supportedMimeType = preferredRecordingMimeType(
+        typeof MediaRecorder.isTypeSupported === "function"
+          ? (mimeType) => MediaRecorder.isTypeSupported(mimeType)
+          : undefined,
+      );
+      let media: MediaRecorder;
+      if (supportedMimeType) {
+        try {
+          media = new MediaRecorder(stream, { mimeType: supportedMimeType });
+        } catch {
+          // Capability probes can be optimistic; retry with the browser's default.
+          media = new MediaRecorder(stream);
+        }
+      } else {
+        media = new MediaRecorder(stream);
+      }
       mediaRef.current = media;
       recorderFailedRef.current = false;
       chunksRef.current = [];
@@ -165,7 +181,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         if (!mountedRef.current) return;
         const durationMs = Date.now() - startedAtRef.current;
         setElapsedMs(durationMs);
-        const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
+        const chunkMimeType = chunksRef.current.find((chunk) => chunk.type)?.type;
+        const actualMimeType = media.mimeType || chunkMimeType || "";
+        const blob = actualMimeType
+          ? new Blob(chunksRef.current, { type: actualMimeType })
+          : new Blob(chunksRef.current);
         chunksRef.current = [];
         if (mediaRef.current === media) mediaRef.current = null;
         setRecorder("idle");
