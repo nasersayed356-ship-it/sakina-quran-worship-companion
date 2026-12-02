@@ -57,6 +57,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const audioUrlsRef = useRef(new Map<string, string>());
+  const mountedRef = useRef(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<RecordingMeta | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -85,6 +86,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setRecorder("unsupported");
     }
@@ -96,6 +98,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       /* storage unavailable; review list stays empty for this session */
     }
     return () => {
+      mountedRef.current = false;
       for (const url of audioUrlsRef.current.values()) URL.revokeObjectURL(url);
       audioUrlsRef.current.clear();
     };
@@ -183,6 +186,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const playRecording = async (id: string) => {
     if (audioUrlsRef.current.has(id)) return;
     const blob = await getRecordingAudio(id);
+    if (!mountedRef.current) return;
     if (!blob) {
       toast.error("تعذّر العثور على ملف التسجيل");
       return;
