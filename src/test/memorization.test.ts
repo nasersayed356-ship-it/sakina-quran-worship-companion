@@ -4,6 +4,7 @@ import { IDBFactory } from "fake-indexeddb";
 import {
   defaultRecordingTitle,
   formatDuration,
+  preferredRecordingMimeType,
   loadReviewList,
   REVIEW_STORAGE_KEY,
   recordingMetaSchema,
@@ -56,6 +57,25 @@ describe("verse range validation", () => {
     expect(validRange(data, { surah: 1, from: 1, to: 8 })).toBe(false);
     expect(validRange(data, { surah: 115, from: 1, to: 2 })).toBe(false);
     expect(validRange(data, { surah: 1, from: 0, to: 3 })).toBe(false);
+  });
+});
+
+describe("recording MIME negotiation", () => {
+  it("selects the first browser-confirmed audio type", () => {
+    const supported = new Set(["audio/mp4", "audio/ogg"]);
+    expect(preferredRecordingMimeType((type) => supported.has(type))).toBe("audio/mp4");
+  });
+
+  it("leaves the format to the browser when no candidate is supported", () => {
+    expect(preferredRecordingMimeType(() => false)).toBeUndefined();
+    expect(preferredRecordingMimeType()).toBeUndefined();
+  });
+
+  it("continues probing if a capability check throws", () => {
+    expect(preferredRecordingMimeType((type) => {
+      if (type === "audio/webm;codecs=opus") throw new Error("probe failed");
+      return type === "audio/mp4";
+    })).toBe("audio/mp4");
   });
 });
 
