@@ -40,7 +40,7 @@ No deployed-browser, Android, or offline runtime test is implied by this documen
 - The tab whose user approved the update reloads after the new worker takes control; it is not reloaded merely because an update was discovered.
 - Other already-open tabs are not automatically reloaded. They receive a separate refresh action after the new worker takes control.
 - The first installation is not treated as an update prompt because there is no existing controller.
-- Registration listeners are removed on unmount, and a late registration result is ignored after cleanup.
+- Registration listeners are removed on unmount, late registration results are ignored, and already-queued controller/installing callbacks check the disposed flag before changing React state.
 
 ## Required update verification
 
