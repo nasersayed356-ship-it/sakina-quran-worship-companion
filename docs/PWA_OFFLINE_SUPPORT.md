@@ -79,3 +79,12 @@ The source changes and static tests do not replace deployed browser verification
 - Invalid deep-link positions are ignored and do not overwrite the last valid saved position.
 - Reading state remains device-local in `localStorage`; clearing browser data or using another browser/device can remove or make it unavailable.
 - Verify in browser and installed Android PWA: open Quran, navigate to a verse, use a different valid Quran deep link without leaving the route, reload, and confirm the saved verse is restored. Also test invalid verse values and storage quota/unavailable-storage cases.
+
+
+### Cross-tab Quran reading-state synchronization
+
+- The Quran reader listens for same-origin browser `storage` events for its device-local reading key.
+- A change from another tab refreshes the visible bookmark list and the saved last-reading position without forcibly moving the currently open reader in this tab.
+- Clearing local storage in another tab is reflected as an empty reading state.
+- The listener is removed when the reader unmounts.
+- This is best-effort synchronization, not a transactional multi-writer database: simultaneous edits in separate tabs can still race because localStorage has no compare-and-swap transaction. Verify with two same-origin tabs, bookmark add/remove, last-position changes, clear-site-data, and tab close/unmount.
