@@ -129,3 +129,45 @@ The custom server entrypoint's normal response path forwards the TanStack respon
 ### Decision
 
 No source-code change was made in this follow-up pass: the reviewed external links are fixed and explicitly marked, and no confirmed exploitable DOM XSS issue was identified in these files. The remaining work is broader coverage and runtime verification. Do not describe the project as XSS-free or as having a deployed CSP until those gates pass.
+
+
+## Follow-up review — route coverage and modal Back behavior
+
+**Reviewed branch head:** `af5530c9832eb6ce3fd6f5eb2add587fb3868c6f`
+
+A third focused pass reviewed all route modules present under `src/routes/` (including the root, Quran, audio, worship, calendar, favorites, khatma, memorization, prayer-time, Qibla, Qiyam, and settings routes), the router factory, and the shared Radix-based Sheet, Dialog, Drawer, and AlertDialog wrappers.
+
+### Route/history observations
+
+- `src/router.tsx` creates the default TanStack Router without a custom history implementation and enables scroll restoration.
+- The reviewed route modules do not implement direct `window.history.back()`, `history.go()`, `popstate`, `location.assign()`, or `location.replace()` handling. The settings page uses TanStack `useNavigate` for its in-app return to Home.
+- Internal shell navigation uses TanStack `Link` anchors. The root error recovery page uses a normal `href="/"` for a full navigation back to the root; this is confined to the error boundary rather than normal section navigation.
+- Quran deep-link values are query parameters, and the route validates their primitive type before the reader applies dataset bounds as described above.
+
+### Important unresolved risk — Android system Back while a sheet/dialog is open
+
+The mobile navigation menu is a controlled Radix Dialog/Sheet overlay. Its state is controlled by React, and selecting an internal navigation link closes it. The shared Sheet and Dialog wrappers do not themselves add a browser-history entry or register a system-Back integration.
+
+Consequently, source inspection alone cannot establish that pressing Android's system Back key while the menu is open will dismiss the overlay before leaving the current route or exiting the installed PWA. The same class of question applies to other open dialogs/drawers. This is a **runtime verification requirement**, not a confirmed defect: browser/PWA behavior varies by platform and installed mode.
+
+Do not add a global `popstate` handler or synthetic history entries as a speculative fix. Such code can desynchronize TanStack Router history and create double-back or trapped-navigation bugs. First test the installed Android PWA with the menu and each commonly used modal open; if it fails, implement a narrowly scoped, state-aware solution and add regression tests.
+
+### Shared overlay component observations
+
+- Sheet and Dialog are Radix Dialog primitives; they provide dialog semantics and controlled open-state APIs.
+- Drawer wraps Vaul's Drawer primitive.
+- The wrappers expose open-state control but do not document an Android system Back contract in this repository.
+- No custom global Back handler was introduced during this review.
+
+### Decision and next gates
+
+No application code was changed in this pass. The evidence identifies no confirmed source-level route-history override, but it also does not justify marking Android Back as verified. Before release, execute and record these cases on a real Android device in the installed PWA and in a normal browser tab:
+
+1. Home → Quran → another section; system Back returns to the previous section.
+2. Open the mobile navigation Sheet; system Back closes the Sheet first and leaves the route unchanged.
+3. Open a Dialog and a Drawer; system Back dismisses the topmost overlay first.
+4. Open a Quran deep link with valid and invalid search values; Back returns to the prior in-app location without unexpectedly exiting.
+5. After overlays are closed, system Back follows normal route history and exits only at the intended application boundary.
+6. Refresh a nested route and use Back/Forward; verify route restoration and scroll behavior.
+
+No build, lint, unit test, browser automation, Android installation, or live deployment test was run. No production configuration, authentication, RLS, or user data was changed.
