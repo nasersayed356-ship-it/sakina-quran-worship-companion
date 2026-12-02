@@ -82,9 +82,15 @@ self.addEventListener("install", (event) => {
       } catch {
         // Normal network behavior remains available if Cache Storage fails.
       }
-      await self.skipWaiting();
     })(),
   );
+});
+
+// Activate a waiting update only after the page explicitly requests it.
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") {
+    void self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {
