@@ -70,3 +70,12 @@ The source changes and static tests do not replace deployed browser verification
 - The mobile side drawer is closed when an internal navigation link is selected.
 - No global `popstate` handler or direct browser-history override is installed by the root route or router setup.
 - These source-level safeguards do not prove Android system Back behavior for an installed PWA. Verify on physical Android Chrome/PWA: navigate between several internal routes, open and close the side drawer, press system Back from a nested route, and confirm the app returns to the previous in-app route rather than exiting unexpectedly. Also verify the expected exit behavior when already at the home route.
+
+
+## Quran reading-position restoration
+
+- The Quran reader restores the last valid device-local verse when opened without a deep link.
+- When the Quran route receives a valid `surah` and `ayah` focus change while the reader is already mounted, it now moves to that verse, clears stale selection/bookmark-panel UI, and persists the new last-reading position.
+- Invalid deep-link positions are ignored and do not overwrite the last valid saved position.
+- Reading state remains device-local in `localStorage`; clearing browser data or using another browser/device can remove or make it unavailable.
+- Verify in browser and installed Android PWA: open Quran, navigate to a verse, use a different valid Quran deep link without leaving the route, reload, and confirm the saved verse is restored. Also test invalid verse values and storage quota/unavailable-storage cases.
