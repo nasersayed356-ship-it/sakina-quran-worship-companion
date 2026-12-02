@@ -277,3 +277,11 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - The Start configuration retains the CSRF middleware for server functions and the global error middleware. Neither was removed or weakened.
 - No CSP was added: nonce propagation through the framework-generated scripts/styles and a tested origin allowlist are not yet established. A report-only rollout should follow a complete resource inventory and browser observation.
 - No build, lint, unit, browser, Android, deployment, or live-origin header test was run in this pass. No auth, RLS, user data, or production configuration was changed.
+
+## Follow-up correction — request-isolated SSR error diagnostics
+
+- Removed the module-level `lastCapturedError` slot and the `consumeLastCapturedError()` hand-off between requests. A Worker isolate can process multiple requests concurrently, so a response must not consume an error captured while another request was running.
+- Kept the useful part of the diagnostic wrapper: Error objects passed to `console.error` are expanded with stack and bounded cause-chain details at the point they are logged.
+- The SSR wrapper now logs the generic h3 error response body without attempting to retrieve a process-wide "most recent" exception. This avoids cross-request misattribution; if h3 does not log the originating Error through `console.error`, the original stack may not be recoverable from that generic response alone.
+- The change was reviewed against Cloudflare's documented Workers concurrency model. It has not yet been exercised under concurrent Worker-runtime tests.
+- No user data, authentication, RLS, deployment settings, or production environment were changed. Build, lint, unit, browser, and Android tests remain unrun.
