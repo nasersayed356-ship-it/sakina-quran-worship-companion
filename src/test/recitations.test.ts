@@ -60,8 +60,10 @@ describe("global recitation player lifecycle", () => {
     expect(player).toContain("audio.removeAttribute(\"src\");");
     expect(player).toContain("audio.pause();");
     expect(player).toContain("audio.load();");
+    expect(player).toContain("const audio = ref.current;\n    return () => {");
     expect(player).toContain("++playAttemptRef.current;");
     expect(player).toContain("setTrack(null);");
+    expect(player).toContain("audio.pause(); setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false);");
   });
 
   it("keeps the recitation provider above route content so navigation does not stop playback", () => {
