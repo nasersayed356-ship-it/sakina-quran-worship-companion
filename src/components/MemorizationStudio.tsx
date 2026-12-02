@@ -99,6 +99,14 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     }
     return () => {
       mountedRef.current = false;
+      const activeRecorder = mediaRef.current;
+      if (activeRecorder) {
+        activeRecorder.ondataavailable = null;
+        activeRecorder.onstop = null;
+        if (activeRecorder.state !== "inactive") activeRecorder.stop();
+        activeRecorder.stream.getTracks().forEach((track) => track.stop());
+        mediaRef.current = null;
+      }
       for (const url of audioUrlsRef.current.values()) URL.revokeObjectURL(url);
       audioUrlsRef.current.clear();
     };
@@ -115,8 +123,14 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setRecorder("requesting");
     setPending(null);
+    let stream: MediaStream | undefined;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Permission prompts can resolve after the user has left this screen.
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const media = new MediaRecorder(stream);
       mediaRef.current = media;
       chunksRef.current = [];
@@ -124,7 +138,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
       media.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        stream?.getTracks().forEach((track) => track.stop());
+        if (!mountedRef.current) return;
         const durationMs = Date.now() - startedAtRef.current;
         setElapsedMs(durationMs);
         const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
@@ -138,6 +153,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       media.start();
       setRecorder("recording");
     } catch (err) {
+      stream?.getTracks().forEach((track) => track.stop());
+      if (!mountedRef.current) return;
       if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError")) setRecorder("denied");
       else {
         setRecorder("error");
