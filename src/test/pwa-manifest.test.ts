@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { runInNewContext } from "node:vm";
 
 type WebAppManifest = {
   start_url: string;
@@ -17,6 +18,70 @@ type WebAppManifest = {
     purpose?: string;
   }>;
 };
+
+type WorkerEventListener = (event: Record<string, unknown>) => void;
+
+function createWorkerHarness(
+  source: string,
+  initialEntries: Array<[string, Array<[string, unknown]>]> = [],
+  fetchMock: (request: { url: string }) => Promise<unknown> = async () => ({ source: "network" }),
+) {
+  const listeners = new Map<string, WorkerEventListener>();
+  const stores = new Map<string, Map<string, unknown>>();
+  for (const [name, entries] of initialEntries) stores.set(name, new Map(entries));
+
+  const cacheStorage = {
+    async open(name: string) {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const store = stores.get(name)!;
+      return {
+        async match(request: string | { url: string }) {
+          return store.get(typeof request === "string" ? request : request.url);
+        },
+        async put(request: string | { url: string }, response: unknown) {
+          store.set(typeof request === "string" ? request : request.url, response);
+        },
+        async add(request: string) {
+          store.set(request, { source: "precache" });
+        },
+        async keys() {
+          return Array.from(store.keys()).map((url) => ({ url }));
+        },
+        async delete(request: string | { url: string }) {
+          return store.delete(typeof request === "string" ? request : request.url);
+        },
+      };
+    },
+    async keys() {
+      return Array.from(stores.keys());
+    },
+    async delete(name: string) {
+      return stores.delete(name);
+    },
+  };
+
+  const self = {
+    location: { origin: "https://sakina.example" },
+    clients: { claim: async () => undefined },
+    skipWaiting: async () => undefined,
+    addEventListener(type: string, listener: WorkerEventListener) {
+      listeners.set(type, listener);
+    },
+  };
+
+  runInNewContext(source, {
+    self,
+    caches: cacheStorage,
+    URL,
+    Set,
+    Math,
+    fetch: fetchMock,
+    Headers,
+    Response,
+  });
+
+  return { listeners, stores };
+}
 
 const publicDirectory = resolve(process.cwd(), "public");
 const manifest = JSON.parse(
@@ -177,6 +242,54 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain("await self.clients.claim()");
     expect(worker).toContain("const previousCacheNames = cacheNames.filter(");
     expect(worker).toContain("const previousResponse = await previousCache.match(request)");
+  });
+
+  it("keeps only the two newest previous cache generations on activation", async () => {
+    const harness = createWorkerHarness(worker, [
+      ["sakina-static-v1", []],
+      ["sakina-static-v2", []],
+      ["sakina-static-v3", []],
+      ["sakina-static-v4", []],
+    ]);
+    let activation: Promise<unknown> | undefined;
+    harness.listeners.get("activate")?.({
+      waitUntil(promise: Promise<unknown>) {
+        activation = promise;
+      },
+    });
+    await activation;
+
+    expect(Array.from(harness.stores.keys())).toEqual([
+      "sakina-static-v2",
+      "sakina-static-v3",
+      "sakina-static-v4",
+    ]);
+  });
+
+  it("serves an old hashed chunk from a retained generation before network", async () => {
+    const oldChunk = { source: "previous-generation" };
+    const harness = createWorkerHarness(
+      worker,
+      [
+        ["sakina-static-v2", [["https://sakina.example/assets/old-chunk-AbCdEf12.js", oldChunk]]],
+        ["sakina-static-v3", []],
+      ],
+      async () => ({ source: "network" }),
+    );
+    let responsePromise: Promise<unknown> | undefined;
+    harness.listeners.get("fetch")?.({
+      request: {
+        url: "https://sakina.example/assets/old-chunk-AbCdEf12.js",
+        method: "GET",
+        mode: "cors",
+        headers: { has: () => false },
+      },
+      respondWith(promise: Promise<unknown>) {
+        responsePromise = promise;
+      },
+    });
+
+    await expect(responsePromise).resolves.toBe(oldChunk);
   });
 
   it("uses network-first refresh for stable icon URLs", () => {
