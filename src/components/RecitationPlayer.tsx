@@ -25,21 +25,38 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const [volume, setVolume] = useState(1);
   const [volumeSupported, setVolumeSupported] = useState(true);
   const names = useRef<string[]>([]);
+  const playAttemptRef = useRef(0);
   useEffect(() => { if (track && !names.current.length) void import("@/data/quran/quran.json").then((d) => { names.current = d.default.surahs.map((s) => s.name); }); }, [track]);
   const begin = () => {
     const audio = ref.current;
     if (!audio) return;
+    const attempt = ++playAttemptRef.current;
     setError(false); setLoading(true);
-    void audio.play().catch(() => { setLoading(false); setError(true); });
+    void audio.play().catch(() => {
+      // Ignore a rejected play request if a newer track/play attempt has started.
+      if (playAttemptRef.current !== attempt) return;
+      setLoading(false); setPlaying(false); setError(true);
+    });
   };
   useEffect(() => {
     const audio = ref.current;
     if (!audio || !track) return;
-    audio.pause(); setPlaying(false); setTime(0); setDuration(0); setError(false);
+    ++playAttemptRef.current;
+    audio.pause(); setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false);
     const url = audioUrl(track.reciter, track.surah);
     if (!url) { setError(true); return; }
     audio.src = url; audio.load(); begin();
   }, [track]);
+  useEffect(() => {
+    return () => {
+      ++playAttemptRef.current;
+      const audio = ref.current;
+      if (!audio) return;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    };
+  }, []);
   const play = (next: Track) => {
     if (track?.reciter.id === next.reciter.id && track.surah === next.surah) begin(); else setTrack(next);
   };
@@ -58,7 +75,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
           <Button variant="ghost" size="icon" aria-label="السورة السابقة" title="السورة السابقة" disabled={!nextAvailableSurah(track.reciter, track.surah, -1)} onClick={() => move(-1)}><SkipForward /></Button>
           <Button size="icon" aria-label={playing ? "إيقاف التلاوة مؤقتًا" : "تشغيل التلاوة"} title={playing ? "إيقاف مؤقت" : "تشغيل"} onClick={() => { if (playing) ref.current?.pause(); else begin(); }}>{playing ? <Pause /> : <Play />}</Button>
           <Button variant="ghost" size="icon" aria-label="السورة التالية" title="السورة التالية" disabled={!nextAvailableSurah(track.reciter, track.surah, 1)} onClick={() => move(1)}><SkipBack /></Button>
-          <Button variant="ghost" size="icon" aria-label="إغلاق المشغل" title="إيقاف وإغلاق" onClick={() => { ref.current?.pause(); ref.current?.removeAttribute("src"); ref.current?.load(); setTrack(null); }}><X /></Button>
+          <Button variant="ghost" size="icon" aria-label="إغلاق المشغل" title="إيقاف وإغلاق" onClick={() => { ++playAttemptRef.current; ref.current?.pause(); ref.current?.removeAttribute("src"); ref.current?.load(); setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false); setTrack(null); }}><X /></Button>
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs tabular-nums">{audioTime(time)}</span>
