@@ -77,6 +77,13 @@ describe("global recitation player lifecycle", () => {
 });
 
 describe("personal Arabic audio lifecycle", () => {
+  it("routes both global recitations and personal recordings through the same playback coordinator", () => {
+    const personal = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    const recitations = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(personal).toContain("pauseOtherAudio(e.currentTarget)");
+    expect(recitations).toContain("pauseOtherAudio(e.currentTarget)");
+  });
+
   it("ignores stale play rejections after the source changes or playback is paused", () => {
     const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
     expect(player).toContain("const playAttemptRef = useRef(0);");
