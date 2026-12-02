@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -111,23 +111,98 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const reloadAfterControllerChange = useRef(false);
+
   useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
 
-    void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch((error) => {
-      console.error("تعذر تسجيل خدمة التخزين المؤقت لملفات سكينة:", error);
-    });
+    let registration: ServiceWorkerRegistration | undefined;
+    let installingWorker: ServiceWorker | null = null;
+    let onInstallingStateChange: (() => void) | undefined;
+
+    const onControllerChange = () => {
+      if (reloadAfterControllerChange.current) {
+        window.location.reload();
+      }
+    };
+
+    const onUpdateFound = () => {
+      const worker = registration?.installing;
+      if (!worker) return;
+
+      installingWorker = worker;
+      onInstallingStateChange = () => {
+        if (worker.state === "installed" && navigator.serviceWorker.controller) {
+          setWaitingWorker(registration?.waiting ?? worker);
+        }
+      };
+      worker.addEventListener("statechange", onInstallingStateChange);
+    };
+
+    navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+
+    void navigator.serviceWorker
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .then((result) => {
+        registration = result;
+        if (result.waiting && navigator.serviceWorker.controller) {
+          setWaitingWorker(result.waiting);
+        }
+        result.addEventListener("updatefound", onUpdateFound);
+      })
+      .catch((error) => {
+        console.error("تعذر تسجيل خدمة التخزين المؤقت لملفات سكينة:", error);
+      });
+
+    return () => {
+      navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+      registration?.removeEventListener("updatefound", onUpdateFound);
+      if (installingWorker && onInstallingStateChange) {
+        installingWorker.removeEventListener("statechange", onInstallingStateChange);
+      }
+    };
   }, []);
+
+  const applyServiceWorkerUpdate = () => {
+    if (!waitingWorker || isUpdating) return;
+    reloadAfterControllerChange.current = true;
+    setIsUpdating(true);
+    waitingWorker.postMessage({ type: "SKIP_WAITING" });
+  };
 
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
         <RecitationProvider>
-        <AppShell>
-          <Outlet />
-        </AppShell>
-        <Toaster position="top-center" dir="rtl" />
+          <AppShell>
+            <Outlet />
+          </AppShell>
+          {waitingWorker && (
+            <div
+              role="status"
+              aria-live="polite"
+              dir="rtl"
+              className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-xl flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/40 bg-sidebar p-4 text-sidebar-foreground shadow-lg lg:bottom-4"
+            >
+              <p className="text-sm">
+                {isUpdating
+                  ? "جارٍ تحديث سكينة، ستُعاد الصفحة بعد اكتمال التحديث..."
+                  : "يتوفر تحديث جديد لسكينة. يمكنك تثبيته الآن دون مقاطعة استخدامك الحالي."}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                disabled={isUpdating}
+                onClick={applyServiceWorkerUpdate}
+              >
+                {isUpdating ? "جارٍ التحديث..." : "تحديث سكينة"}
+              </Button>
+            </div>
+          )}
+          <Toaster position="top-center" dir="rtl" />
         </RecitationProvider>
       </SettingsProvider>
     </QueryClientProvider>
