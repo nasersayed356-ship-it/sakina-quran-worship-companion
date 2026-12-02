@@ -50,6 +50,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
+  const startInProgressRef = useRef(false);
   const recorderFailedRef = useRef(false);
   const saveInProgressRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
@@ -131,6 +132,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   }, [recorder]);
 
   const startRecording = async () => {
+    // React state updates are asynchronous; this ref closes the same-tick
+    // double-click window before a second permission prompt can be opened.
+    if (startInProgressRef.current || recorder === "requesting" || recorder === "recording") return;
+    startInProgressRef.current = true;
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setRecorder("requesting");
     setPending(null);
@@ -231,6 +236,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         setRecorder("error");
         toast.error("تعذّر الوصول إلى الميكروفون؛ تحقق من الجهاز ثم أعد المحاولة");
       }
+    } finally {
+      startInProgressRef.current = false;
     }
   };
 
