@@ -42,3 +42,29 @@ been implemented and passed.
 | Compass heading | DeviceOrientation API, user-initiated permission | Untested on a physical phone |
 | Khatma plan + progress | localStorage `sakina.khatma.v1` | Done |
 | Tasbih counters | localStorage `sakina.tasbih.v1` | Done; morning/evening adhkar await a verified dataset (e.g. Hisn al-Muslim) |
+
+## Deployment readiness (reviewed 2026-12-02)
+
+The repository currently has no Wrangler configuration and no Cloudflare Vite
+adapter. Its Vite configuration delegates to the existing project config package,
+which currently supplies Nitro with a Cloudflare target. This is not the same
+integration as Cloudflare's current first-party TanStack Start setup.
+
+The supported first-party Workers migration path uses `@cloudflare/vite-plugin`
+and Wrangler, removes the Nitro adapter, and requires the TanStack packages to be
+aligned to a compatible version. Before changing the build pipeline:
+
+1. Align and lock all relevant `@tanstack/*` package versions together.
+2. Replace the existing deployment adapter only after a clean dependency install.
+3. Add a reviewed Wrangler configuration and validate local Worker preview.
+4. Run build, lint, and the complete test suite; investigate failures before any
+   deployment.
+5. Configure Cloudflare account ID and API token as protected CI secrets, never
+   as committed variables or values in source files.
+6. Deploy only to a separate preview Worker first. Production deployment requires
+   explicit approval.
+
+No Cloudflare account binding, deployment secret, preview URL, or successful
+Worker deployment has been verified in this repository. Therefore no live URL is
+claimed here. Android packaging is a separate future deliverable and is not
+produced by publishing the web Worker.
