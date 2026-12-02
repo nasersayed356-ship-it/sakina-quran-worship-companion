@@ -56,6 +56,18 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     return () => cancelAnimationFrame(frame);
   }, [position]);
 
+  useEffect(() => {
+    if (!ready || !focus || !validPosition(data, focus)) return;
+    setPosition(focus);
+    setJump(String(focus.ayah));
+    setSelected([]);
+    setShowBookmarks(false);
+    const current = readingRef.current;
+    if (current.last?.surah !== focus.surah || current.last.ayah !== focus.ayah) {
+      persist({ ...current, last: focus });
+    }
+  }, [focus?.surah, focus?.ayah, data, ready]);
+
   const persist = (next: ReadingState) => {
     let ok = false;
     try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
