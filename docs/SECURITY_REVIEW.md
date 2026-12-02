@@ -339,3 +339,12 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - Added unit cases for preferred-format selection, no supported candidate, missing capability probe, and a throwing probe. These tests were added but not executed in this environment.
 - MDN notes that `mimeType` reports the selected/actual recording format and that `isTypeSupported()` is only a capability indication; resource constraints can still cause recording failure. Browser/device recording and playback therefore remain mandatory release checks.
 - No audio is uploaded, no existing recordings are rewritten, and no production configuration or deployment was changed. Build, lint, tests, desktop browsers, Android, and iOS were not run in this pass.
+
+
+## Follow-up correction — validate audio when reading IndexedDB
+
+- The recording-audio read path now rejects missing, malformed, non-finite, and zero-byte stored values instead of returning them as playable recordings.
+- The metadata listing path now waits for the readonly IndexedDB transaction to complete after reading all rows, rather than closing the database immediately after the request succeeds.
+- Added a regression test that injects zero-byte and malformed audio values and confirms they are returned as unavailable; missing IDs remain unavailable as well.
+- No existing records are deleted, rewritten, uploaded, or migrated. The change only prevents invalid audio values from being presented for playback.
+- Tests were added but not executed in this pass. Browser storage behavior, existing-device data, and actual audio playback still require runtime verification; no build, lint, browser, Android, or deployment test was run.
