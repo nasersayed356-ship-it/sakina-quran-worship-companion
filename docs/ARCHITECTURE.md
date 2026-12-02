@@ -142,3 +142,61 @@ The presence of `client.server.ts` and `cron-auth.ts` establishes additional
 runtime dependencies that must be tested before migration. Their actual route
 usage and server-only import boundaries still need a dedicated call-site audit;
 no claim is made here that those handlers have passed a Workers test.
+
+## Custom entrypoint and migration constraints (2026-12-02)
+
+The custom `src/server.ts` is not a generic TanStack server entrypoint: it
+dynamically imports the TanStack server handler, wraps its `fetch`, captures
+and normalizes h3-swallowed catastrophic SSR failures, and returns the app's
+Arabic fallback HTML. It exports a Worker-shaped default object with
+`fetch(request, env, ctx)`. Keep this wrapper as the Worker entrypoint unless
+a deliberate, tested replacement preserves the same error behavior. Cloudflare's
+standard TanStack example uses `@tanstack/react-start/server-entry` directly;
+the custom wrapper is a project-specific reason to use a custom `main`, not a
+reason to blindly adopt the standard example. Do not change the existing
+`tanstackStart.server.entry = "server"` configuration until the wrapper
+package's behavior and generated output have been inspected.
+
+The current `vite.config.ts` delegates plugin creation to
+`@lovable.dev/vite-tanstack-config` 2.26.5. Its documented composition includes
+TanStack Start, React, Tailwind, path aliases, Nitro (with a Cloudflare default
+target), and additional development plugins. Cloudflare's current migration
+guide instead requires the first-party `@cloudflare/vite-plugin` and removal
+of the Nitro adapter. Since the adapter is hidden inside the wrapper, a safe
+migration must first identify a supported way to disable/replace that adapter
+without duplicating TanStack/React/Tailwind plugins. Do not add a second
+`cloudflare()` or `tanstackStart()` plugin on top of the wrapper.
+
+The project does not currently define Cloudflare's generated Worker types:
+`tsconfig.json` includes source and Vite/Vitest files but not
+`worker-configuration.d.ts`. After adding a reviewed Wrangler configuration,
+run `wrangler types` and include the generated type file only if the chosen
+Cloudflare integration requires it. The package scripts currently contain
+`dev`, `build`, `build:dev`, `preview`, `lint`, and tests, but no Wrangler
+type-generation or deploy script. Do not add a deploy script that could be
+mistakenly run against production before preview validation and approval.
+
+The package name is currently `tanstack_start_ts`, not the repository name.
+If a Worker configuration is eventually added, use a reviewed stable Worker
+name based on the repository identity, not the package's starter-template name.
+
+The Bun configuration enforces a 24-hour minimum release age for new packages,
+with a small explicit exception list. Do not bypass this supply-chain guard or
+add packages to its exception list merely to speed up the migration; first
+verify package publication age and resolve dependencies through Bun.
+
+A focused source inspection found the admin Supabase client and cron authenticator
+modules, but no references to `supabaseAdmin` or `authenticateCronRequest`
+in the current route files, and no Supabase Edge Function directory in the
+repository tree. Treat those modules as dormant/generated until a full
+server-call-site review proves otherwise. The root `.env` does not define
+`SUPABASE_SERVICE_ROLE_KEY` or cron secrets; do not assume those admin/cron
+paths are currently configured or operational.
+
+Cloudflare's current guide says to use `@tanstack/react-start/server-entry`
+for the standard case, and to use a custom entrypoint when custom server
+behavior or scheduled handlers are needed. It also instructs projects to
+align the relevant `@tanstack/*` framework packages and to test through the
+Workers runtime. This repository's wrapper-owned Nitro adapter, custom error
+wrapper, and package-version mismatch make a controlled migration necessary;
+no build or Workers preview has yet been run.
