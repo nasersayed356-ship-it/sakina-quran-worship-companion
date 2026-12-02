@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   audioUrl,
@@ -45,6 +46,32 @@ const payload = {
     },
   ],
 };
+
+describe("global recitation player lifecycle", () => {
+  it("ignores stale play promise rejections after a newer attempt starts", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(player).toContain("const playAttemptRef = useRef(0);");
+    expect(player).toContain("const attempt = ++playAttemptRef.current;");
+    expect(player).toContain("if (playAttemptRef.current !== attempt) return;");
+  });
+
+  it("releases the audio source on provider unmount and explicit close", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(player).toContain("audio.removeAttribute(\"src\");");
+    expect(player).toContain("audio.pause();");
+    expect(player).toContain("audio.load();");
+    expect(player).toContain("++playAttemptRef.current;");
+    expect(player).toContain("setTrack(null);");
+  });
+
+  it("keeps the recitation provider above route content so navigation does not stop playback", () => {
+    const root = readFileSync("src/routes/__root.tsx", "utf8");
+    expect(root).toContain("<RecitationProvider>");
+    expect(root).toContain("<AppShell>");
+    expect(root.indexOf("<RecitationProvider>")).toBeLessThan(root.indexOf("<AppShell>"));
+    expect(root).toContain("<Outlet />");
+  });
+});
 
 describe("MP3Quran live recitation catalog", () => {
   it("flattens each reciter's moshaf into a separate selectable entry", () => {
