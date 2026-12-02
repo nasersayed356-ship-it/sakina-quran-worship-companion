@@ -106,6 +106,20 @@ describe("device-local reader persistence", () => {
     expect(reader.indexOf("const persist = useCallback")).toBeLessThan(reader.indexOf("if (!ready || !focus || !validPosition(data, focus)) return;"));
   });
 
+  it("tracks connectivity changes and removes the listeners on unmount", () => {
+    const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
+    expect(reader).toContain('window.addEventListener("online", sync)');
+    expect(reader).toContain('window.addEventListener("offline", sync)');
+    expect(reader).toContain('window.removeEventListener("online", sync)');
+    expect(reader).toContain('window.removeEventListener("offline", sync)');
+  });
+
+  it("uses a memoized bookmark-key set when rendering Quran verses", () => {
+    const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
+    expect(reader).toContain("const bookmarkKeys = useMemo(() => new Set(reading.bookmarks.map(verseKey)), [reading.bookmarks]);");
+    expect(reader).toContain("const bookmarked = bookmarkKeys.has(verseKey(p));");
+  });
+
   it("synchronizes saved reading state from other same-origin tabs", () => {
     const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
     expect(reader).toContain('window.addEventListener("storage", syncReading)');
