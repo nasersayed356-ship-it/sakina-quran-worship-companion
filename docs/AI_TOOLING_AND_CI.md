@@ -60,3 +60,30 @@ Do not bypass `bunfig.toml`'s 24-hour package-age guard or rewrite `bun.lock` me
 - No physical Android test is implied by a successful web build.
 - Context7 and other external AI integrations are not connected merely because they are listed here.
 - AI review cannot guarantee zero defects; independent tests and human review remain necessary.
+
+## Exact Artifact Registry CI bootstrap
+
+The current lockfile's tarballs use the HTTPS host `europe-west1-npm.pkg.dev`. Bun supports a user-level `.npmrc` selected with `NPM_CONFIG_USERCONFIG`, environment-variable expansion in `.npmrc`, and host/path-scoped `_authToken` credentials. This allows CI to create a temporary credential file without committing a token or changing `bun.lock`.
+
+Repository administrator setup (outside this code repository):
+
+1. In Google Cloud, create or select a dedicated CI identity and a Workload Identity Federation pool/provider that trusts only this GitHub repository. Restrict the provider condition to the exact repository identity and the approved feature branch/workflow; do not trust all repositories under the owner.
+2. Grant that identity only `roles/artifactregistry.reader` on the package repository used by the lockfile. No writer, administrator, deployment, or production permissions are needed.
+3. In GitHub repository Actions variables, set:
+   - `GCP_WORKLOAD_IDENTITY_PROVIDER`: full Workload Identity Provider resource name.
+   - `GCP_SERVICE_ACCOUNT`: dedicated service-account email used for federation.
+   These are identifiers, not private keys. Never store a service-account JSON key.
+4. The workflow must request only `contents: read` and `id-token: write`, authenticate with `google-github-actions/auth` using `token_format: access_token`, and use a short-lived token.
+5. Immediately before dependency installation, create a runner-temporary npm config with restrictive file permissions. Configure the credential for `//europe-west1-npm.pkg.dev/:_authToken` as `oauth2accesstoken:<short-lived-access-token>`, set `NPM_CONFIG_USERCONFIG` to that temporary file, and do not print the token or upload the file as an artifact.
+6. Run `bun ci`, then tests, lint, and build. Delete the temporary config even on failure. Do not cache credentials; cache only Bun's package cache if needed.
+7. Validate the federation condition with a workflow run on the approved branch before enabling pull-request triggers. Fork-originated pull requests must not receive cloud identity.
+
+The workflow must not be committed until the repository variables and Google Cloud federation/IAM policy are configured and the action versions are pinned to reviewed immutable commit SHAs. This avoids adding a knowingly failing CI workflow or widening cloud access to make it pass.
+
+### Source references used for this procedure
+
+- Google Artifact Registry npm authentication: access tokens and third-party client authentication.
+- Google Artifact Registry IAM: Reader is sufficient for package downloads.
+- GitHub Actions OIDC for Google Cloud: short-lived federation, `id-token: write`, and provider attribute conditions.
+- Bun `.npmrc` support: `NPM_CONFIG_USERCONFIG`, environment expansion, and registry-scoped credentials.
+- Bun CI install: `bun ci` is equivalent to `bun install --frozen-lockfile`.
