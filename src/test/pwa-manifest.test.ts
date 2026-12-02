@@ -225,6 +225,16 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).not.toContain('"/sw.js"');
   });
 
+  it("ignores queued service-worker update callbacks after the root component unmounts", () => {
+    const controllerHandler =
+      rootRoute.split("const onControllerChange = () => {")[1]?.split("};")[0] ?? "";
+    const installingHandler =
+      rootRoute.split("onInstallingStateChange = () => {")[1]?.split("};")[0] ?? "";
+
+    expect(controllerHandler).toContain("if (disposed) return;");
+    expect(installingHandler).toContain("if (disposed) return;");
+  });
+
   it("does not activate an update until the page sends explicit user approval", () => {
     const installHandler = worker.split('self.addEventListener("install"')[1]?.split('self.addEventListener("message"')[0] ?? "";
     expect(installHandler).not.toContain("skipWaiting");
