@@ -115,6 +115,30 @@ describe("device-local reader persistence", () => {
     expect(reader).toContain('window.removeEventListener("storage", syncReading)');
   });
 
+  it("recovers valid reading data when one stored bookmark is malformed", () => {
+    const stored = JSON.stringify({
+      last: { surah: 2, ayah: 255 },
+      bookmarks: [
+        { surah: 18, ayah: 10 },
+        { surah: 115, ayah: 1 },
+        { surah: 18, ayah: 10 },
+        null,
+      ],
+    });
+    expect(loadReading({ getItem: () => stored })).toEqual({
+      last: { surah: 2, ayah: 255 },
+      bookmarks: [{ surah: 18, ayah: 10 }],
+    });
+  });
+
+  it("preserves a valid last position when the bookmark collection is malformed", () => {
+    const stored = JSON.stringify({ last: { surah: 36, ayah: 12 }, bookmarks: "corrupt" });
+    expect(loadReading({ getItem: () => stored })).toEqual({
+      last: { surah: 36, ayah: 12 },
+      bookmarks: [],
+    });
+  });
+
   it("handles corrupt data and unavailable storage honestly", () => {
     expect(loadReading({ getItem: () => "bad-json" })).toEqual(emptyReading);
     expect(loadReading({ getItem: () => JSON.stringify({ last: { surah: 115, ayah: 1 }, bookmarks: [] }) })).toEqual(emptyReading);
