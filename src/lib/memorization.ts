@@ -26,6 +26,9 @@ export const recordingMetaSchema = z.object({
   createdAt: z.string().min(1),
   durationMs: z.number().nonnegative().nullable().default(null),
   mimeType: z.string().default(""),
+}).refine((recording) => recording.to >= recording.from, {
+  message: "Recording end verse must not precede its start verse",
+  path: ["to"],
 });
 export type RecordingMeta = z.infer<typeof recordingMetaSchema>;
 
