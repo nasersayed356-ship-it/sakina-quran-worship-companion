@@ -348,3 +348,11 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - Added a regression test that injects zero-byte and malformed audio values and confirms they are returned as unavailable; missing IDs remain unavailable as well.
 - No existing records are deleted, rewritten, uploaded, or migrated. The change only prevents invalid audio values from being presented for playback.
 - Tests were added but not executed in this pass. Browser storage behavior, existing-device data, and actual audio playback still require runtime verification; no build, lint, browser, Android, or deployment test was run.
+
+
+## Follow-up correction — recording actions after navigation
+
+- Delete and rename operations now check the component's mounted state after their IndexedDB writes complete. The underlying user-requested storage operation is allowed to finish, but the component does not update React state or show a late toast after the user navigates away.
+- Delete still revokes the recording's object URL and refreshes the library when the screen remains mounted. Rename refreshes the visible list only while mounted.
+- Extended the IndexedDB regression test to verify that renaming metadata leaves the corresponding audio bytes intact.
+- The test was added but not executed. This is source/test coverage only; concurrent browser interaction, actual audio playback, build, lint, Android, and deployment remain unverified. No existing user recordings were modified by this repository change.
