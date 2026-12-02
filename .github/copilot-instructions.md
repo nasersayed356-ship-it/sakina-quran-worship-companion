@@ -1,6 +1,6 @@
 # GitHub Copilot instructions for SAKINA
 
-Read and follow the repository-root `AGENTS.md` before proposing or editing code. It is the authoritative project-wide contract and contains product, architecture, religious-content, privacy, and change-safety requirements.
+Read and follow the repository-root `AGENTS.md` before proposing or editing code. It is the authoritative project-wide contract and contains product, architecture, religious-content, privacy, and change-safety requirements. Also follow `docs/AI_TOOLING_AND_CI.md` for the approved AI-tool roles, verification gates, and CI credential prerequisites.
 
 ## Mandatory review behavior
 - Understand the full call path and related tests before editing; do not patch from an isolated snippet.
