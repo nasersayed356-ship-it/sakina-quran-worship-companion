@@ -126,6 +126,7 @@ function RootComponent() {
     let onInstallingStateChange: (() => void) | undefined;
 
     const onControllerChange = () => {
+      if (disposed) return;
       if (reloadAfterControllerChange.current) {
         window.location.reload();
       } else if (hadControllerAtStartup) {
@@ -144,6 +145,7 @@ function RootComponent() {
       }
       installingWorker = worker;
       onInstallingStateChange = () => {
+        if (disposed) return;
         if (worker.state === "installed" && navigator.serviceWorker.controller) {
           setWaitingWorker(registration?.waiting ?? worker);
         }
