@@ -138,6 +138,8 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain('event.data?.type === "SKIP_WAITING"');
     expect(worker).not.toContain("await self.skipWaiting()");
     expect(rootRoute).toContain('setWaitingWorker(result.waiting)');
+    expect(rootRoute).toContain("if (result.installing) watchInstallingWorker()");
+    expect(rootRoute).toContain("if (!worker || installingWorker === worker) return");
     expect(rootRoute).toContain('waitingWorker.postMessage({ type: "SKIP_WAITING" })');
     expect(rootRoute).toContain("reloadAfterControllerChange.current = true");
     expect(rootRoute).toContain("يتوفر تحديث جديد لسكينة");
