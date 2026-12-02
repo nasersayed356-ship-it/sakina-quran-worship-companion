@@ -321,3 +321,11 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - The IndexedDB persistence boundary independently rejects zero-byte audio Blobs before opening a database transaction. This prevents another caller from creating metadata for an empty recording.
 - Added a regression test that submits an empty Blob and confirms the recordings library remains empty before a valid recording is saved.
 - The test was added but not executed. Browser-specific MediaRecorder behavior, codec output, microphone permissions, and Android device recording still require runtime verification.
+
+## Follow-up correction — reject MediaRecorder runtime errors
+
+- Added an explicit MediaRecorder error handler. A recorder error marks the take as failed, clears collected chunks, stops microphone tracks, resets the comparison-complete state, and informs the user that the take must be repeated.
+- The subsequent stop event checks the failure flag and discards the partial Blob instead of presenting it as a completed recording.
+- The unmount cleanup now detaches the recorder error callback as well as the data and stop callbacks before stopping the recorder.
+- This guards the UI against treating an errored/partial recording as a valid memorization attempt. It does not establish codec reliability or guarantee every browser emits identical event sequences; those require browser and Android runtime tests.
+- No tests were added for the React MediaRecorder event sequence in this pass, and no build, lint, unit, browser, or Android tests were run.
