@@ -135,7 +135,13 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain('const CACHE_NAME = `${CACHE_PREFIX}v2`;');
     expect(worker).toContain('cache.add("/offline.html")');
     expect(worker).toContain("Best-effort fallback caching must not block service worker updates");
-    expect(worker).toContain("await self.skipWaiting()");
+    expect(worker).toContain('event.data?.type === "SKIP_WAITING"');
+    expect(worker).not.toContain("await self.skipWaiting()");
+    expect(rootRoute).toContain('setWaitingWorker(result.waiting)');
+    expect(rootRoute).toContain('waitingWorker.postMessage({ type: "SKIP_WAITING" })');
+    expect(rootRoute).toContain("reloadAfterControllerChange.current = true");
+    expect(rootRoute).toContain("يتوفر تحديث جديد لسكينة");
+    expect(rootRoute).toContain("تحديث سكينة");
   });
 
   it("keeps the offline fallback out of the bounded asset eviction list", () => {
@@ -148,9 +154,16 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).not.toContain('"/sw.js"');
   });
 
-  it("activates the new worker and only removes older SAKINA static caches", () => {
+  it("does not activate an update until the page sends explicit user approval", () => {
+    const installHandler = worker.split('self.addEventListener("install"')[1]?.split('self.addEventListener("message"')[0] ?? "";
+    expect(installHandler).not.toContain("skipWaiting");
+    expect(worker).toContain('self.addEventListener("message"');
+    expect(worker).toContain('event.data?.type === "SKIP_WAITING"');
+    expect(worker).toContain("void self.skipWaiting()");
+  });
+
+  it("activates the approved worker and only removes older SAKINA static caches", () => {
     expect(worker).toContain('self.addEventListener("install"');
-    expect(worker).toContain("self.skipWaiting()");
     expect(worker).toContain('self.addEventListener("activate"');
     expect(worker).toContain('key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME');
     expect(worker).toContain("await self.clients.claim()");
