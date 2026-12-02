@@ -76,6 +76,31 @@ describe("global recitation player lifecycle", () => {
   });
 });
 
+describe("personal Arabic audio lifecycle", () => {
+  it("ignores stale play rejections after the source changes or playback is paused", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain("const playAttemptRef = useRef(0);");
+    expect(player).toContain("++playAttemptRef.current;\n    setError(false);");
+    expect(player).toContain("if (playAttemptRef.current === attempt) setError(true);");
+    expect(player).toContain("onPause={() => { ++playAttemptRef.current; setPlaying(false); }}");
+  });
+
+  it("ignores a delayed media error for a source that is no longer selected", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain("const sourceRef = useRef(src);");
+    expect(player).toContain("const expectedSrc = new URL(sourceRef.current, document.baseURI).href;");
+    expect(player).toContain("if (!currentSrc || currentSrc === expectedSrc) setError(true);");
+  });
+
+  it("releases personal audio resources when its component unmounts", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain("const audio = ref.current;");
+    expect(player).toContain("audio.pause();");
+    expect(player).toContain("audio.removeAttribute(\"src\");");
+    expect(player).toContain("audio.load();");
+  });
+});
+
 describe("MP3Quran live recitation catalog", () => {
   it("flattens each reciter's moshaf into a separate selectable entry", () => {
     const entries = parseRecitersResponse(payload);
