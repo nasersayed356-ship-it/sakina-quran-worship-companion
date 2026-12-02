@@ -142,6 +142,10 @@ describe("SAKINA service worker safety boundary", () => {
     expect(rootRoute).toContain("if (!worker || installingWorker === worker) return");
     expect(rootRoute).toContain('waitingWorker.postMessage({ type: "SKIP_WAITING" })');
     expect(rootRoute).toContain("reloadAfterControllerChange.current = true");
+    expect(rootRoute).toContain("hadControllerAtStartup");
+    expect(rootRoute).toContain("setIsUpdateActivated(true)");
+    expect(rootRoute).toContain("Another open tab may have approved the update");
+    expect(rootRoute).toContain("إعادة تحميل سكينة");
     expect(rootRoute).toContain("يتوفر تحديث جديد لسكينة");
     expect(rootRoute).toContain("تحديث سكينة");
   });
