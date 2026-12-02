@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "sakina-static-";
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const MAX_CACHE_ENTRIES = 100;
 
 const STATIC_PATHS = new Set([
@@ -68,7 +68,18 @@ async function cachePublicResponse(cache, request, url, response) {
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    (async () => {
+      // Best-effort fallback caching must not block service worker updates.
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.add("/offline.html");
+      } catch {
+        // Normal network behavior remains available if Cache Storage fails.
+      }
+      await self.skipWaiting();
+    })(),
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -87,6 +98,39 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
+
+  // Dynamic/authenticated HTML is never cached. Show a static fallback only
+  // when a same-origin navigation fails at the network layer.
+  if (request.mode === "navigate" && request.method === "GET") {
+    const navigationUrl = new URL(request.url);
+    if (navigationUrl.origin !== self.location.origin) return;
+
+    event.respondWith(
+      (async () => {
+        try {
+          return await fetch(request);
+        } catch (error) {
+          try {
+            const cache = await caches.open(CACHE_NAME);
+            const fallback = await cache.match("/offline.html");
+            if (fallback) {
+              const headers = new Headers(fallback.headers);
+              headers.set("cache-control", "no-store");
+              return new Response(fallback.body, {
+                status: 503,
+                statusText: "Service Unavailable",
+                headers,
+              });
+            }
+          } catch {
+            // Preserve the original network error if the fallback is unavailable.
+          }
+          throw error;
+        }
+      })(),
+    );
+    return;
+  }
   if (request.method !== "GET" || request.headers.has("range")) return;
 
   const url = new URL(request.url);
