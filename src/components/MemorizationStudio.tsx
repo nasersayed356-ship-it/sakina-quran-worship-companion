@@ -60,6 +60,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const audioUrlsRef = useRef(new Map<string, string>());
+  // Tokens invalidate an IndexedDB read that finishes after delete or unmount.
+  const audioReadTokensRef = useRef(new Map<string, object>());
   const mountedRef = useRef(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<RecordingMeta | null>(null);
@@ -117,6 +119,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       }
       for (const url of audioUrlsRef.current.values()) URL.revokeObjectURL(url);
       audioUrlsRef.current.clear();
+      audioReadTokensRef.current.clear();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -257,27 +260,35 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const playRecording = async (id: string) => {
-    if (audioUrlsRef.current.has(id)) return;
+    if (audioUrlsRef.current.has(id) || audioReadTokensRef.current.has(id)) return;
+    const requestToken = {};
+    audioReadTokensRef.current.set(id, requestToken);
     try {
       const blob = await getRecordingAudio(id);
-      if (!mountedRef.current) return;
+      // Deletion or unmount invalidates the token while the IndexedDB read is pending.
+      if (!mountedRef.current || audioReadTokensRef.current.get(id) !== requestToken) return;
+      audioReadTokensRef.current.delete(id);
       if (!blob) {
         toast.error("تعذّر العثور على ملف التسجيل");
         return;
       }
-      // A second request may finish while the first one is still reading IndexedDB.
       if (audioUrlsRef.current.has(id)) return;
       const url = URL.createObjectURL(blob);
       audioUrlsRef.current.set(id, url);
       setAudioUrls((prev) => ({ ...prev, [id]: url }));
     } catch {
-      if (mountedRef.current) toast.error("تعذّر تشغيل التسجيل من التخزين المحلي");
+      if (audioReadTokensRef.current.get(id) === requestToken) {
+        audioReadTokensRef.current.delete(id);
+        if (mountedRef.current) toast.error("تعذّر تشغيل التسجيل من التخزين المحلي");
+      }
     }
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
     try {
       await deleteRecording(meta.id);
+      // Invalidate any playback read that began before the delete completed.
+      audioReadTokensRef.current.delete(meta.id);
       if (!mountedRef.current) return;
       const url = audioUrlsRef.current.get(meta.id);
       if (url) URL.revokeObjectURL(url);
