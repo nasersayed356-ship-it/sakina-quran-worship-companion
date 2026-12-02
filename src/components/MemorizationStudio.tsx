@@ -278,6 +278,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const removeRecording = async (meta: RecordingMeta) => {
     try {
       await deleteRecording(meta.id);
+      if (!mountedRef.current) return;
       const url = audioUrlsRef.current.get(meta.id);
       if (url) URL.revokeObjectURL(url);
       audioUrlsRef.current.delete(meta.id);
@@ -290,7 +291,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       toast.success("حُذف التسجيل");
       setDeleting(null);
     } catch {
-      toast.error("تعذّر حذف التسجيل");
+      if (mountedRef.current) toast.error("تعذّر حذف التسجيل");
     }
   };
 
@@ -299,10 +300,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     if (!next) return;
     try {
       await updateRecordingMeta({ ...meta, title: next });
+      if (!mountedRef.current) return;
       setEditingId(null);
       await refreshLibrary();
     } catch {
-      toast.error("تعذّر تغيير الاسم");
+      if (mountedRef.current) toast.error("تعذّر تغيير الاسم");
     }
   };
 
