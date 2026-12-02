@@ -148,8 +148,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         const durationMs = Date.now() - startedAtRef.current;
         setElapsedMs(durationMs);
         const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
-        setPending({ blob, durationMs });
+        chunksRef.current = [];
+        if (mediaRef.current === media) mediaRef.current = null;
         setRecorder("idle");
+        if (blob.size === 0) {
+          setTestRecorded(false);
+          toast.error("لم ينتج التسجيل ملفًا صوتيًا؛ تحقق من الميكروفون ثم أعد المحاولة");
+          return;
+        }
+        setPending({ blob, durationMs });
         setTestRecorded(true);
         setTitle((t) => t || defaultRecordingTitle(surah?.name ?? "", range.from, range.to));
       };
