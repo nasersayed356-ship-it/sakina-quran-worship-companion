@@ -225,6 +225,14 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).not.toContain('"/sw.js"');
   });
 
+  it("recovers the update prompt when an approved worker becomes redundant", () => {
+    expect(rootRoute).toContain('worker.state === "redundant" && reloadAfterControllerChange.current');
+    expect(rootRoute).toContain("setIsUpdating(false)");
+    expect(rootRoute).toContain("setUpdateFailed(true)");
+    expect(rootRoute).toContain("تعذر إكمال تحديث سكينة");
+    expect(rootRoute).toContain("onClick={updateFailed ? () => window.location.reload() : applyServiceWorkerUpdate}");
+  });
+
   it("ignores queued service-worker update callbacks after the root component unmounts", () => {
     const controllerHandler =
       rootRoute.split("const onControllerChange = () => {")[1]?.split("};")[0] ?? "";
