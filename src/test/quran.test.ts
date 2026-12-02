@@ -177,6 +177,10 @@ describe("device-local reader persistence", () => {
     };
     expect(saveReading(storage, { last: { surah: 2, ayah: 1 }, bookmarks: [] })).toBe(false);
     expect(values.get(READING_STORAGE_KEY)).toBe("not-json");
+
+    values.set(READING_STORAGE_KEY, JSON.stringify({ last: "invalid", bookmarks: "invalid" }));
+    expect(saveReading(storage, { last: { surah: 2, ayah: 1 }, bookmarks: [] })).toBe(false);
+    expect(values.get(READING_STORAGE_KEY)).toBe(JSON.stringify({ last: "invalid", bookmarks: "invalid" }));
   });
 
   it("handles corrupt data and unavailable storage honestly", () => {
