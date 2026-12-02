@@ -74,6 +74,16 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     return () => cancelAnimationFrame(frame);
   }, [position]);
 
+  const persist = useCallback((next: ReadingState) => {
+    let ok = false;
+    try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
+    setStorageError(!ok);
+    if (!ok) toast.error("تعذّر الحفظ على الجهاز؛ التغييرات متاحة لهذه الجلسة فقط");
+    readingRef.current = next;
+    setReading(next);
+    return ok;
+  }, []);
+
   useEffect(() => {
     if (!ready || !focus || !validPosition(data, focus)) return;
     setPosition(focus);
@@ -86,15 +96,6 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     }
   }, [focus?.surah, focus?.ayah, data, ready, persist]);
 
-  const persist = useCallback((next: ReadingState) => {
-    let ok = false;
-    try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
-    setStorageError(!ok);
-    if (!ok) toast.error("تعذّر الحفظ على الجهاز؛ التغييرات متاحة لهذه الجلسة فقط");
-    readingRef.current = next;
-    setReading(next);
-    return ok;
-  }, []);
   const open = (p: VersePosition) => {
     if (!validPosition(data, p)) return;
     if (p.surah !== position?.surah) { setSelected([]); setFrom("1"); setTo("1"); }
