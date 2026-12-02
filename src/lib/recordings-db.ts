@@ -101,7 +101,17 @@ export async function updateRecordingMeta(meta: RecordingMeta, factory?: IDBFact
     const tx = db.transaction(META_STORE, "readwrite");
     const done = txDone(tx);
     const store = tx.objectStore(META_STORE);
-    const existing = await req(store.get(parsed.id));
+    let existing: unknown;
+    try {
+      existing = await req(store.get(parsed.id));
+    } catch (error) {
+      try {
+        await done;
+      } catch {
+        // The transaction has already failed; preserve the original request error.
+      }
+      throw error;
+    }
     if (existing === undefined) {
       tx.abort();
       try {
