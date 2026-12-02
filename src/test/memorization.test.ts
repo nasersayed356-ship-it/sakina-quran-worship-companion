@@ -126,6 +126,26 @@ describe("IndexedDB recordings store", () => {
     expect(await getRecordingAudio("r1", factory)).toBeNull();
   });
 
+  it("does not return zero-byte or malformed stored audio", async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = factory.open("sakina.memorization.v1", 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("audio", "readwrite");
+      tx.objectStore("audio").put(new Blob([], { type: "audio/webm" }), "empty");
+      tx.objectStore("audio").put({ size: 12, type: 42 }, "malformed");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    expect(await getRecordingAudio("empty", factory)).toBeNull();
+    expect(await getRecordingAudio("malformed", factory)).toBeNull();
+    expect(await getRecordingAudio("missing", factory)).toBeNull();
+  });
+
   it("skips corrupt metadata rows instead of failing the whole list", async () => {
     await saveRecording(meta(), new Blob(["x"]), factory);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
