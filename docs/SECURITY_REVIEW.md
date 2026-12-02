@@ -285,3 +285,10 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - The SSR wrapper now logs the generic h3 error response body without attempting to retrieve a process-wide "most recent" exception. This avoids cross-request misattribution; if h3 does not log the originating Error through `console.error`, the original stack may not be recoverable from that generic response alone.
 - The change was reviewed against Cloudflare's documented Workers concurrency model. It has not yet been exercised under concurrent Worker-runtime tests.
 - No user data, authentication, RLS, deployment settings, or production environment were changed. Build, lint, unit, browser, and Android tests remain unrun.
+
+## Follow-up correction — microphone lifecycle on memorization screen exit
+
+- The recording screen now stops active microphone tracks during unmount and detaches recorder callbacks before stopping the recorder, preventing late `onstop` state updates after navigation away.
+- If the browser permission prompt resolves after the user has left the screen, the newly granted stream is stopped immediately instead of starting a background recording.
+- If recorder initialization fails after microphone access was granted, acquired tracks are stopped in the error path as well.
+- This is a source-level lifecycle correction. Permission-prompt races and navigation during active recording still require browser tests on desktop and Android; no such runtime test was run here.
