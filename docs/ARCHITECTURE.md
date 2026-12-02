@@ -45,26 +45,57 @@ been implemented and passed.
 
 ## Deployment readiness (reviewed 2026-12-02)
 
-The repository currently has no Wrangler configuration and no Cloudflare Vite
-adapter. Its Vite configuration delegates to the existing project config package,
-which currently supplies Nitro with a Cloudflare target. This is not the same
-integration as Cloudflare's current first-party TanStack Start setup.
+The repository uses Vite and TanStack Start with a custom `src/server.ts`
+entrypoint. That entrypoint wraps the TanStack server entry and normalizes
+catastrophic SSR failures into the app's Arabic HTML error page. Preserve this
+wrapper during any platform migration; do not replace it with a bare default
+entrypoint. A Cloudflare Wrangler configuration should point `main` to
+`src/server.ts`, then validate the wrapper in the Workers runtime.
 
-The supported first-party Workers migration path uses `@cloudflare/vite-plugin`
-and Wrangler, removes the Nitro adapter, and requires the TanStack packages to be
-aligned to a compatible version. Before changing the build pipeline:
+The current Vite configuration delegates plugin composition to the project's
+existing Vite configuration package. It does not explicitly declare the
+first-party Cloudflare Vite plugin or a Wrangler configuration. The current
+package versions are not aligned: `@tanstack/react-start` is 1.168.60,
+`@tanstack/react-router` is 1.170.41, and `@tanstack/router-plugin` is
+1.168.42. Cloudflare's TanStack Start migration guide requires all
+`@tanstack/*` packages to be aligned before migration. Do not guess a version
+or hand-edit the lockfile; resolve and install a compatible set with Bun, then
+review the generated lockfile as a separate change.
 
-1. Align and lock all relevant `@tanstack/*` package versions together.
-2. Replace the existing deployment adapter only after a clean dependency install.
-3. Add a reviewed Wrangler configuration and validate local Worker preview.
-4. Run build, lint, and the complete test suite; investigate failures before any
-   deployment.
-5. Configure Cloudflare account ID and API token as protected CI secrets, never
-   as committed variables or values in source files.
-6. Deploy only to a separate preview Worker first. Production deployment requires
-   explicit approval.
+The committed `bun.lock` contains package tarball URLs pointing to a
+project-specific package mirror. Before relying on a clean external CI runner,
+verify that the runner can access every required package source, or migrate the
+lockfile to a reachable registry without changing resolved package versions
+unnecessarily.
+
+The app's Supabase client currently reads `process.env` during SSR and also
+uses Vite-exposed public environment values in the browser. A Workers migration
+must explicitly map the required Supabase URL and publishable key into the
+Worker runtime without exposing any server-only secret. The tracked environment
+file was inspected by key names only; no values are reproduced here. Do not
+commit secrets or copy the tracked environment file into deployment settings
+without a separate secret classification review.
+
+The repository currently has no Wrangler configuration and no explicit
+Cloudflare Vite plugin setup. Before changing the build pipeline:
+
+1. Align all relevant `@tanstack/*` package versions using Bun and preserve a
+   reviewed lockfile; do not manually edit `bun.lock`.
+2. Replace the current adapter only after confirming the package's hidden Vite
+   plugin composition and the custom `src/server.ts` entrypoint behavior.
+3. Add a reviewed Wrangler configuration whose `main` points to
+   `src/server.ts`, plus the supported Cloudflare Vite plugin setup.
+4. Verify SSR, CSRF middleware, Supabase auth attachment, server functions,
+   static assets, and the custom error response under the Workers runtime.
+5. Run a clean dependency install, build, lint, and the full test suite; record
+   failures and resolve them before deployment.
+6. Configure only the required Cloudflare account credentials and runtime
+   variables as protected secrets or variables; never store secret values in
+   source files.
+7. Deploy only to a separate preview Worker first. Production deployment and
+   DNS changes require explicit approval.
 
 No Cloudflare account binding, deployment secret, preview URL, or successful
-Worker deployment has been verified in this repository. Therefore no live URL is
-claimed here. Android packaging is a separate future deliverable and is not
-produced by publishing the web Worker.
+Worker deployment has been verified in this repository. No live URL is claimed.
+Android packaging is a separate future deliverable and is not produced by
+publishing the web Worker.
