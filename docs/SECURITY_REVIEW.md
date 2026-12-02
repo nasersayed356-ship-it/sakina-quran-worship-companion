@@ -207,3 +207,25 @@ The changed file was fetched again after the commit; the ref-backed map, overlap
 This is a bounded resource-leak correction, not evidence of an XSS vulnerability. No arbitrary remote audio URL was found at the inspected memorization call sites. Continue to treat `ArabicAudio.src` as trusted input only.
 
 No build, lint, unit test, browser automation, or Android runtime test was run after this source change. No audio files, user recordings, authentication, RLS, production settings, or live deployment were changed.
+
+## Follow-up review — baseline response headers
+
+**Change commit:** `76855626762d36895bbff8584d3e56ffc65d336f`
+
+The custom `src/server.ts` response boundary now applies the following baseline headers to both normal TanStack responses (including normalized catastrophic SSR responses) and the custom outer-catch HTML error response:
+
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-Frame-Options: DENY`
+
+The helper creates a new `Response` using the original response body, status, status text, and copied headers, then sets the three policy headers. It does not consume the original response body.
+
+### Deliberately not enabled
+
+- No enforcing or report-only CSP was added. The generated SSR scripts, styles, Google Fonts, audio hosts, and runtime-configured Supabase origin still need complete inventory and browser-network verification before a CSP can be authored safely.
+- No HSTS, Permissions-Policy, COOP, COEP, or CORP policy was added because deployment hostname/subdomain behavior and the app's geolocation/device-orientation/audio requirements have not been verified at runtime.
+- The existing TanStack CSRF middleware and Supabase auth middleware were not changed.
+
+### Verification limits
+
+The source was re-fetched from the feature branch after the write. This confirms the committed helper and both response paths contain the header application. No build, lint, unit test, browser test, Android PWA test, or live HTTP response inspection was run. An upstream hosting layer may still override or add headers; inspect actual deployed responses before treating these as effective production headers.
