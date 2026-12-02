@@ -98,7 +98,16 @@ describe("device-local reader persistence", () => {
     expect(reader).toContain("if (!ready || !focus || !validPosition(data, focus)) return;");
     expect(reader).toContain("setPosition(focus);");
     expect(reader).toContain("persist({ ...current, last: focus });");
-    expect(reader).toContain("[focus?.surah, focus?.ayah, data, ready]");
+    expect(reader).toContain("[focus?.surah, focus?.ayah, data, ready, persist]");
+  });
+
+  it("synchronizes saved reading state from other same-origin tabs", () => {
+    const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
+    expect(reader).toContain('window.addEventListener("storage", syncReading)');
+    expect(reader).toContain('event.key !== READING_STORAGE_KEY && event.key !== null');
+    expect(reader).toContain("readingRef.current = next;");
+    expect(reader).toContain("setReading(next);");
+    expect(reader).toContain('window.removeEventListener("storage", syncReading)');
   });
 
   it("handles corrupt data and unavailable storage honestly", () => {
