@@ -15,12 +15,19 @@ TanStack Start (React 19, SSR) + Tailwind v4. Arabic-first RTL. Installable web 
 | Recitation audio | Streamed from MP3Quran.net (18 verified reciters); see AUDIO_SOURCE.md | Done; no download/offline |
 | Cross-device sync, accounts, backups | Backend (Lovable Cloud) | Optional, later |
 
-## Offline
-Phase 2 retains manifest-only installability. Loaded Quran data works in an open
-page without internet; cold offline boot/reload is not guaranteed. No service worker yet: a guarded,
-build-generated worker (vite-plugin-pwa, NetworkFirst for pages, never in preview)
-will be added once there is cacheable content, and will only cache app assets and
-content whose license permits offline storage.
+## Offline and PWA
+The app includes `public/manifest.webmanifest` and registers `public/sw.js` only
+in production. The current service worker caches a limited set of same-origin
+static assets: content-hashed build assets and the listed PNG icons. Hashed assets
+use cache-first; icons use network-first with a cached fallback. Cache entries are
+bounded, and responses marked private or no-store are not cached.
+
+This is not full offline support: the worker does not cache navigation documents,
+server-rendered routes, Quran datasets as an offline boot package, or streamed
+recitation audio. A cold start or reload without connectivity is therefore not
+guaranteed. Do not describe the app as fully offline until route-level offline
+fallback, required data availability, and real browser/device offline tests have
+been implemented and passed.
 
 ## Android path (not yet built — no APK/AAB exists)
 1. Trusted Web Activity (Bubblewrap) wrapping the published PWA — fastest; needs
