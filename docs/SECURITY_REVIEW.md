@@ -396,3 +396,11 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - The guard is set before requesting microphone access and released in a `finally` block for success, permission denial, initialization failure, and late permission resolution after unmount. Existing stream cleanup remains responsible for stopping a stream that arrives after navigation.
 - This is a source-level race-condition correction. No component-level test was added or executed; double-click behavior, permission prompts, and recorder startup still require browser testing on desktop and physical Android devices. No build, lint, unit, browser, Android, or deployment checks were run.
 - No saved recordings, Quran data, authentication, RLS, or production configuration were changed.
+
+
+## Follow-up correction — wait for audio-read transaction completion
+
+- The IndexedDB audio retrieval path now observes the readonly transaction's `complete` event before returning a stored recording, rather than treating an individual request's success as the end of the transaction.
+- If the audio request fails, the associated transaction rejection is consumed and the original request error is preserved for the caller. This follows the IndexedDB transaction lifecycle: request success and transaction commit are distinct events.
+- Existing malformed/zero-byte audio validation is unchanged. No new failure-injection test was added because the current fake IndexedDB suite does not provide a deterministic request-failure case for this path. No build, lint, unit, browser, Android, or deployment checks were run.
+- No stored audio, metadata, Quran content, authentication, RLS, or production configuration was changed.
