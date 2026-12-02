@@ -196,7 +196,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
           const bookmarked = bookmarkKeys.has(verseKey(p));
           return <article key={v.id} id={`verse-${verseKey(p)}`} data-verse={verseKey(p)} className={cn("scroll-mt-40 px-2 py-5 sm:px-4", selectedSet.has(v.id) ? "bg-accent/40" : position?.ayah === v.id && "bg-secondary/40")}>
             <div className="mb-3 flex items-center gap-3">
-              <Checkbox aria-label={`تحديد الآية ${ar(v.id)}`} checked={selected.includes(v.id)} onCheckedChange={(checked) => setSelected((prev) => checked === true ? [...prev, v.id] : prev.filter((id) => id !== v.id))} />
+              <Checkbox aria-label={`تحديد الآية ${ar(v.id)}`} checked={selectedSet.has(v.id)} onCheckedChange={(checked) => setSelected((prev) => checked === true ? [...prev, v.id] : prev.filter((id) => id !== v.id))} />
               <Button variant="ghost" size="sm" aria-label={`حفظ موضع القراءة عند الآية ${ar(v.id)}`} onClick={() => open(p)}>الآية {ar(v.id)}</Button>
               <div className="ms-auto flex gap-1">
                 <Button variant="ghost" size="icon" aria-label={`نسخ الآية ${ar(v.id)}`} title="نسخ الآية" onClick={() => copy([v.id])}><Copy /></Button>
