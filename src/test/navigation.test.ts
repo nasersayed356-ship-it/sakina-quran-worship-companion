@@ -1,0 +1,34 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const routerSource = readFileSync(resolve(process.cwd(), "src/router.tsx"), "utf8");
+const rootSource = readFileSync(resolve(process.cwd(), "src/routes/__root.tsx"), "utf8");
+const shellSource = readFileSync(resolve(process.cwd(), "src/components/AppShell.tsx"), "utf8");
+
+describe("SAKINA navigation safety", () => {
+  it("keeps navigation under TanStack Router with scroll restoration enabled", () => {
+    expect(routerSource).toContain("createRouter({");
+    expect(routerSource).toContain("scrollRestoration: true");
+    expect(shellSource).toContain('import { Link, useLocation } from "@tanstack/react-router"');
+  });
+
+  it("does not replace browser history or install a global popstate redirect", () => {
+    expect(routerSource).not.toMatch(/window\.history\.(?:back|go|pushState|replaceState)/);
+    expect(rootSource).not.toMatch(/window\.history\.(?:back|go|pushState|replaceState)/);
+    expect(rootSource).not.toContain('addEventListener("popstate"');
+    expect(shellSource).not.toContain('addEventListener("popstate"');
+  });
+
+  it("closes the mobile navigation drawer after selecting an internal route", () => {
+    expect(shellSource).toContain("<Sheet open={open} onOpenChange={setOpen}>");
+    expect(shellSource).toContain("<NavList onNavigate={() => setOpen(false)} />");
+    expect(shellSource).toContain("onClick={onNavigate}");
+  });
+
+  it("keeps navigation actions as router links rather than forced full-page reloads", () => {
+    expect(shellSource.match(/<Link/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+    expect(shellSource).not.toContain("window.location.href");
+    expect(shellSource).not.toContain("window.location.reload");
+  });
+});
