@@ -129,7 +129,7 @@ function RootComponent() {
       }
     };
 
-    const onUpdateFound = () => {
+    const watchInstallingWorker = () => {
       const worker = registration?.installing;
       if (!worker) return;
 
@@ -140,7 +140,10 @@ function RootComponent() {
         }
       };
       worker.addEventListener("statechange", onInstallingStateChange);
+      onInstallingStateChange();
     };
+
+    const onUpdateFound = () => watchInstallingWorker();
 
     navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
 
@@ -153,6 +156,8 @@ function RootComponent() {
           setWaitingWorker(result.waiting);
         }
         result.addEventListener("updatefound", onUpdateFound);
+        // Registration may resolve after updatefound has already fired.
+        if (result.installing) watchInstallingWorker();
       })
       .catch((error) => {
         console.error("تعذر تسجيل خدمة التخزين المؤقت لملفات سكينة:", error);
