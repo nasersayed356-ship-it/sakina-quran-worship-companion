@@ -38,11 +38,16 @@ function hasExpectedStaticContentType(url, response) {
 
 async function pruneCache(cache) {
   const requests = await cache.keys();
-  const excess = requests.length - MAX_CACHE_ENTRIES;
+  // Keep the offline navigation fallback outside the evictable asset budget.
+  const evictable = requests.filter((request) => {
+    const url = new URL(request.url);
+    return url.origin !== self.location.origin || url.pathname !== "/offline.html";
+  });
+  const excess = evictable.length - MAX_CACHE_ENTRIES;
   if (excess <= 0) return;
 
-  // Cache.keys() preserves insertion order; evict the oldest entries first.
-  await Promise.all(requests.slice(0, excess).map((request) => cache.delete(request)));
+  // Cache.keys() preserves insertion order; evict the oldest assets first.
+  await Promise.all(evictable.slice(0, excess).map((request) => cache.delete(request)));
 }
 
 async function cachePublicResponse(cache, request, url, response) {
