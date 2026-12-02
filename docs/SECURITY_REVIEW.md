@@ -412,3 +412,10 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - A stale `stop` event now exits after releasing its own stream and cannot clear the newer recorder reference, consume its chunks, or publish an outdated pending recording.
 - This matters because the MediaRecorder API emits a final `dataavailable` event before `stop`, including after certain runtime errors. The event sequence is documented by MDN, but this correction has only been source-reviewed here.
 - No regression test was added for the React event interleaving. Build, lint, unit, browser, physical Android, and deployment checks were not run. No saved recordings, Quran data, authentication, RLS, or production configuration were changed.
+
+## Follow-up correction — abort failed recording metadata writes
+
+- The metadata rename/update transaction now explicitly aborts if the object-store write throws synchronously, and consumes the resulting transaction rejection before propagating the original write error.
+- This mirrors the atomic failure handling already used by the paired metadata/audio save operation and prevents a failed write path from leaving a partially queued transaction unresolved.
+- The parsed metadata schema contains cloneable primitive fields, so no artificial failure-injection test was added solely to force this synchronous IndexedDB exception. This remains source-reviewed only.
+- No recording metadata or audio was modified. Build, lint, unit, browser, Android, and deployment checks were not run.
