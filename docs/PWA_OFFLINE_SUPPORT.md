@@ -88,3 +88,12 @@ The source changes and static tests do not replace deployed browser verification
 - Clearing local storage in another tab is reflected as an empty reading state.
 - The listener is removed when the reader unmounts.
 - This is best-effort synchronization, not a transactional multi-writer database: simultaneous edits in separate tabs can still race because localStorage has no compare-and-swap transaction. Verify with two same-origin tabs, bookmark add/remove, last-position changes, clear-site-data, and tab close/unmount.
+
+
+### Recovery from partially corrupt Quran reading storage
+
+- `loadReading` now validates the saved last position and each bookmark independently.
+- A malformed bookmark no longer causes an otherwise valid last position and all valid bookmarks to be discarded.
+- Duplicate bookmarks are deduplicated by surah/ayah key; invalid entries are skipped, and the reader's existing Quran-data validation still filters positions outside the actual surah verse count.
+- This recovery is read-only: loading does not rewrite or erase the stored value. A later explicit save writes the validated state.
+- Test mixed valid/invalid bookmark records, duplicate entries, malformed bookmark collections, invalid JSON, and unavailable/quota-limited storage. Do not claim browser crash durability or cross-device sync from localStorage.
