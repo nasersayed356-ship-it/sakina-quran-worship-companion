@@ -83,6 +83,8 @@ describe("IndexedDB recordings store", () => {
 
   it("saves, lists newest first, reads audio back, renames and deletes", async () => {
     const audio = new Blob(["fake-audio-bytes"], { type: "audio/webm" });
+    await expect(saveRecording(meta(), new Blob([], { type: "audio/webm" }), factory)).rejects.toThrow("Recording audio is empty");
+    expect(await listRecordings(factory)).toHaveLength(0);
     await saveRecording(meta(), audio, factory);
     await saveRecording(meta({ id: "r2", createdAt: "2026-10-24T11:00:00.000Z", title: "أحدث" }), audio, factory);
 
