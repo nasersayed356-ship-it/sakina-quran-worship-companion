@@ -113,12 +113,14 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isUpdateActivated, setIsUpdateActivated] = useState(false);
   const reloadAfterControllerChange = useRef(false);
 
   useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
 
     let disposed = false;
+    const hadControllerAtStartup = Boolean(navigator.serviceWorker.controller);
     let registration: ServiceWorkerRegistration | undefined;
     let installingWorker: ServiceWorker | null = null;
     let onInstallingStateChange: (() => void) | undefined;
@@ -126,6 +128,10 @@ function RootComponent() {
     const onControllerChange = () => {
       if (reloadAfterControllerChange.current) {
         window.location.reload();
+      } else if (hadControllerAtStartup) {
+        // Another open tab may have approved the update. Do not reload this
+        // tab without its user's action; offer a deliberate refresh instead.
+        setIsUpdateActivated(true);
       }
     };
 
@@ -177,6 +183,10 @@ function RootComponent() {
   }, []);
 
   const applyServiceWorkerUpdate = () => {
+    if (isUpdateActivated) {
+      window.location.reload();
+      return;
+    }
     if (!waitingWorker || isUpdating) return;
     reloadAfterControllerChange.current = true;
     setIsUpdating(true);
@@ -191,7 +201,7 @@ function RootComponent() {
           <AppShell>
             <Outlet />
           </AppShell>
-          {waitingWorker && (
+          {(waitingWorker || isUpdateActivated) && (
             <div
               role="status"
               aria-live="polite"
@@ -199,9 +209,11 @@ function RootComponent() {
               className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-xl flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/40 bg-sidebar p-4 text-sidebar-foreground shadow-lg lg:bottom-4"
             >
               <p className="text-sm">
-                {isUpdating
-                  ? "جارٍ تحديث سكينة، ستُعاد الصفحة بعد اكتمال التحديث..."
-                  : "يتوفر تحديث جديد لسكينة. يمكنك تثبيته الآن دون مقاطعة استخدامك الحالي."}
+                {isUpdateActivated
+                  ? "تم تفعيل تحديث سكينة في نافذة أخرى. أعد تحميل هذه الصفحة لتطبيق النسخة الجديدة."
+                  : isUpdating
+                    ? "جارٍ تحديث سكينة، ستُعاد الصفحة بعد اكتمال التحديث..."
+                    : "يتوفر تحديث جديد لسكينة. يمكنك تثبيته الآن دون مقاطعة استخدامك الحالي."}
               </p>
               <Button
                 type="button"
@@ -209,7 +221,7 @@ function RootComponent() {
                 disabled={isUpdating}
                 onClick={applyServiceWorkerUpdate}
               >
-                {isUpdating ? "جارٍ التحديث..." : "تحديث سكينة"}
+                {isUpdateActivated ? "إعادة تحميل سكينة" : isUpdating ? "جارٍ التحديث..." : "تحديث سكينة"}
               </Button>
             </div>
           )}
