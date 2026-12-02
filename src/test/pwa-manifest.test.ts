@@ -109,12 +109,35 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain("isHashedBuildAsset(url)");
   });
 
-  it("does not intercept page navigation, APIs, Quran data, or audio requests", () => {
-    expect(worker).toContain('if (request.method !== "GET") return;');
+  it("uses network-first only for same-origin GET navigations and falls back offline", () => {
+    expect(worker).toContain('request.mode === "navigate" && request.method === "GET"');
+    expect(worker).toContain("navigationUrl.origin !== self.location.origin");
+    expect(worker).toContain("return await fetch(request)");
+    expect(worker).toContain('cache.match("/offline.html")');
+    expect(worker).toContain('status: 503');
+    expect(worker).toContain('headers.set("cache-control", "no-store")');
+  });
+
+  it("does not cache dynamic HTML, APIs, Quran data, or audio requests", () => {
+    expect(worker).toContain('if (request.method !== "GET" || request.headers.has("range")) return;');
     expect(worker).toContain("if (!isCacheableStaticAsset(url)) return;");
     expect(worker).not.toContain('caches.match("/")');
-    expect(worker).not.toContain("request.destination === \"document\"");
     expect(worker).not.toMatch(/\.mp3|\.m4a|\.ogg|supabase\.co/);
+  });
+
+  it("precaches a standalone offline page without making it an application shell", () => {
+    const offlinePath = resolve(publicDirectory, "offline.html");
+    expect(existsSync(offlinePath)).toBe(true);
+    const offlinePage = readFileSync(offlinePath, "utf8");
+    expect(offlinePage).toContain('<html lang="ar" dir="rtl">');
+    expect(offlinePage).toContain("أنت غير متصل بالإنترنت");
+    expect(offlinePage).toContain("لا تعني أن صفحات الحساب");
+    expect(worker).toContain('cache.add("/offline.html")');
+  });
+
+  it("keeps the offline fallback out of the bounded asset eviction list", () => {
+    expect(worker).toContain('url.pathname !== "/offline.html"');
+    expect(worker).toContain("const excess = evictable.length - MAX_CACHE_ENTRIES;");
   });
 
   it("does not cache the manifest or the service worker script itself", () => {
