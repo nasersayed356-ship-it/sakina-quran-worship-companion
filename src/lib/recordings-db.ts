@@ -124,7 +124,21 @@ export async function getRecordingAudio(id: string, factory?: IDBFactory): Promi
   const db = await openDb(factory);
   try {
     const tx = db.transaction(AUDIO_STORE, "readonly");
-    const blob: unknown = await req(tx.objectStore(AUDIO_STORE).get(id));
+    const done = txDone(tx);
+    let blob: unknown;
+    try {
+      blob = await req(tx.objectStore(AUDIO_STORE).get(id));
+    } catch (error) {
+      // Consume the transaction failure that normally accompanies a failed
+      // request, while preserving the original request error for the caller.
+      try {
+        await done;
+      } catch {
+        // The transaction failure is expected after the request has failed.
+      }
+      throw error;
+    }
+    await done;
     // IndexedDB may return a Blob or a compatible structured-clone object.
     // Reject malformed and zero-byte entries so the UI never offers an empty
     // or unusable recording as playable audio.
