@@ -88,3 +88,44 @@ Required runtime cases remain:
 ## Verification limits
 
 No build, lint, unit test, browser automation, Android installation, live HTTP-header check, or deployment was run as part of this source-only review. No production configuration, authentication, RLS, or user data was changed.
+
+
+## Follow-up review — external library links and runtime origin inventory
+
+A second focused pass inspected `ReciterLibrary.tsx`, `RecitationPlayer.tsx`, `SurahRecitation.tsx`, `AppShell.tsx`, `styles.css`, `routes/quran.tsx`, `lib/quran-storage.ts`, and the Supabase browser/auth middleware modules.
+
+### External link rendering
+
+- The rare-recitation and adhan catalogues store authored, fixed HTTPS URLs in source data. They are rendered as ordinary React text and anchor attributes, not as HTML strings.
+- Their new-window links use `target="_blank"` with `rel="noopener noreferrer"`.
+- The catalogue explicitly distinguishes archive references from downloadable/re-hostable audio and records that audio quality and reuse rights have not been checked. Keep that distinction.
+- No URL supplied by a user or read from the Quran search parameters is used as a catalogue `href`.
+
+This is a positive result for the inspected catalogue components, not a repository-wide proof that every link is safe.
+
+### Runtime origins observed in inspected source
+
+| Resource | Observed origin / destination | Use |
+| --- | --- | --- |
+| Web fonts | `fonts.googleapis.com`, `fonts.gstatic.com` | CSS/font loading in the root route |
+| Reciter catalogue | `www.mp3quran.net` | JSON API fetch |
+| Recitation media | `mp3quran.net` and subdomains | Audio URL built only after host allowlist validation |
+| Rare archive links | Primarily `misrquran.gov.eg`, plus a small number of named external references | User-initiated navigation; not automatically embedded media |
+| Supabase | Runtime-configured `SUPABASE_URL` / `VITE_SUPABASE_URL` | Auth/data client; exact hostname depends on deployment configuration |
+
+This inventory is only for the source files inspected. It is not yet sufficient to author a complete CSP. In particular, inspect actual Supabase configuration, all app routes, and browser network requests before finalizing `connect-src`, `media-src`, `img-src`, `font-src`, and `script-src`.
+
+### Navigation and reading-state review
+
+- The app shell uses Tanstack Router `Link` elements for internal navigation and does not replace browser history with custom global Back handling.
+- The mobile navigation sheet closes on an in-app link selection. No custom `popstate` listener was found in the reviewed shell.
+- Quran position and bookmark state are stored in local storage and parsed through Zod schemas; the Quran page additionally validates the position against the loaded Quran dataset before displaying it.
+- These source observations do not replace installed-PWA tests on Android. The system Back key, sheet dismissal, deep links, and app exit behavior remain unverified at runtime.
+
+### Header boundary confirmation
+
+The custom server entrypoint's normal response path forwards the TanStack response without adding security headers. Its catastrophic SSR HTML response currently adds only `content-type`. The root document loads generated scripts and external Google Fonts. This confirms that a CSP or common baseline-header change must be designed with the actual SSR adapter and hosting layer, not added as an untested static policy.
+
+### Decision
+
+No source-code change was made in this follow-up pass: the reviewed external links are fixed and explicitly marked, and no confirmed exploitable DOM XSS issue was identified in these files. The remaining work is broader coverage and runtime verification. Do not describe the project as XSS-free or as having a deployed CSP until those gates pass.
