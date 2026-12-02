@@ -41,6 +41,7 @@ No deployed-browser, Android, or offline runtime test is implied by this documen
 - Other already-open tabs are not automatically reloaded. They receive a separate refresh action after the new worker takes control.
 - The first installation is not treated as an update prompt because there is no existing controller.
 - Registration listeners are removed on unmount, late registration results are ignored, and already-queued controller/installing callbacks check the disposed flag before changing React state.
+- If a worker becomes `redundant` after the user approved an update but before it takes control, the page clears the stuck updating state, keeps the current app available, and offers a deliberate page reload/retry.
 
 ## Required update verification
 
