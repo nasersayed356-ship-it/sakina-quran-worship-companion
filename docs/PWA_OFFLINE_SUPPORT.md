@@ -126,7 +126,7 @@ The source changes and static tests do not replace deployed browser verification
 ### Quran recitation player lifecycle
 
 - The global recitation provider remains above route content, so navigating away from the Quran reader does not automatically terminate an intentionally playing recitation.
-- Each `audio.play()` attempt receives a generation token. A rejected promise from an older attempt is ignored after another track or playback attempt has superseded it.
+- Each `audio.play()` attempt receives a generation token. A rejected promise from an older attempt is ignored after another track or playback attempt has superseded it. Media events (`error`, `timeupdate`, metadata, waiting, and playing) are also checked against the currently selected source so delayed events from an old URL cannot overwrite the new track's state.
 - Changing tracks invalidates pending play failures and resets loading/time/error state before loading the next source.
 - Explicitly closing the player invalidates pending attempts, pauses playback, removes the media `src`, reloads the element to release the resource, and resets player state.
 - Unmounting the global provider captures the audio element during effect setup, then invalidates pending play attempts, pauses playback, removes the source, and reloads the element during cleanup. Capturing the element avoids relying on an object ref that React may already have cleared by passive-effect cleanup time.
