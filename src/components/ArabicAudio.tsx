@@ -10,18 +10,47 @@ export function pauseOtherAudio(current: HTMLAudioElement) {
 }
 export function ArabicAudio({ src, label }: { src: string; label: string }) {
   const ref = useRef<HTMLAudioElement>(null);
+  const playAttemptRef = useRef(0);
+  const sourceRef = useRef(src);
+  sourceRef.current = src;
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState(false);
-  useEffect(() => { setError(false); setTime(0); setDuration(0); setPlaying(false); }, [src]);
+  useEffect(() => {
+    ++playAttemptRef.current;
+    setError(false); setTime(0); setDuration(0); setPlaying(false);
+  }, [src]);
+  useEffect(() => {
+    const audio = ref.current;
+    return () => {
+      ++playAttemptRef.current;
+      if (!audio) return;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    };
+  }, []);
   return <div className="space-y-2" aria-label={label}>
-    <audio ref={ref} src={src} preload="metadata" onPlay={(e) => { pauseOtherAudio(e.currentTarget); setPlaying(true); }} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} onError={() => setError(true)} />
+    <audio ref={ref} src={src} preload="metadata" onPlay={(e) => { pauseOtherAudio(e.currentTarget); setPlaying(true); }} onPause={() => { ++playAttemptRef.current; setPlaying(false); }} onEnded={() => setPlaying(false)} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} onError={(e) => {
+      const currentSrc = e.currentTarget.currentSrc;
+      const expectedSrc = new URL(sourceRef.current, document.baseURI).href;
+      if (!currentSrc || currentSrc === expectedSrc) setError(true);
+    }} />
     <div className="flex items-center gap-3">
       <Button variant="outline" size="icon" title={playing ? "إيقاف مؤقت" : "تشغيل"} aria-label={playing ? "إيقاف التسجيل مؤقتًا" : "تشغيل التسجيل"} onClick={() => {
         const audio = ref.current;
         if (!audio) return;
-        if (playing) audio.pause(); else { setError(false); void audio.play().catch(() => setError(true)); }
+        if (playing) {
+          ++playAttemptRef.current;
+          audio.pause();
+        } else {
+          const attempt = ++playAttemptRef.current;
+          setError(false);
+          void audio.play().catch(() => {
+            if (playAttemptRef.current === attempt) setError(true);
+          });
+        }
       }}>{playing ? <Pause /> : <Play />}</Button>
       <Slider dir="ltr" className="flex-1" aria-label="موضع التسجيل" min={0} max={duration || 1} step={0.1} value={[Math.min(time, duration || 1)]} disabled={!duration} onValueChange={([v]) => { if (ref.current && v !== undefined) ref.current.currentTime = v; }} />
       <span className="text-xs tabular-nums">{audioTime(time)} / {audioTime(duration)}</span>
