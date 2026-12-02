@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { useSettings } from "@/hooks/use-settings";
 import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validPosition, type QuranData } from "@/lib/quran";
-import { emptyReading, loadReading, saveReading, toggleBookmark, verseKey, type ReadingState, type VersePosition } from "@/lib/quran-storage";
+import { emptyReading, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark, verseKey, type ReadingState, type VersePosition } from "@/lib/quran-storage";
 import { cn } from "@/lib/utils";
 import { SurahRecitation } from "@/components/SurahRecitation";
 
@@ -43,9 +43,27 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     setCanShare(typeof navigator.share === "function");
     const sync = () => setOffline(!navigator.onLine);
     sync();
-    window.addEventListener("online", sync);
-    window.addEventListener("offline", sync);
-    return () => { window.removeEventListener("online", sync); window.removeEventListener("offline", sync); };
+    const syncReading = (event: StorageEvent) => {
+      if (event.key !== READING_STORAGE_KEY && event.key !== null) return;
+      try {
+        const latest = loadReading(window.localStorage);
+        const next = {
+          last: latest.last && validPosition(data, latest.last) ? latest.last : null,
+          bookmarks: latest.bookmarks.filter((b) => validPosition(data, b)),
+        };
+        readingRef.current = next;
+        setReading(next);
+        setStorageError(false);
+      } catch {
+        setStorageError(true);
+      }
+    };
+    window.addEventListener("storage", syncReading);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+      window.removeEventListener("storage", syncReading);
+    };
   }, [data]);
 
   useEffect(() => {
