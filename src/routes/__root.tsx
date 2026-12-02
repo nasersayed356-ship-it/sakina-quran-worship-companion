@@ -114,6 +114,7 @@ function RootComponent() {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isUpdateActivated, setIsUpdateActivated] = useState(false);
+  const [updateFailed, setUpdateFailed] = useState(false);
   const reloadAfterControllerChange = useRef(false);
 
   useEffect(() => {
@@ -147,7 +148,15 @@ function RootComponent() {
       onInstallingStateChange = () => {
         if (disposed) return;
         if (worker.state === "installed" && navigator.serviceWorker.controller) {
+          setUpdateFailed(false);
           setWaitingWorker(registration?.waiting ?? worker);
+        } else if (worker.state === "redundant" && reloadAfterControllerChange.current) {
+          // The approved worker failed or was superseded before taking control.
+          // Keep the current app usable and let the user retry deliberately.
+          reloadAfterControllerChange.current = false;
+          setWaitingWorker((current) => (current === worker ? null : current));
+          setIsUpdating(false);
+          setUpdateFailed(true);
         }
       };
       worker.addEventListener("statechange", onInstallingStateChange);
@@ -191,6 +200,7 @@ function RootComponent() {
     }
     if (!waitingWorker || isUpdating) return;
     reloadAfterControllerChange.current = true;
+    setUpdateFailed(false);
     setIsUpdating(true);
     waitingWorker.postMessage({ type: "SKIP_WAITING" });
   };
@@ -203,7 +213,7 @@ function RootComponent() {
           <AppShell>
             <Outlet />
           </AppShell>
-          {(waitingWorker || isUpdateActivated) && (
+          {(waitingWorker || isUpdateActivated || updateFailed) && (
             <div
               role="status"
               aria-live="polite"
@@ -213,17 +223,19 @@ function RootComponent() {
               <p className="text-sm">
                 {isUpdateActivated
                   ? "تم تفعيل تحديث سكينة في نافذة أخرى. أعد تحميل هذه الصفحة لتطبيق النسخة الجديدة."
-                  : isUpdating
-                    ? "جارٍ تحديث سكينة، ستُعاد الصفحة بعد اكتمال التحديث..."
-                    : "يتوفر تحديث جديد لسكينة. يمكنك تثبيته الآن دون مقاطعة استخدامك الحالي."}
+                  : updateFailed
+                    ? "تعذر إكمال تحديث سكينة. ما زالت النسخة الحالية متاحة؛ أعد تحميل الصفحة وحاول التحديث لاحقًا."
+                    : isUpdating
+                      ? "جارٍ تحديث سكينة، ستُعاد الصفحة بعد اكتمال التحديث..."
+                      : "يتوفر تحديث جديد لسكينة. يمكنك تثبيته الآن دون مقاطعة استخدامك الحالي."}
               </p>
               <Button
                 type="button"
                 size="sm"
                 disabled={isUpdating}
-                onClick={applyServiceWorkerUpdate}
+                onClick={updateFailed ? () => window.location.reload() : applyServiceWorkerUpdate}
               >
-                {isUpdateActivated ? "إعادة تحميل سكينة" : isUpdating ? "جارٍ التحديث..." : "تحديث سكينة"}
+                {isUpdateActivated || updateFailed ? "إعادة تحميل سكينة" : isUpdating ? "جارٍ التحديث..." : "تحديث سكينة"}
               </Button>
             </div>
           )}
