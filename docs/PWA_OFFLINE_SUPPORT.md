@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-The service worker uses the versioned cache `sakina-static-v2`.
+The service worker uses the versioned cache `sakina-static-v3` and retains up to two previous cache generations for old open tabs.
 
 - It precaches only the static Arabic `/offline.html` fallback on a best-effort basis.
 - Same-origin GET navigations use network-first behavior.
@@ -10,6 +10,8 @@ The service worker uses the versioned cache `sakina-static-v2`.
 - Dynamic HTML is not cached. Authenticated pages, account data, API responses, Quran content, tafsir, and audio are not added to the offline cache by this change.
 - Existing cache rules remain limited to same-origin fingerprinted build assets and the explicit public icon paths.
 - Cache Storage failure must not block normal network delivery or service-worker installation.
+- On activation, the worker retains the two most recently created previous SAKINA cache generations and removes only older generations.
+- For content-hashed assets missing from the current cache, the worker searches retained previous generations before requesting the asset from the network. This is a bounded compatibility window, not a guarantee for arbitrarily old tabs.
 
 ## User-facing limitation
 
@@ -19,13 +21,14 @@ The fallback page is an outage explanation, not an offline copy of SAKINA. It do
 
 Run these checks on a deployed HTTPS origin, on desktop Chromium and Android Chrome / installed PWA:
 
-1. Install or refresh the service worker while online; confirm `/offline.html` is present in `sakina-static-v2`.
+1. Install or refresh the service worker while online; confirm `/offline.html` is present in `sakina-static-v3`.
 2. Open a normal app route while online; confirm the server response is delivered and is not stored in Cache Storage.
 3. Disable network and navigate to a same-origin route; confirm the Arabic fallback appears with HTTP 503.
 4. Restore network and retry; confirm the real route loads.
 5. Confirm API requests, authenticated responses, and range audio requests are not intercepted by the new navigation fallback.
-6. Update the worker from v1 to v2; confirm the new worker activates and the prior `sakina-static-v1` cache is removed only during activation.
+6. Update the worker across multiple releases; confirm activation retains the two newest previous cache generations, removes only older generations, and serves an old hashed chunk from a retained cache when it is absent from the current cache.
 7. Repeat after clearing site data and after a failed best-effort cache write.
+8. Keep an older tab open across deployment, then load a lazy route that requests a chunk from its original bundle; verify that the retained cache serves it before network fallback.
 
 No deployed-browser, Android, or offline runtime test is implied by this document or by the source changes alone.
 
