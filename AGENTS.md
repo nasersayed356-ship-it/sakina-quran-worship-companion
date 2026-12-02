@@ -1,6 +1,6 @@
 # SAKINA — AI agent operating rules
 
-These instructions apply to every AI coding agent, assistant, reviewer, and automation working in this repository.
+These instructions apply to every AI coding agent, assistant, reviewer, and automation working in this repository. Read `docs/AI_TOOLING_AND_CI.md` as the companion guide for tool responsibilities, CI prerequisites, and mandatory verification gates.
 
 ## Source of truth and change safety
 - This repository is the sole active source of truth for SAKINA development. Preserve its existing project identity, history, data, features, and architecture; never create a duplicate project or repository.
