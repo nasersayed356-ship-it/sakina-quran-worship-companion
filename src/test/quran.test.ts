@@ -93,6 +93,14 @@ describe("device-local reader persistence", () => {
     expect(saveReading(storage,toggleBookmark(loadReading(storage),p))).toBe(true);
     expect(loadReading(storage).bookmarks).toEqual([]);
   });
+  it("updates the saved last-reading position for valid in-route focus changes", () => {
+    const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
+    expect(reader).toContain("if (!ready || !focus || !validPosition(data, focus)) return;");
+    expect(reader).toContain("setPosition(focus);");
+    expect(reader).toContain("persist({ ...current, last: focus });");
+    expect(reader).toContain("[focus?.surah, focus?.ayah, data, ready]");
+  });
+
   it("handles corrupt data and unavailable storage honestly", () => {
     expect(loadReading({ getItem: () => "bad-json" })).toEqual(emptyReading);
     expect(loadReading({ getItem: () => JSON.stringify({ last: { surah: 115, ayah: 1 }, bookmarks: [] }) })).toEqual(emptyReading);
