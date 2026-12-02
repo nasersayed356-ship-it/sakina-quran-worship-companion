@@ -135,7 +135,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
 
   return (
     <div className="space-y-5">
-      {offline && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><WifiOff className="size-4" />أنت غير متصل؛ النص المحمّل متاح في هذه الصفحة.</p>}
+      {offline && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><WifiOff className="size-4" />قد لا يتوفر اتصال بالشبكة؛ النص المحمّل متاح في هذه الصفحة.</p>}
       {storageError && <p role="alert" className="text-sm text-destructive">التخزين غير متاح؛ لن تُحفظ العلامات وموضع القراءة بعد إغلاق الصفحة.</p>}
       <div className="flex flex-wrap gap-2">
         <Button variant={!surah && !showBookmarks ? "default" : "outline"} onClick={() => { setPosition(null); setSelected([]); setShowBookmarks(false); }}><BookOpen />فهرس السور</Button>
