@@ -104,3 +104,5 @@ The source changes and static tests do not replace deployed browser verification
 - The reader now subscribes to both `online` and `offline` events so its connectivity notice updates when network status changes after the page has loaded; both listeners are removed on unmount.
 - Bookmark membership during verse rendering uses a memoized key set rather than scanning the full bookmark array for every verse. The set is rebuilt only when the bookmark array changes.
 - This is a bounded client-side lookup improvement, not a claim of measured frame-rate or device performance. Validate with large bookmark sets and real desktop/Android devices.
+- The connectivity banner is deliberately phrased as a hint: `navigator.onLine` is a browser connectivity heuristic and does not prove that SAKINA's server or a particular endpoint is reachable.
+
