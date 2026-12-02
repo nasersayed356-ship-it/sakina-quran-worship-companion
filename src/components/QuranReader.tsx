@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { useSettings } from "@/hooks/use-settings";
 import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validPosition, type QuranData } from "@/lib/quran";
-import { emptyReading, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark, verseKey, type ReadingState, type VersePosition } from "@/lib/quran-storage";
+import { emptyReading, readReading, READING_STORAGE_KEY, saveReading, toggleBookmark, verseKey, type ReadingState, type VersePosition } from "@/lib/quran-storage";
 import { cn } from "@/lib/utils";
 import { SurahRecitation } from "@/components/SurahRecitation";
 
@@ -26,14 +26,18 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   const [canShare, setCanShare] = useState(false);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const [storageWarning, setStorageWarning] = useState(false);
   const [jump, setJump] = useState("1");
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState("1");
   const readingRef = useRef(reading);
 
   useEffect(() => {
-    let saved: ReadingState = emptyReading;
-    try { saved = loadReading(window.localStorage); } catch { setStorageError(true); }
+    let loadResult = { state: emptyReading, status: "unavailable" as const };
+    try { loadResult = readReading(window.localStorage); } catch { /* localStorage access itself may throw */ }
+    let saved: ReadingState = loadResult.state;
+    setStorageError(loadResult.status === "unavailable" || loadResult.status === "corrupt");
+    setStorageWarning(loadResult.status === "recovered");
     saved = { last: saved.last && validPosition(data, saved.last) ? saved.last : null, bookmarks: saved.bookmarks.filter((b) => validPosition(data, b)) };
     readingRef.current = saved;
     setReading(saved);
@@ -48,14 +52,16 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     const syncReading = (event: StorageEvent) => {
       if (event.key !== READING_STORAGE_KEY && event.key !== null) return;
       try {
-        const latest = loadReading(window.localStorage);
+        const result = readReading(window.localStorage);
+        const latest = result.state;
         const next = {
           last: latest.last && validPosition(data, latest.last) ? latest.last : null,
           bookmarks: latest.bookmarks.filter((b) => validPosition(data, b)),
         };
         readingRef.current = next;
         setReading(next);
-        setStorageError(false);
+        setStorageError(result.status === "unavailable" || result.status === "corrupt");
+        setStorageWarning(result.status === "recovered");
       } catch {
         setStorageError(true);
       }
@@ -80,6 +86,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     let ok = false;
     try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
     setStorageError(!ok);
+    if (ok) setStorageWarning(false);
     if (!ok) toast.error("تعذّر الحفظ على الجهاز؛ التغييرات متاحة لهذه الجلسة فقط");
     readingRef.current = next;
     setReading(next);
@@ -130,13 +137,15 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     setSelected(Array.from({ length: b - a + 1 }, (_, i) => a + i));
   };
   const bookmarkKeys = useMemo(() => new Set(reading.bookmarks.map(verseKey)), [reading.bookmarks]);
+  const selectedSet = useMemo(() => new Set(selected), [selected]);
   const filtered = searchSurahs(data.surahs, query);
   if (!ready) return <p role="status">جارٍ استعادة موضع القراءة…</p>;
 
   return (
     <div className="space-y-5">
       {offline && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><WifiOff className="size-4" />قد لا يتوفر اتصال بالشبكة؛ النص المحمّل متاح في هذه الصفحة.</p>}
-      {storageError && <p role="alert" className="text-sm text-destructive">التخزين غير متاح؛ لن تُحفظ العلامات وموضع القراءة بعد إغلاق الصفحة.</p>}
+      {storageError && <p role="alert" className="text-sm text-destructive">تعذّر الوصول إلى التخزين أو قراءة بياناته؛ لن نكتب فوق البيانات القديمة، وقد لا تُحفظ التغييرات بعد إغلاق الصفحة.</p>}
+      {storageWarning && <p role="status" className="text-sm text-muted-foreground">استعدنا البيانات السليمة وتجاوزنا بعض السجلات التالفة؛ راجع العلامات المحفوظة.</p>}
       <div className="flex flex-wrap gap-2">
         <Button variant={!surah && !showBookmarks ? "default" : "outline"} onClick={() => { setPosition(null); setSelected([]); setShowBookmarks(false); }}><BookOpen />فهرس السور</Button>
         <Button variant={showBookmarks ? "default" : "outline"} onClick={() => setShowBookmarks(!showBookmarks)}><Bookmark />العلامات ({ar(reading.bookmarks.length)})</Button>
@@ -185,7 +194,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
         <div className="divide-y divide-border">{surah.verses.map((v) => {
           const p = { surah: surah.id, ayah: v.id };
           const bookmarked = bookmarkKeys.has(verseKey(p));
-          return <article key={v.id} id={`verse-${verseKey(p)}`} data-verse={verseKey(p)} className={cn("scroll-mt-40 px-2 py-5 sm:px-4", selected.includes(v.id) ? "bg-accent/40" : position?.ayah === v.id && "bg-secondary/40")}>
+          return <article key={v.id} id={`verse-${verseKey(p)}`} data-verse={verseKey(p)} className={cn("scroll-mt-40 px-2 py-5 sm:px-4", selectedSet.has(v.id) ? "bg-accent/40" : position?.ayah === v.id && "bg-secondary/40")}>
             <div className="mb-3 flex items-center gap-3">
               <Checkbox aria-label={`تحديد الآية ${ar(v.id)}`} checked={selected.includes(v.id)} onCheckedChange={(checked) => setSelected((prev) => checked === true ? [...prev, v.id] : prev.filter((id) => id !== v.id))} />
               <Button variant="ghost" size="sm" aria-label={`حفظ موضع القراءة عند الآية ${ar(v.id)}`} onClick={() => open(p)}>الآية {ar(v.id)}</Button>
