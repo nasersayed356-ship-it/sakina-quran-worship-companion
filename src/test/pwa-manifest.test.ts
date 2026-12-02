@@ -132,7 +132,10 @@ describe("SAKINA service worker safety boundary", () => {
     expect(offlinePage).toContain('<html lang="ar" dir="rtl">');
     expect(offlinePage).toContain("أنت غير متصل بالإنترنت");
     expect(offlinePage).toContain("لا تعني أن صفحات الحساب");
+    expect(worker).toContain('const CACHE_NAME = `${CACHE_PREFIX}v2`;');
     expect(worker).toContain('cache.add("/offline.html")');
+    expect(worker).toContain("Best-effort fallback caching must not block service worker updates");
+    expect(worker).toContain("await self.skipWaiting()");
   });
 
   it("keeps the offline fallback out of the bounded asset eviction list", () => {
