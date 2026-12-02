@@ -129,6 +129,6 @@ The source changes and static tests do not replace deployed browser verification
 - Each `audio.play()` attempt receives a generation token. A rejected promise from an older attempt is ignored after another track or playback attempt has superseded it.
 - Changing tracks invalidates pending play failures and resets loading/time/error state before loading the next source.
 - Explicitly closing the player invalidates pending attempts, pauses playback, removes the media `src`, reloads the element to release the resource, and resets player state.
-- Unmounting the global provider performs the same media-resource release and invalidates pending play attempts.
+- Unmounting the global provider captures the audio element during effect setup, then invalidates pending play attempts, pauses playback, removes the source, and reloads the element during cleanup. Capturing the element avoids relying on an object ref that React may already have cleared by passive-effect cleanup time.
 - Static regression checks cover stale promise rejection, explicit close/unmount cleanup, and provider placement above route content. They do not simulate real browser media decoding or device audio focus.
 - Verify on desktop Chromium and Android Chrome/PWA: rapid track switching, denied autoplay, offline failure, explicit close during playback, route navigation during playback, and leaving the application/provider.
