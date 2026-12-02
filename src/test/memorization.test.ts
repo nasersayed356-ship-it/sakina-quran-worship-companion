@@ -129,6 +129,19 @@ describe("IndexedDB recordings store", () => {
     expect(await getRecordingAudio("r1", factory)).toBeNull();
   });
 
+  it("aborts the metadata write when storing audio fails synchronously", async () => {
+    // Functions cannot be structured-cloned by IndexedDB. The Blob-shaped
+    // value passes the size guard but forces the audio-store put() to fail.
+    const uncloneableAudio = Object.assign(() => undefined, {
+      size: 1,
+      type: "audio/webm",
+    }) as unknown as Blob;
+
+    await expect(saveRecording(meta(), uncloneableAudio, factory)).rejects.toBeDefined();
+    expect(await listRecordings(factory)).toHaveLength(0);
+    expect(await getRecordingAudio("r1", factory)).toBeNull();
+  });
+
   it("does not return zero-byte or malformed stored audio", async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = factory.open("sakina.memorization.v1", 1);
