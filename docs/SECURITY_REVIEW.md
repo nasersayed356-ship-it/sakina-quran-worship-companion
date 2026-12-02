@@ -299,3 +299,10 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - Corrected error-cause formatting to use actual newline separators rather than the literal two-character escape sequence, so multi-level error causes remain readable in logs.
 - Existing IndexedDB tests already cover save/list/read/rename/delete and skipping corrupt metadata. The `fake-indexeddb` package is suitable for Node-side IndexedDB tests, but it is an in-memory implementation and does not replace browser/device verification.
 - No dependency versions or lockfiles were changed. No build, lint, unit, browser, Android, or live deployment test was run.
+
+## Follow-up correction — prevent orphan recording metadata
+
+- The recording rename/update operation now checks for an existing metadata record inside the same IndexedDB read-write transaction before writing. It rejects a missing ID rather than using `put()` to create a metadata-only row with no corresponding audio blob.
+- Added a regression test that attempts to update a missing recording ID and confirms the library remains unchanged.
+- IndexedDB lookup failures are propagated while the transaction rejection is consumed safely; the database is closed in the existing `finally` path.
+- Source and test files were re-fetched after the changes. Tests have not been executed; fake IndexedDB coverage still requires a real browser storage check before release.
