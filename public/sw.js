@@ -1,6 +1,7 @@
 const CACHE_PREFIX = "sakina-static-";
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const MAX_CACHE_ENTRIES = 100;
+const MAX_RETAINED_PREVIOUS_CACHES = 2;
 
 const STATIC_PATHS = new Set([
   "/favicon.png",
@@ -97,11 +98,17 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await Promise.all(
-        keys
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-          .map((key) => caches.delete(key)),
+      const previousCaches = keys.filter(
+        (key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME,
       );
+      // Keep a small rollback window for tabs still running an older app bundle.
+      // Cache Storage returns cache names in creation order, so retain the newest
+      // previous generations and prune only generations outside that window.
+      const expiredCaches = previousCaches.slice(
+        0,
+        Math.max(0, previousCaches.length - MAX_RETAINED_PREVIOUS_CACHES),
+      );
+      await Promise.all(expiredCaches.map((key) => caches.delete(key)));
       await self.clients.claim();
     })(),
   );
@@ -162,6 +169,22 @@ self.addEventListener("fetch", (event) => {
         try {
           const cached = await cache.match(request);
           if (cached) return cached;
+
+          // A tab controlled by this worker may still request a chunk from its
+          // previous app bundle. Search retained generations before the network.
+          const cacheNames = await caches.keys();
+          const previousCacheNames = cacheNames.filter(
+            (name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME,
+          );
+          for (const previousCacheName of previousCacheNames.reverse()) {
+            try {
+              const previousCache = await caches.open(previousCacheName);
+              const previousResponse = await previousCache.match(request);
+              if (previousResponse) return previousResponse;
+            } catch {
+              // A stale cache must not prevent the normal network request.
+            }
+          }
         } catch {
           return fetch(request);
         }
