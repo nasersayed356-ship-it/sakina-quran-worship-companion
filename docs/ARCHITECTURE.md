@@ -104,3 +104,41 @@ No Cloudflare account binding, deployment secret, preview URL, or successful
 Worker deployment has been verified in this repository. No live URL is claimed.
 Android packaging is a separate future deliverable and is not produced by
 publishing the web Worker.
+
+## Workers runtime and environment audit (2026-12-02)
+
+A source review confirmed that the application reads runtime configuration through
+`process.env` in the browser-safe Supabase client, the server auth middleware,
+the server-only admin client, and the scheduled-request authenticator. The
+server-only Supabase admin client reads `SUPABASE_SERVICE_ROLE_KEY`; it bypasses
+RLS and must remain isolated to trusted server handlers. The cron authenticator
+reads `LOVABLE_CRON_SECRET` and optionally `LOVABLE_CRON_SECRET_PREVIOUS`,
+and dynamically imports `node:crypto` for SHA-256 and timing-safe comparison.
+These values must be configured as protected Worker secrets, never as Vite
+public variables or plaintext `vars`.
+
+Cloudflare documents `process.env` population for Workers with Node.js
+compatibility and a compatibility date on or after 2025-04-01. Node.js
+compatibility is enabled by default for dates on or after 2026-08-04, and
+`node:crypto` is supported in that runtime. The eventual Worker configuration
+must therefore choose a current compatibility date and verify runtime bindings
+for `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+and the cron secret(s), as applicable. Public `VITE_*` values must contain
+only browser-safe configuration. This compatibility information does not
+replace an actual Workers preview test.
+
+The tracked root `.env` file was inspected without displaying values. Its
+variable names are limited to the Supabase project identifier, URL, and
+publishable key (including their `VITE_*` equivalents); no service-role,
+cron, token, password, or private-key variable name was present. However,
+`.env` is tracked in Git and the previous ignore rules did not cover general
+`.env.*` files. The ignore rules now cover local `.env` and `.dev.vars`
+files while allowing explicitly named example templates. **Because the root
+`.env` is already tracked, ignore rules do not untrack it**; removing it from
+version control and replacing it with a safe example template remains a
+separate change requiring review.
+
+The presence of `client.server.ts` and `cron-auth.ts` establishes additional
+runtime dependencies that must be tested before migration. Their actual route
+usage and server-only import boundaries still need a dedicated call-site audit;
+no claim is made here that those handlers have passed a Workers test.
