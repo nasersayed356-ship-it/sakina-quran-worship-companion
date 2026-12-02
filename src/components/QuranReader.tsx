@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Bookmark, Copy, Share2, ArrowRight, ArrowLeft, Search, X, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -43,6 +43,8 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     setCanShare(typeof navigator.share === "function");
     const sync = () => setOffline(!navigator.onLine);
     sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
     const syncReading = (event: StorageEvent) => {
       if (event.key !== READING_STORAGE_KEY && event.key !== null) return;
       try {
@@ -127,6 +129,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     }
     setSelected(Array.from({ length: b - a + 1 }, (_, i) => a + i));
   };
+  const bookmarkKeys = useMemo(() => new Set(reading.bookmarks.map(verseKey)), [reading.bookmarks]);
   const filtered = searchSurahs(data.surahs, query);
   if (!ready) return <p role="status">جارٍ استعادة موضع القراءة…</p>;
 
@@ -181,7 +184,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
         </div>}
         <div className="divide-y divide-border">{surah.verses.map((v) => {
           const p = { surah: surah.id, ayah: v.id };
-          const bookmarked = reading.bookmarks.some((b) => verseKey(b) === verseKey(p));
+          const bookmarked = bookmarkKeys.has(verseKey(p));
           return <article key={v.id} id={`verse-${verseKey(p)}`} data-verse={verseKey(p)} className={cn("scroll-mt-40 px-2 py-5 sm:px-4", selected.includes(v.id) ? "bg-accent/40" : position?.ayah === v.id && "bg-secondary/40")}>
             <div className="mb-3 flex items-center gap-3">
               <Checkbox aria-label={`تحديد الآية ${ar(v.id)}`} checked={selected.includes(v.id)} onCheckedChange={(checked) => setSelected((prev) => checked === true ? [...prev, v.id] : prev.filter((id) => id !== v.id))} />
