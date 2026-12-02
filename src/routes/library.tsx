@@ -11,10 +11,54 @@ type ScholarCollection = {
   books: string[];
   verifiedBookPages?: { title: string; url: string }[];
   sermonCollections?: { title: string; count?: string; url: string; description: string }[];
+  writtenMaterials?: { title: string; count?: string; url: string; description: string }[];
   note?: string;
 };
 
 const collections: ScholarCollection[] = [
+  {
+    name: "الشيخ خالد بن محمد الراشد",
+    description: "قسم مستقل لخطب الشيخ ومحاضراته الصوتية والمرئية، مع فهرس للمواد المكتوبة والمفرغة دون نسبة كل تفريغ إلى كتاب ألّفه الشيخ.",
+    catalogueUrl: "https://khalid-alrashed.com/",
+    catalogueLabel: "موقع الشيخ",
+    sourceType: "official",
+    books: [],
+    sermonCollections: [
+      {
+        title: "المحاضرات الصوتية – الموقع",
+        count: "مواد صوتية متعددة",
+        url: "https://khalid-alrashed.com/",
+        description: "الموقع يعرض موادًا صوتية منها: الصلاة تشتكي، يا أمة محمد، الثبات، لمن كان له قلب، إنما أعظكم بواحدة، متفائلون، يحبهم ويحبونه، مفرق الجماعات، ابن الوليد، ويا رفيق الدرب. تُراجع طبيعة كل تسجيل قبل وسمه خطبة جمعة.",
+      },
+      {
+        title: "أرشيف المحاضرات الصوتية – الموقع القديم",
+        count: "فهرس صوتي متعدد الصفحات",
+        url: "https://khaled-alrashed.com/cat/3",
+        description: "يضم عناوين مثل: أبشروا لقد جاء النصر، ففروا إلى الله، رجال صدقوا ما عاهدوا الله عليه، رفقًا بالقوارير، حقيقة الدنيا، الغفلة، والرحيل. اختلاف كتابة نطاق الموقع لا يثبت وحده أنه المصدر الرسمي؛ يُستخدم كأرشيف مرتبط ويُراجع قبل اعتماد كل مادة.",
+      },
+      {
+        title: "فهرس خالد الراشد – مؤذن بلس",
+        count: "143 مادة و3 سلاسل",
+        url: "https://api.moazinplus.com/lectures?sheikh=khald-alras hd&type=audio",
+        description: "فهرس تجميعي للصوتيات؛ من أكثر المواد استماعًا: توبة صادقة، الميزان، نشرة الأخبار، كرة القدم ورمضان، قوافل العائدات، غربة صائم، وقصة بطل. ليس مصدرًا لإثبات حقوق إعادة النشر.",
+      },
+      {
+        title: "المحاضرات المرئية والمقتطفات",
+        url: "https://khaled-alrashed.com/",
+        description: "الموقع الآخر يعرض أقسامًا للمرئيات والمقتطفات والإصدارات، ومنها أم عمارة وموقف الأبطال، متزوجة ولكن، وخلق الأمانة. تُعرض باعتبارها إصدارات/مرئيات ولا تُخلط بالخطب الصوتية.",
+      },
+    ],
+    writtenMaterials: [
+      {
+        title: "دروس الشيخ خالد الراشد – المكتبة الإسلامية",
+        count: "80 جزءًا",
+        url: "https://books.islam-db.com/book/37421",
+        description: "تجميعة نصية لمحاضرات مفرغة وليست إثباتًا لوجود 80 كتابًا مطبوعًا من تأليف الشيخ. من عناوين محتوياتها: قوافل العائدات، لمن كان له قلب، أحوال الغارقين، أصحاب الجنة والنار، الملتقى الجنة، أحوال العابدات، الاستغفار سيد الأذكار، أنين المذنبين، توبة صادقة، رجال الفلوجة، سلاح المؤمنة، غربة صائم، قصة بطل، لبيك اللهم لبيك، يا تارك الصلاة، ويوم الفرار.",
+      },
+    ],
+    note: "لم أعثر في المصادر المتاحة على فهرس رسمي موثوق لكتب مطبوعة من تأليف الشيخ؛ لذلك لم أضع عناوين التفريغات في خانة المؤلفات المطبوعة. المصدر الرسمي الحالي يعرض محاضرات صوتية ومقتطفات مرئية، والمكتبة الإسلامية تصنف التجميعة ضمن «محاضرات مفرغة». لا تنزيل أو إعادة استضافة دون التحقق من الحقوق والإذن.",
+  },
+
   {
     name: "الشيخ محمد حسان",
     description: "فهرس أولي لمؤلفات ودروس الشيخ، ويحتاج استكمال الحصر من بيانات الطبعات والناشر أو الجهة المعتمدة.",
@@ -388,7 +432,26 @@ function IslamicLibraryPage() {
                 لم تُنشر بعد قائمة عناوين تفصيلية معتمدة في المصدر الرسمي؛ ننتظر الفهرس الموثق بدل اختلاق أسماء.
               </p>
             )}
-            {collection.sermonCollections && collection.sermonCollections.length > 0 && (
+            {collection.writtenMaterials && collection.writtenMaterials.length > 0 && (
+              <details className="mt-4 rounded-xl border border-border/70 p-3">
+                <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
+                  <BookOpen className="size-4" aria-hidden />
+                  المواد المكتوبة والمفرغة ({collection.writtenMaterials.length})
+                </summary>
+                <ul className="mt-3 space-y-3">
+                  {collection.writtenMaterials.map((item) => (
+                    <li key={item.url} className="text-sm leading-6">
+                      <a href={item.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        {item.title}
+                      </a>
+                      {item.count && <span className="ms-2 text-xs text-muted-foreground">({item.count})</span>}
+                      <p className="mt-1 text-muted-foreground">{item.description}</p>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            {renderMarker}
               <details className="mt-4 rounded-xl border border-gold/30 bg-gold/5 p-3">
                 <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
                   <BookOpen className="size-4" aria-hidden />
