@@ -364,3 +364,11 @@ No build, lint, unit test, browser automation, Android runtime test, or live HTT
 - Quota detection now checks the IndexedDB error's `name` and legacy `code` structurally instead of requiring `instanceof DOMException`; this accommodates errors created in another JavaScript realm or by compatible test/runtime shims.
 - Added a regression test using a non-cloneable audio value to force the audio-store write to fail and verify that neither metadata nor audio remains.
 - The test has been added but not executed. Browser-specific quota exhaustion and transaction-abort behavior still require verification in supported browsers and on Android devices. No build, lint, unit, browser, Android, or deployment test was run.
+
+## Follow-up correction — invalidate playback reads after recording deletion
+
+- The memorization library now tracks each pending IndexedDB audio read with a per-recording token.
+- When deletion completes, the matching token is invalidated. If the earlier audio read resolves afterward, it cannot create an object URL or update the library UI for the deleted recording.
+- Unmount cleanup also clears pending read tokens alongside revoking existing object URLs. A late read checks both the mounted state and its token before creating a URL.
+- This is a lifecycle/race-condition safeguard; it does not change stored audio, metadata, or the recording format.
+- The change has not been exercised in a browser race test. Build, lint, unit tests, browser, Android, and deployment checks remain unrun.
