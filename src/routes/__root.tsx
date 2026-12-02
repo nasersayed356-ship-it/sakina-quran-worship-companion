@@ -120,7 +120,7 @@ function isChunkLoadFailure(reason: unknown): boolean {
       : "";
   return (
     name === "ChunkLoadError" ||
-    /loading chunk [\\w-]+ failed|failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module/i.test(message)
+    /loading chunk [\w-]+ failed|failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module/i.test(message)
   );
 }
 
