@@ -114,7 +114,7 @@ The source changes and static tests do not replace deployed browser verification
 - Partially malformed bookmark entries are skipped while valid positions are retained; the reader displays a notice when recovery skipped invalid records.
 - If the existing saved value is invalid JSON or a non-object structure, the save helper refuses to overwrite it. This avoids silently replacing unreadable prior data with an empty or newly edited state.
 - If browser storage access is blocked or throws, the reader reports that persistence may not be available. The user can continue in the current session, but changes are not represented as durable.
-- A valid object with some invalid bookmark records can be rewritten only through a later successful explicit reader persistence action; this normalizes the recovered state.
+- A partially recoverable object can be normalized by a later successful reader save. An object with no recognizable valid reading fields is protected from overwrite.
 - These safeguards do not provide backups or guarantee recovery from browser storage eviction. Verify quota, blocked storage, malformed JSON, and partial-record recovery in supported browsers.
 
 ### Quran verse-selection rendering
