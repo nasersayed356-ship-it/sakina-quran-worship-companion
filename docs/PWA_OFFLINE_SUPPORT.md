@@ -34,7 +34,8 @@ No deployed-browser, Android, or offline runtime test is implied by this documen
 - A newly installed worker remains in the browser's waiting state while an older worker controls open pages.
 - The application detects `registration.waiting` and `updatefound`, then presents an Arabic in-app update prompt.
 - The waiting worker receives `{ type: "SKIP_WAITING" }` only after the user selects the update action.
-- The current page reloads after the new worker takes control; it is not reloaded merely because an update was discovered.
+- The tab whose user approved the update reloads after the new worker takes control; it is not reloaded merely because an update was discovered.
+- Other already-open tabs are not automatically reloaded. They receive a separate refresh action after the new worker takes control.
 - The first installation is not treated as an update prompt because there is no existing controller.
 - Registration listeners are removed on unmount, and a late registration result is ignored after cleanup.
 
