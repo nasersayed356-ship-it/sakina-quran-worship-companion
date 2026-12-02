@@ -229,3 +229,39 @@ The helper creates a new `Response` using the original response body, status, st
 ### Verification limits
 
 The source was re-fetched from the feature branch after the write. This confirms the committed helper and both response paths contain the header application. No build, lint, unit test, browser test, Android PWA test, or live HTTP response inspection was run. An upstream hosting layer may still override or add headers; inspect actual deployed responses before treating these as effective production headers.
+
+
+## Follow-up review — Quran dataset, device storage, and remote reciter catalogue
+
+**Reviewed branch head:** `b9ae22de6989e0f65fae5cb64bef0eccdc558f12`
+
+This pass inspected `src/lib/quran.ts`, `src/data/quran/quran.json`, `src/test/quran.test.ts`, `src/routes/quran.tsx`, `src/lib/quran-storage.ts`, `src/lib/settings.ts`, and `src/lib/recitations.ts`.
+
+### Quran source integrity — positive controls
+
+- The runtime validator requires 114 surahs, sequential surah IDs, verse counts matching each surah's declared count, sequential verse IDs, and a total of 6,236 verses.
+- The existing test suite pins SHA-256 fingerprints for the source Uthmani XML and metadata XML, then compares every JSON surah's metadata and every verse text/index against those source XML files.
+- Tests also cover selected surah counts, basmala handling, malformed/incomplete datasets, navigation boundaries, and copying Quran text unchanged.
+- The runtime route imports the bundled Quran JSON and refuses to present an unverified fallback if validation/loading fails. The UI explicitly discloses that a fresh app launch offline is not guaranteed.
+- The bundled JSON retains the Tanzil attribution and no-modification notice. Do not normalize or rewrite the displayed Quran text.
+
+These are meaningful source-integrity controls, but this pass did not execute the test suite. The checked-in tests are not evidence that the current environment's build or test command passes.
+
+### Device-local state validation
+
+- Reading position and bookmarks are parsed with bounded Zod schemas; malformed JSON, out-of-range values, or storage exceptions fall back to an empty state rather than being trusted.
+- Settings use per-field validation and bounded values for font scaling, coordinates, Hijri adjustment, and enumerated calculation/madhhab choices. Invalid fields fall back individually to defaults.
+- Storage keys are versioned. Preserve the current versioned-key/migration discipline when changing persisted shapes.
+- This source review did not find user-controlled stored values being interpreted as HTML or executable code in these modules.
+
+### Remote reciter catalogue boundary
+
+- The MP3Quran response is treated as untrusted data. The parser checks record shapes and positive integer identifiers, validates HTTPS audio servers against the exact `mp3quran.net` domain or its subdomains, rejects credentials/ports/query/fragment, and filters surah IDs to the 1–114 range.
+- Audio URLs are generated only for a surah present in the parsed moshaf's allowed list. The API endpoint itself is a fixed HTTPS URL.
+- This protects the reviewed reciter URL construction path; it does not establish the trustworthiness, copyright status, or audio quality of every remote recording.
+
+### Decision and verification limits
+
+No application code change was justified by this source pass. The reviewed Quran and local-storage paths have useful validation and regression-test coverage already present. The remaining high-value gates are to execute the existing tests/build in the project environment, complete a repository-wide source scan (the attempted broad connector scan exceeded the call budget), inspect deployed HTTP headers at the real origin, and test the installed Android PWA.
+
+No build, lint, unit test, browser automation, Android runtime test, or live HTTP inspection was run during this pass. No Quran text, user data, authentication, RLS, deployment, or production configuration was changed.
