@@ -171,3 +171,37 @@ No application code was changed in this pass. The evidence identifies no confirm
 6. Refresh a nested route and use Back/Forward; verify route restoration and scroll behavior.
 
 No build, lint, unit test, browser automation, Android installation, or live deployment test was run. No production configuration, authentication, RLS, or user data was changed.
+
+
+## Follow-up review — audio URL trust and local recording lifecycle
+
+**Reviewed after commit:** `93e10394b44a68d2ce019f16ddf2ddc1053c880d`
+
+This focused pass reviewed `src/lib/recitations.ts`, `src/components/ReciterLibrary.tsx`, `src/components/AdhanDownloadCard.tsx`, `src/components/RecitationPlayer.tsx`, `src/components/ArabicAudio.tsx`, `src/components/MemorizationStudio.tsx`, `src/components/AppShell.tsx`, and `src/lib/nav.ts`.
+
+### Remote audio and external link observations
+
+- MP3Quran's API endpoint is a fixed HTTPS URL. Its response is parsed as untrusted data before entries become selectable.
+- `safeAudioServer` rejects non-HTTPS URLs, credentials, explicit ports, query strings, fragments, and hosts outside `mp3quran.net` and its subdomains. Audio URLs are then built from this validated server base and an integer surah number that must exist in the moshaf's parsed surah list.
+- The reciter library and adhan/archive catalogues use authored, static HTTPS destinations in the reviewed files. Their external new-tab anchors include `rel="noopener noreferrer"`.
+- The `ArabicAudio` component accepts a `src` prop without performing its own URL validation. The inspected memorization call sites supply browser-created `blob:` URLs derived from locally recorded or locally stored audio Blobs, not arbitrary remote URLs. Keep this component's caller contract narrow; any future remote caller must validate its URL before passing it in.
+
+### Confirmed resource-lifecycle defect and correction
+
+The memorization library created object URLs for locally stored recordings and revoked them when an individual recording was deleted. However, its unmount cleanup captured the initial, empty `audioUrls` state because the effect had an empty dependency list. URLs created later during the component's lifetime could therefore remain unreleased when leaving the page.
+
+**Correction committed:** `41bd60a6b0ade5a7847c4d8e8b7cd63346ad5680`
+
+- Added a ref-backed map tracking every object URL created for a stored recording.
+- Added a second existence check after the asynchronous IndexedDB read to avoid creating duplicate object URLs when repeated requests overlap.
+- Kept immediate URL revocation on deletion and removed the URL from the tracking map.
+- The unmount cleanup now revokes every URL currently tracked by the ref, rather than reading a stale state snapshot.
+- The pending unsaved recording preview already had its own effect cleanup and remains unchanged.
+
+The changed file was fetched again after the commit; the ref-backed map, overlapping-request guard, delete cleanup, and unmount cleanup were all confirmed in the returned source.
+
+### Decision and remaining verification
+
+This is a bounded resource-leak correction, not evidence of an XSS vulnerability. No arbitrary remote audio URL was found at the inspected memorization call sites. Continue to treat `ArabicAudio.src` as trusted input only.
+
+No build, lint, unit test, browser automation, or Android runtime test was run after this source change. No audio files, user recordings, authentication, RLS, production settings, or live deployment were changed.
