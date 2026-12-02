@@ -71,6 +71,7 @@ export async function listRecordings(factory?: IDBFactory): Promise<RecordingMet
 
 export async function saveRecording(meta: RecordingMeta, audio: Blob, factory?: IDBFactory): Promise<void> {
   const parsed = recordingMetaSchema.parse(meta);
+  if (audio.size === 0) throw new Error("Recording audio is empty");
   const db = await openDb(factory);
   try {
     const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
