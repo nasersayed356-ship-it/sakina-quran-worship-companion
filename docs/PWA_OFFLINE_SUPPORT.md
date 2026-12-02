@@ -54,3 +54,11 @@ No deployed-browser, Android, or offline runtime test is implied by this documen
 7. Repeat in desktop Chromium and Android Chrome installed PWA, including slow network and offline-to-online transitions.
 
 The source changes and static tests do not replace deployed browser verification. Do not claim update UX is runtime-verified until the above checks pass.
+
+
+## Lazy-loaded chunk failure recovery
+
+- The root application listens for window errors and unhandled promise rejections, but only recognizes known dynamic-import/chunk-loading failure signatures.
+- A recognized failure displays an Arabic recovery message with a deliberate reload action.
+- No automatic reload loop is started; the user remains in control and can avoid losing unsaved work.
+- This is a best-effort recovery prompt. It does not guarantee that all bundler/browser error shapes are detected, and it must be verified against the production build in desktop and Android browsers.
