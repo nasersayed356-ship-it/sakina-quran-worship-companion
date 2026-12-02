@@ -110,12 +110,45 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function isChunkLoadFailure(reason: unknown): boolean {
+  const candidate = reason as { name?: unknown; message?: unknown } | null;
+  const name = typeof candidate?.name === "string" ? candidate.name : "";
+  const message = typeof candidate?.message === "string"
+    ? candidate.message
+    : typeof reason === "string"
+      ? reason
+      : "";
+  return (
+    name === "ChunkLoadError" ||
+    /loading chunk [\\w-]+ failed|failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module/i.test(message)
+  );
+}
+
 function RootComponent() {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isUpdateActivated, setIsUpdateActivated] = useState(false);
   const [updateFailed, setUpdateFailed] = useState(false);
+  const [chunkLoadFailed, setChunkLoadFailed] = useState(false);
   const reloadAfterControllerChange = useRef(false);
+
+  useEffect(() => {
+    const onWindowError = (event: ErrorEvent) => {
+      if (isChunkLoadFailure(event.error) || isChunkLoadFailure(event.message)) {
+        setChunkLoadFailed(true);
+      }
+    };
+    const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+      if (isChunkLoadFailure(event.reason)) setChunkLoadFailed(true);
+    };
+
+    window.addEventListener("error", onWindowError);
+    window.addEventListener("unhandledrejection", onUnhandledRejection);
+    return () => {
+      window.removeEventListener("error", onWindowError);
+      window.removeEventListener("unhandledrejection", onUnhandledRejection);
+    };
+  }, []);
 
   useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
@@ -213,7 +246,7 @@ function RootComponent() {
           <AppShell>
             <Outlet />
           </AppShell>
-          {(waitingWorker || isUpdateActivated || updateFailed) && (
+          {(waitingWorker || isUpdateActivated || updateFailed || chunkLoadFailed) && (
             <div
               role="status"
               aria-live="polite"
@@ -221,21 +254,23 @@ function RootComponent() {
               className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-xl flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/40 bg-sidebar p-4 text-sidebar-foreground shadow-lg lg:bottom-4"
             >
               <p className="text-sm">
-                {isUpdateActivated
-                  ? "تم تفعيل تحديث سكينة في نافذة أخرى. أعد تحميل هذه الصفحة لتطبيق النسخة الجديدة."
-                  : updateFailed
-                    ? "تعذر إكمال تحديث سكينة. ما زالت النسخة الحالية متاحة؛ أعد تحميل الصفحة وحاول التحديث لاحقًا."
-                    : isUpdating
-                      ? "جارٍ تحديث سكينة، ستُعاد الصفحة بعد اكتمال التحديث..."
-                      : "يتوفر تحديث جديد لسكينة. يمكنك تثبيته الآن دون مقاطعة استخدامك الحالي."}
+                {chunkLoadFailed
+                  ? "تعذر تحميل جزء من ملفات سكينة، غالبًا بسبب تحديث الملفات. يمكنك إعادة تحميل الصفحة يدويًا؛ لن نعيد تحميلها تلقائيًا."
+                  : isUpdateActivated
+                    ? "تم تفعيل تحديث سكينة في نافذة أخرى. أعد تحميل هذه الصفحة لتطبيق النسخة الجديدة."
+                    : updateFailed
+                      ? "تعذر إكمال تحديث سكينة. ما زالت النسخة الحالية متاحة؛ أعد تحميل الصفحة وحاول التحديث لاحقًا."
+                      : isUpdating
+                        ? "جارٍ تحديث سكينة، ستُعاد الصفحة بعد اكتمال التحديث..."
+                        : "يتوفر تحديث جديد لسكينة. يمكنك تثبيته الآن دون مقاطعة استخدامك الحالي."}
               </p>
               <Button
                 type="button"
                 size="sm"
-                disabled={isUpdating}
-                onClick={updateFailed ? () => window.location.reload() : applyServiceWorkerUpdate}
+                disabled={isUpdating && !chunkLoadFailed}
+                onClick={chunkLoadFailed || updateFailed ? () => window.location.reload() : applyServiceWorkerUpdate}
               >
-                {isUpdateActivated || updateFailed ? "إعادة تحميل سكينة" : isUpdating ? "جارٍ التحديث..." : "تحديث سكينة"}
+                {chunkLoadFailed || isUpdateActivated || updateFailed ? "إعادة تحميل سكينة" : isUpdating ? "جارٍ التحديث..." : "تحديث سكينة"}
               </Button>
             </div>
           )}
