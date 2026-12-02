@@ -49,6 +49,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
+  const recorderFailedRef = useRef(false);
   const saveInProgressRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef(0);
@@ -107,6 +108,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       const activeRecorder = mediaRef.current;
       if (activeRecorder) {
         activeRecorder.ondataavailable = null;
+        activeRecorder.onerror = null;
         activeRecorder.onstop = null;
         if (activeRecorder.state !== "inactive") activeRecorder.stop();
         activeRecorder.stream.getTracks().forEach((track) => track.stop());
@@ -138,12 +140,28 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       }
       const media = new MediaRecorder(stream);
       mediaRef.current = media;
+      recorderFailedRef.current = false;
       chunksRef.current = [];
       media.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (!recorderFailedRef.current && e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      media.onerror = () => {
+        recorderFailedRef.current = true;
+        chunksRef.current = [];
+        stream?.getTracks().forEach((track) => track.stop());
+        if (!mountedRef.current) return;
+        setRecorder("error");
+        setTestRecorded(false);
+        toast.error("حدث خطأ أثناء التسجيل؛ لم يُعتمد هذا التسجيل، أعد المحاولة");
       };
       media.onstop = () => {
         stream?.getTracks().forEach((track) => track.stop());
+        if (recorderFailedRef.current) {
+          recorderFailedRef.current = false;
+          chunksRef.current = [];
+          if (mediaRef.current === media) mediaRef.current = null;
+          return;
+        }
         if (!mountedRef.current) return;
         const durationMs = Date.now() - startedAtRef.current;
         setElapsedMs(durationMs);
