@@ -47,6 +47,16 @@ const payload = {
   ],
 };
 
+describe("rare ibtihal and tawashih archive review boundary", () => {
+  it("does not imply that archive links have passed the vocal-only audio review", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("تنبيه خاص بالابتهالات والتواشيح");
+    expect(library).toContain("لم يُفحص كل تسجيل للتحقق من خلوه من الآلات الموسيقية أو الإيقاعات أو المؤثرات");
+    expect(library).toContain("لا يُعتمد أي تسجيل ضمن مكتبة سكينة الصوتية المختارة قبل الاستماع إليه ومراجعته");
+    expect(library).toContain("ولا يُنزّل أو يُعاد نشره دون إذن واضح");
+  });
+});
+
 describe("mixed adhan and ibtihal archive attribution", () => {
   it("keeps the Toukhi archive item separate and exposes its conflicting attribution", () => {
     const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
