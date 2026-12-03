@@ -47,6 +47,19 @@ const payload = {
   ],
 };
 
+describe("rare audio archive source list", () => {
+  it("uses unique source identity even when two entries share an archive URL", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    const block = library.match(/const RARE_RECITATION_SOURCES = \\[([\\s\\S]*?)\\n\\];/)?.[1];
+    expect(block).toBeTruthy();
+    const entries = [...(block ?? "").matchAll(/title: "([^"]+)"[^\\n]*href: "([^"]+)"/g)];
+    expect(entries.length).toBeGreaterThan(0);
+    const identities = entries.map((entry) => `${entry[1]}:${entry[2]}`);
+    expect(new Set(identities).size).toBe(identities.length);
+    expect(library).toContain('key={`${source.title}:${source.href}`}');
+  });
+});
+
 describe("global recitation player lifecycle", () => {
   it("ignores stale play promise rejections after a newer attempt starts", () => {
     const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
