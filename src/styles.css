@@ -158,6 +158,12 @@
   button { min-height: 2.75rem; }
 }
 
+/* Keep keyboard focus visible for every user; senior mode strengthens it below. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 /* Senior mode: larger touch targets and stronger focus rings. */
 html.senior button,
 html.senior a[href],
