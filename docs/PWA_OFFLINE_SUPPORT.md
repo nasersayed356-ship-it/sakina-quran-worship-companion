@@ -142,3 +142,12 @@ The source changes and static tests do not replace deployed browser verification
 - On component unmount, the player invalidates pending attempts, pauses the captured audio element, removes its source, and calls `load()` to release the resource.
 - Static regression checks cover these source/attempt guards and unmount cleanup. They do not prove device audio-focus behavior, lock-screen controls, background playback, or uninterrupted recovery after network loss.
 - Real-device validation remains required on desktop browsers and Android Chrome/PWA, including switching rapidly between Quran recitation and personal recordings.
+
+
+### Audio recovery after connectivity changes
+
+- The global recitation dock and personal Arabic audio controls subscribe to browser `online` and `offline` events and remove those listeners during cleanup.
+- The offline indicator is a browser connectivity hint only. Returning online clears that hint but does not automatically restart audio; the user must explicitly retry from the recitation retry control or press Play on a personal recording.
+- The global recitation player treats a stalled fetch as continued loading, not as a confirmed fatal error. A media `error` remains a generic resource failure because the browser may report network, decoding, or unsupported-source problems through the same event; do not label every such error as a network outage.
+- A personal audio error is accepted only when the element's resolved `currentSrc` matches the currently selected source. An empty `currentSrc` is not treated as evidence that the selected source failed.
+- No automatic audio caching, download, or background playback guarantee is introduced. Offline audio requires a separately reviewed rights-aware download flow. Validate interrupted streams, recovery after reconnect, explicit retry, and rapid source changes on desktop Chromium and physical Android devices.
