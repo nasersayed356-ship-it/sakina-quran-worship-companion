@@ -20,6 +20,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [offline, setOffline] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
@@ -27,6 +28,13 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const names = useRef<string[]>([]);
   const playAttemptRef = useRef(0);
   const sourceRef = useRef<string | null>(null);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
+  }, []);
   useEffect(() => { if (track && !names.current.length) void import("@/data/quran/quran.json").then((d) => { names.current = d.default.surahs.map((s) => s.name); }); }, [track]);
   const begin = () => {
     const audio = ref.current;
@@ -73,7 +81,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   };
   return <PlayerContext.Provider value={{ track, play }}>
     <div className={track ? "has-recitation" : undefined}>{children}</div>
-    <audio ref={ref} preload="none" data-recitation-audio onPlay={(e) => { const audio = e.currentTarget; if (sourceRef.current === null || (audio.currentSrc && audio.currentSrc !== sourceRef.current)) return; pauseOtherAudio(audio); setPlaying(true); }} onPlaying={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setLoading(false); }} onWaiting={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setLoading(true); }} onPause={() => { setPlaying(false); setLoading(false); }} onEnded={() => { setPlaying(false); setLoading(false); }} onError={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) { setError(true); setLoading(false); setPlaying(false); } }} onTimeUpdate={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setTime(audio.currentTime); }} onLoadedMetadata={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setDuration(Number.isFinite(audio.duration) ? audio.duration : 0); }} />
+    <audio ref={ref} preload="none" data-recitation-audio onPlay={(e) => { const audio = e.currentTarget; if (sourceRef.current === null || (audio.currentSrc && audio.currentSrc !== sourceRef.current)) return; pauseOtherAudio(audio); setPlaying(true); }} onPlaying={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setLoading(false); }} onWaiting={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setLoading(true); }} onStalled={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setLoading(true); }} onPause={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && audio.currentSrc && audio.currentSrc !== sourceRef.current) return; setPlaying(false); setLoading(false); }} onEnded={() => { setPlaying(false); setLoading(false); }} onError={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) { setError(true); setLoading(false); setPlaying(false); } }} onTimeUpdate={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setTime(audio.currentTime); }} onLoadedMetadata={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setDuration(Number.isFinite(audio.duration) ? audio.duration : 0); }} />
     {track && <section className="recitation-dock border-t border-border bg-card text-card-foreground" aria-label="مشغل التلاوات">
       <div className="mx-auto grid max-w-5xl gap-2 px-4 py-3">
         <div className="flex items-center gap-2">
@@ -94,7 +102,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
           }} /></div>}
         </div>
         {loading && !error && <p role="status" className="text-xs text-muted-foreground">جارٍ تحميل التلاوة…</p>}
-        {error && <div role="alert" className="flex items-center gap-2 text-xs text-destructive"><span className="flex-1">تعذّر تحميل التلاوة؛ تحقق من الاتصال أو جرّب قارئًا آخر.</span><Button variant="ghost" size="icon" aria-label="إعادة تحميل التلاوة" title="إعادة المحاولة" onClick={() => { ref.current?.load(); begin(); }}><RotateCcw /></Button></div>}
+        {error && <div role="alert" className="flex items-center gap-2 text-xs text-destructive"><span className="flex-1">{offline ? "لا يوجد اتصال بالإنترنت. أعد الاتصال ثم اختر إعادة المحاولة." : "تعذّر تحميل التلاوة؛ يمكنك إعادة المحاولة أو اختيار قارئ آخر."}</span><Button variant="ghost" size="icon" aria-label="إعادة تحميل التلاوة" title="إعادة المحاولة" disabled={offline} onClick={() => { ref.current?.load(); begin(); }}><RotateCcw /></Button></div>}
       </div>
     </section>}
   </PlayerContext.Provider>;
