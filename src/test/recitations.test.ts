@@ -95,6 +95,20 @@ describe("same-title tawashih archive records", () => {
   });
 });
 
+describe("archive source array syntax guard", () => {
+  it("keeps a comma after every archive record except the final array item", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    const arrayBody = library.match(/const RARE_RECITATION_SOURCES = \\[([\\s\\S]*?)\\n\\];/)?.[1];
+    expect(arrayBody).toBeTruthy();
+    const records = (arrayBody ?? "").split("\\n").filter((line) => line.trim().startsWith("{"));
+    expect(records.length).toBeGreaterThan(0);
+    records.forEach((line, index) => {
+      if (index < records.length - 1) expect(line.trimEnd()).toMatch(/},\\s*$/);
+      else expect(line.trimEnd()).toMatch(/}\\s*$/);
+    });
+  });
+});
+
 describe("mixed archive material classification", () => {
   it("clearly distinguishes compound radio evenings from standalone recitations", () => {
     const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
