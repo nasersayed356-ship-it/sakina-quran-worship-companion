@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSettings, loadSettings, parseSettings, saveSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
+import { defaultSettings, effectiveUiScale, loadSettings, parseSettings, saveSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
 
 function memoryStorage() {
   const m = new Map<string, string>();
@@ -30,5 +30,28 @@ describe("settings persistence", () => {
 
   it("rejects out-of-range coordinates", () => {
     expect(parseSettings({ location: { latitude: 200, longitude: 0 } }).location).toBeNull();
+  });
+
+  it("persists senior mode and both chosen text scales across reloads", () => {
+    const storage = memoryStorage();
+    const preferences = {
+      ...defaultSettings,
+      seniorMode: true,
+      uiFontScale: 1.3,
+      quranFontScale: 1.6,
+    };
+
+    expect(saveSettings(storage, preferences)).toBe(true);
+    const restored = loadSettings(storage);
+
+    expect(restored.seniorMode).toBe(true);
+    expect(restored.uiFontScale).toBe(1.3);
+    expect(restored.quranFontScale).toBe(1.6);
+    expect(effectiveUiScale(restored)).toBe(1.3);
+  });
+
+  it("keeps senior mode at its minimum readable scale when a smaller scale was saved", () => {
+    expect(effectiveUiScale({ seniorMode: true, uiFontScale: 0.9 })).toBe(1.25);
+    expect(effectiveUiScale({ seniorMode: false, uiFontScale: 0.9 })).toBe(0.9);
   });
 });
