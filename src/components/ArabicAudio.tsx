@@ -15,7 +15,7 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
   sourceRef.current = src;
   const isCurrentSource = (audio: HTMLAudioElement) => {
     const expectedSrc = new URL(sourceRef.current, document.baseURI).href;
-    return !audio.currentSrc || audio.currentSrc === expectedSrc;
+    return audio.currentSrc === expectedSrc;
   };
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -44,7 +44,7 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
     };
   }, []);
   return <div className="space-y-2" aria-label={label}>
-    <audio ref={ref} src={src} preload="metadata" onPlay={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio)) return; pauseOtherAudio(audio); setPlaying(true); }} onPause={(e) => { if (!isCurrentSource(e.currentTarget)) return; ++playAttemptRef.current; setPlaying(false); }} onEnded={(e) => { if (isCurrentSource(e.currentTarget)) setPlaying(false); }} onTimeUpdate={(e) => { if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime); }} onLoadedMetadata={(e) => { if (isCurrentSource(e.currentTarget)) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }} onError={(e) => { if (e.currentTarget.currentSrc === new URL(sourceRef.current, document.baseURI).href) setError(true); }} />
+    <audio ref={ref} src={src} preload="metadata" onPlay={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio)) return; pauseOtherAudio(audio); setPlaying(true); }} onPause={(e) => { if (!isCurrentSource(e.currentTarget)) return; ++playAttemptRef.current; setPlaying(false); }} onEnded={(e) => { if (isCurrentSource(e.currentTarget)) setPlaying(false); }} onTimeUpdate={(e) => { if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime); }} onLoadedMetadata={(e) => { if (isCurrentSource(e.currentTarget)) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }} onError={(e) => { if (isCurrentSource(e.currentTarget)) setError(true); }} />
     <div className="flex items-center gap-3">
       <Button variant="outline" size="icon" title={playing ? "إيقاف مؤقت" : "تشغيل"} aria-label={playing ? "إيقاف التسجيل مؤقتًا" : "تشغيل التسجيل"} onClick={() => {
         const audio = ref.current;
