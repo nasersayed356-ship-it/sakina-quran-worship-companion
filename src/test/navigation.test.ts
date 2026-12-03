@@ -43,6 +43,15 @@ describe("SAKINA navigation safety", () => {
     expect(quickNavigation).toContain('aria-current={active ? "page" : undefined}');
   });
 
+  it("keeps the mobile menu trigger comfortably sized and hides its decorative icon", () => {
+    expect(shellSource).toContain('min-h-12 min-w-12 rounded-lg p-3');
+    expect(shellSource).toContain('<Menu className="size-6" aria-hidden="true" />');
+  });
+
+  it("increases the senior-mode section toggle text and touch area", () => {
+    expect(shellSource).toContain('settings.seniorMode && "py-3.5 text-base font-medium"');
+  });
+
   it("closes the mobile navigation drawer after selecting an internal route", () => {
     expect(shellSource).toContain("<Sheet open={open} onOpenChange={setOpen}>");
     expect(shellSource).toContain("<NavList onNavigate={() => setOpen(false)} />");
