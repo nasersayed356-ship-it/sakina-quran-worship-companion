@@ -155,6 +155,21 @@ describe("rare audio archive source list", () => {
     expect(new Set(identities).size).toBe(identities.length);
     expect(library).toContain('key={`${source.title}:${source.href}`}');
   });
+
+  it("requires complete metadata and secure external links for every archive record", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    const block = library.match(/const RARE_RECITATION_SOURCES = \[([\s\S]*?)\n\];/)?.[1];
+    expect(block).toBeTruthy();
+    const records = (block ?? "").split("\n").filter((line) => line.trim().startsWith("{"));
+    expect(records.length).toBeGreaterThan(0);
+    for (const record of records) {
+      expect(record).toMatch(/(?:["']?title["']?)\s*:\s*["'][^"']+["']/);
+      expect(record).toMatch(/(?:["']?type["']?)\s*:\s*["'][^"']+["']/);
+      expect(record).toMatch(/(?:["']?description["']?)\s*:\s*["'][^"']+["']/);
+      expect(record).toMatch(/(?:["']?href["']?)\s*:\s*["']https:\/\//);
+      expect(record).toMatch(/(?:["']?note["']?)\s*:\s*["'][^"']+["']/);
+    }
+  });
 });
 
 describe("global recitation player lifecycle", () => {
