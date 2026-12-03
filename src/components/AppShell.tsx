@@ -68,6 +68,7 @@ function Brand() {
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const { settings } = useSettings();
   const primary = NAV_ITEMS.filter((i) => i.primary);
 
   return (
@@ -117,7 +118,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               to={item.to}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center gap-1 py-2 text-[11px]",
+                "flex min-h-12 flex-col items-center justify-center gap-1 px-1 py-2 text-xs",
+                settings.seniorMode && "min-h-14 text-sm font-medium",
                 active ? "text-primary" : "text-muted-foreground",
               )}
             >
