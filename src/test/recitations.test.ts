@@ -47,6 +47,17 @@ const payload = {
   ],
 };
 
+describe("legacy adhan archive review boundary", () => {
+  it("distinguishes verified archive metadata from unperformed audio and rights review", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("إحالات إلى صفحات أرشيفية مستقلة لتسجيلات الأذان");
+    expect(library).toContain("حدود التوثيق: توثيق الرابط يعني مطابقة صفحة الأرشيف وعنوانها وبياناتها المتاحة فقط");
+    expect(library).toContain("ولا يعني الاستماع إلى الملف أو التحقق من سلامة الصوت");
+    expect(library).toContain("ولا يمنح حق التنزيل أو النسخ أو إعادة الاستضافة");
+    expect(library).toContain("قبل مراجعته صوتيًا والتحقق من الإذن اللازم");
+  });
+});
+
 describe("legacy adhan archive metadata", () => {
   it("preserves the official archive wording for Abdul Rahim Duwidar without claiming audio review", () => {
     const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
