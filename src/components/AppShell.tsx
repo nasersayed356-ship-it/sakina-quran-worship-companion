@@ -41,7 +41,10 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           type="button"
           onClick={() => setShowAll((v) => !v)}
           aria-expanded={showAll}
-          className="mt-2 rounded-lg border border-sidebar-border px-3 py-2.5 text-start text-sm text-sidebar-foreground hover:bg-sidebar-accent"
+          className={cn(
+            "mt-2 rounded-lg border border-sidebar-border px-3 py-2.5 text-start text-sm text-sidebar-foreground hover:bg-sidebar-accent",
+            settings.seniorMode && "py-3.5 text-base font-medium",
+          )}
         >
           {showAll ? "عرض الأقسام الأساسية فقط" : "عرض جميع الأقسام"}
         </Button>
@@ -85,9 +88,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger
             aria-label="فتح القائمة"
-            className="rounded-lg p-2 text-sidebar-foreground hover:bg-sidebar-accent"
+            className="min-h-12 min-w-12 rounded-lg p-3 text-sidebar-foreground hover:bg-sidebar-accent"
           >
-            <Menu className="size-6" />
+            <Menu className="size-6" aria-hidden="true" />
           </SheetTrigger>
           <SheetContent side="right" className="w-72 overflow-y-auto border-sidebar-border bg-sidebar p-4">
             <SheetHeader className="p-0 pb-4">
