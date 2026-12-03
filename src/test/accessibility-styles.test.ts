@@ -29,4 +29,13 @@ describe("SAKINA motion accessibility", () => {
     expect(stylesheet).toContain("outline-offset: 2px");
     expect(stylesheet).toContain("outline: 3px solid var(--gold)");
   });
+
+  it("uses distinct, stronger input boundaries in light and dark themes", () => {
+    const stylesheet = readFileSync(
+      resolve(process.cwd(), "src/styles.css"),
+      "utf8",
+    );
+    expect(stylesheet).toContain("--input: oklch(0.72 0.025 160)");
+    expect(stylesheet).toContain("--input: oklch(0.62 0.025 160)");
+  });
 });
