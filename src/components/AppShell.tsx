@@ -106,6 +106,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               key={item.to}
               to={item.to}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex flex-col items-center gap-1 py-2 text-[11px]",
                 active ? "text-primary" : "text-muted-foreground",
