@@ -45,7 +45,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function SettingsPage() {
-  const { settings, update, reset } = useSettings();
+  const { settings, update, reset, persistenceAvailable } = useSettings();
   const [locating, setLocating] = useState(false);
   const navigate = useNavigate();
 
@@ -81,8 +81,14 @@ function SettingsPage() {
         title="الإعدادات"
         icon={SettingsIcon}
         status="ready"
-        description="تُحفظ جميع الإعدادات تلقائياً على هذا الجهاز فقط، ولا تُرسل لأي خادم."
+        description="تُحفظ الإعدادات محلياً على هذا الجهاز عند إتاحة التخزين في المتصفح؛ ولا تُرسل من هذه الصفحة إلى خادم."
       />
+
+      {persistenceAvailable === false && (
+        <p role="status" aria-live="polite" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-foreground">
+          تعذّر حفظ الإعدادات على هذا الجهاز. قد يكون التخزين المحلي غير متاح أو محظوراً في المتصفح؛ وقد لا تبقى التغييرات بعد إغلاق الصفحة. تحقق من إعدادات المتصفح ثم أعد المحاولة.
+        </p>
+      )}
 
       <Card title="سهولة الاستخدام">
         <div className="flex items-center justify-between gap-4">
