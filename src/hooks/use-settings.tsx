@@ -4,6 +4,7 @@ import { defaultSettings, effectiveUiScale, loadSettings, saveSettings, type Set
 type Ctx = {
   settings: Settings;
   ready: boolean;
+  persistenceAvailable: boolean | null;
   update: (patch: Partial<Settings>) => void;
   reset: () => void;
 };
@@ -13,15 +14,28 @@ const SettingsContext = createContext<Ctx | null>(null);
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [ready, setReady] = useState(false);
+  const [persistenceAvailable, setPersistenceAvailable] = useState<boolean | null>(null);
 
   useEffect(() => {
-    setSettings(loadSettings(window.localStorage));
+    let storage: Storage | undefined;
+    try {
+      storage = window.localStorage;
+    } catch {
+      storage = undefined;
+    }
+    setSettings(loadSettings(storage));
     setReady(true);
   }, []);
 
   useEffect(() => {
     if (!ready) return;
-    saveSettings(window.localStorage, settings);
+    let storage: Storage | undefined;
+    try {
+      storage = window.localStorage;
+    } catch {
+      storage = undefined;
+    }
+    setPersistenceAvailable(saveSettings(storage, settings));
     const root = document.documentElement;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () =>
@@ -38,7 +52,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   // Reset display prefs but keep the welcome tour dismissed.
   const reset = useCallback(() => setSettings((s) => ({ ...defaultSettings, onboardingDone: s.onboardingDone })), []);
 
-  return <SettingsContext.Provider value={{ settings, ready, update, reset }}>{children}</SettingsContext.Provider>;
+  return <SettingsContext.Provider value={{ settings, ready, persistenceAvailable, update, reset }}>{children}</SettingsContext.Provider>;
 }
 
 export function useSettings() {
