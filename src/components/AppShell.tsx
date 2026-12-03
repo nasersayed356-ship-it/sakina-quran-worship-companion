@@ -69,6 +69,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background">
+      <a
+        href="#main-content"
+        className="sr-only focus-visible:fixed focus-visible:start-4 focus-visible:top-4 focus-visible:z-[60] focus-visible:block focus-visible:rounded-lg focus-visible:bg-primary focus-visible:px-4 focus-visible:py-3 focus-visible:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+      >
+        تخطي إلى المحتوى الرئيسي
+      </a>
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col gap-6 overflow-y-auto border-e border-sidebar-border bg-sidebar p-4 lg:flex">
         <Brand />
         <NavList />
@@ -92,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Sheet>
       </header>
 
-      <main className="pb-24 lg:ms-64 lg:pb-8">
+      <main id="main-content" tabIndex={-1} className="scroll-mt-20 pb-24 outline-none focus-visible:outline-none lg:ms-64 lg:pb-8">
         <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:py-10">{children}</div>
       </main>
 
