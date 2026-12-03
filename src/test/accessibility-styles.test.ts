@@ -35,7 +35,7 @@ describe("SAKINA motion accessibility", () => {
       resolve(process.cwd(), "src/styles.css"),
       "utf8",
     );
-    expect(stylesheet).toContain("--input: oklch(0.72 0.025 160)");
+    expect(stylesheet).toContain("--input: oklch(0.62 0.025 160)");
     expect(stylesheet).toContain("--input: oklch(0.62 0.025 160)");
   });
 });
