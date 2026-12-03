@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSettings, effectiveUiScale, loadSettings, parseSettings, saveSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
+import { defaultSettings, effectiveUiScale, loadSettings, loadSettingsWithStatus, parseSettings, saveSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
 
 function memoryStorage() {
   const m = new Map<string, string>();
@@ -53,6 +53,12 @@ describe("settings persistence", () => {
   it("reports when browser storage rejects writes", () => {
     const unavailable = { setItem: () => { throw new Error("storage blocked"); } };
     expect(saveSettings(unavailable, defaultSettings)).toBe(false);
+  });
+
+  it("reports read availability separately from fallback settings", () => {
+    const unavailable = { getItem: () => { throw new Error("storage blocked"); } };
+    expect(loadSettingsWithStatus(unavailable)).toEqual({ settings: defaultSettings, available: false });
+    expect(loadSettingsWithStatus(memoryStorage())).toEqual({ settings: defaultSettings, available: true });
   });
 
   it("falls back safely when browser storage rejects reads", () => {
