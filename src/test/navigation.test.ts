@@ -20,6 +20,12 @@ describe("SAKINA navigation safety", () => {
     expect(shellSource).not.toContain('addEventListener("popstate"');
   });
 
+  it("provides a keyboard skip link to the main content landmark", () => {
+    expect(shellSource).toContain('href="#main-content"');
+    expect(shellSource).toContain("تخطي إلى المحتوى الرئيسي");
+    expect(shellSource).toContain('<main id="main-content" tabIndex={-1}');
+  });
+
   it("announces the active quick-navigation destination to assistive technology", () => {
     const quickNavigation = shellSource.split('aria-label="التنقل السريع"')[1] ?? "";
     expect(quickNavigation).toContain('aria-current={active ? "page" : undefined}');
