@@ -47,6 +47,18 @@ const payload = {
   ],
 };
 
+describe("mixed adhan and ibtihal archive attribution", () => {
+  it("keeps the Toukhi archive item separate and exposes its conflicting attribution", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("مادة إذاعية مركّبة — ابتهال وأذان");
+    expect(library).toContain("ابتهال وأذان الفجر — الطوخي (اختلاف في الاسم)");
+    expect(library).toContain("عنوان الصفحة ينسب المادة إلى الشيخ محمد الطوخي");
+    expect(library).toContain("وصف الصفحة اسم الشيخ أحمد الطوخي");
+    expect(library).toContain("ولا نصنفها تسجيل أذان منفردًا أو ابتهالًا خالصًا");
+    expect(library).toContain("لم يُفحص الصوت نفسه أو خلوه من المؤثرات");
+  });
+});
+
 describe("rare audio archive source list", () => {
   it("uses unique source identity even when two entries share an archive URL", () => {
     const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
