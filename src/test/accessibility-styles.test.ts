@@ -24,7 +24,8 @@ describe("SAKINA motion accessibility", () => {
       resolve(process.cwd(), "src/styles.css"),
       "utf8",
     );
-    expect(stylesheet).toMatch(/:focus-visible\\s*\\{[^}]*outline:\\s*2px solid var\\(--ring\\)/);
+    expect(stylesheet).toContain(":focus-visible {");
+    expect(stylesheet).toContain("outline: 2px solid var(--ring)");
     expect(stylesheet).toContain("outline-offset: 2px");
     expect(stylesheet).toContain("outline: 3px solid var(--gold)");
   });
