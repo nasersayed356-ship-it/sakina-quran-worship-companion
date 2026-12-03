@@ -28,6 +28,10 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const names = useRef<string[]>([]);
   const playAttemptRef = useRef(0);
   const sourceRef = useRef<string | null>(null);
+  const isCurrentSource = (audio: HTMLAudioElement) => {
+    const source = sourceRef.current;
+    return source !== null && audio.currentSrc === new URL(source, document.baseURI).href;
+  };
   useEffect(() => {
     const update = () => setOffline(!navigator.onLine);
     update();
@@ -81,7 +85,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   };
   return <PlayerContext.Provider value={{ track, play }}>
     <div className={track ? "has-recitation" : undefined}>{children}</div>
-    <audio ref={ref} preload="none" data-recitation-audio onPlay={(e) => { const audio = e.currentTarget; if (sourceRef.current === null || (audio.currentSrc && audio.currentSrc !== sourceRef.current)) return; pauseOtherAudio(audio); setPlaying(true); }} onPlaying={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setLoading(false); }} onWaiting={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setLoading(true); }} onStalled={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setLoading(true); }} onPause={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && audio.currentSrc && audio.currentSrc !== sourceRef.current) return; setPlaying(false); setLoading(false); }} onEnded={() => { setPlaying(false); setLoading(false); }} onError={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) { setError(true); setLoading(false); setPlaying(false); } }} onTimeUpdate={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setTime(audio.currentTime); }} onLoadedMetadata={(e) => { const audio = e.currentTarget; if (sourceRef.current !== null && (!audio.currentSrc || audio.currentSrc === sourceRef.current)) setDuration(Number.isFinite(audio.duration) ? audio.duration : 0); }} />
+    <audio ref={ref} preload="none" data-recitation-audio onPlay={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio)) return; pauseOtherAudio(audio); setPlaying(true); }} onPlaying={(e) => { if (isCurrentSource(e.currentTarget)) setLoading(false); }} onWaiting={(e) => { if (isCurrentSource(e.currentTarget)) setLoading(true); }} onStalled={(e) => { if (isCurrentSource(e.currentTarget)) setLoading(true); }} onPause={(e) => { if (!isCurrentSource(e.currentTarget)) return; setPlaying(false); setLoading(false); }} onEnded={(e) => { if (!isCurrentSource(e.currentTarget)) return; setPlaying(false); setLoading(false); }} onError={(e) => { if (!isCurrentSource(e.currentTarget)) return; setError(true); setLoading(false); setPlaying(false); }} onTimeUpdate={(e) => { if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime); }} onLoadedMetadata={(e) => { if (isCurrentSource(e.currentTarget)) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }} />
     {track && <section className="recitation-dock border-t border-border bg-card text-card-foreground" aria-label="مشغل التلاوات">
       <div className="mx-auto grid max-w-5xl gap-2 px-4 py-3">
         <div className="flex items-center gap-2">
