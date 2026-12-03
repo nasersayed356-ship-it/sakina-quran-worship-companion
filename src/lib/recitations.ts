@@ -109,7 +109,12 @@ export function searchReciters(reciters: Reciter[], query: string) {
 
 export function audioUrl(reciter: Reciter, surah: number): string | null {
   if (!Number.isInteger(surah) || !reciter.surahs.includes(surah)) return null;
-  return `${reciter.server}${String(surah).padStart(3, "0")}.mp3`;
+  // Re-validate at the URL boundary as defense in depth: callers should pass
+  // parsed catalogue entries, but an unsafe/stale object must never create an
+  // arbitrary media request.
+  const server = safeAudioServer(reciter.server);
+  if (!server) return null;
+  return `${server}${String(surah).padStart(3, "0")}.mp3`;
 }
 
 export function nextAvailableSurah(reciter: Reciter, surah: number, step: -1 | 1) {
