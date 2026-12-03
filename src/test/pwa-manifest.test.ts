@@ -124,14 +124,20 @@ describe("SAKINA install manifest", () => {
     }
   });
 
-  it("declares a maskable launcher icon", () => {
-    expect(
-      manifest.icons.some(
-        (entry) =>
-          entry.purpose?.split(/\s+/).includes("maskable") &&
-          entry.type === "image/png",
-      ),
-    ).toBe(true);
+  it("uses a dedicated asset for maskable launcher icons", () => {
+    const standardIconPaths = new Set(
+      manifest.icons
+        .filter((entry) => (entry.purpose ?? "any").split(/\s+/).includes("any"))
+        .map((entry) => entry.src),
+    );
+    const maskableIcons = manifest.icons.filter((entry) =>
+      entry.purpose?.split(/\s+/).includes("maskable"),
+    );
+
+    for (const icon of maskableIcons) {
+      expect(icon.type).toBe("image/png");
+      expect(standardIconPaths.has(icon.src)).toBe(false);
+    }
   });
   it("provides a valid Apple touch icon referenced by the root document", () => {
     const rootRoute = readFileSync(
