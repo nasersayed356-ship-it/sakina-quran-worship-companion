@@ -52,6 +52,11 @@ describe("SAKINA navigation safety", () => {
     expect(shellSource).toContain('settings.seniorMode && "py-3.5 text-base font-medium"');
   });
 
+  it("keeps quick navigation touch targets at least 48px and enlarges them in senior mode", () => {
+    expect(shellSource).toContain("flex min-h-12 flex-col items-center justify-center");
+    expect(shellSource).toContain('settings.seniorMode && "min-h-14 text-sm font-medium"');
+  });
+
   it("closes the mobile navigation drawer after selecting an internal route", () => {
     expect(shellSource).toContain("<Sheet open={open} onOpenChange={setOpen}>");
     expect(shellSource).toContain("<NavList onNavigate={() => setOpen(false)} />");
