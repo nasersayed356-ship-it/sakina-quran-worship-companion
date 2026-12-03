@@ -475,8 +475,8 @@ export function LegacyAdhanSources() {
     </article>
     <article className="space-y-2 rounded-lg border border-border bg-card p-4">
       <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
-      <h3 className="font-medium">الأذان بصوت الشيخ عبد الرحيم دويدار</h3>
-      <p className="text-sm leading-6 text-muted-foreground">صفحة أرشيفية تسمي الشيخ عبد الرحيم دويدار صراحة في عنوان التسجيل.</p>
+      <h3 className="font-medium">الأذان بصوت المبتهل الشيخ عبد الرحيم دويدار</h3>
+      <p className="text-sm leading-6 text-muted-foreground">عنوان صفحة الأرشيف الرسمي يصفه صراحةً بأنه «المبتهل الشيخ عبد الرحيم دويدار». نحتفظ بوصف المصدر كما هو، مع تصنيف الصفحة هنا كرابط أذان؛ ولا يعني ذلك فحص الأداء أو المصاحبة الصوتية أو حقوق إعادة الاستخدام.</p>
       <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/a1bc4f40-f0b4-472e-8c80-eb9615c44350" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
     </article>
     <article className="space-y-2 rounded-lg border border-border bg-card p-4">
