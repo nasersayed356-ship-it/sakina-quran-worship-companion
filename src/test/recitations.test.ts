@@ -103,7 +103,7 @@ describe("personal Arabic audio lifecycle", () => {
     expect(player).toContain("const playAttemptRef = useRef(0);");
     expect(player).toContain("++playAttemptRef.current;\n    setError(false);");
     expect(player).toContain("if (playAttemptRef.current === attempt) setError(true);");
-    expect(player).toContain("onPause={() => { ++playAttemptRef.current; setPlaying(false); }}");
+    expect(player).toContain("onPause={(e) => { if (!isCurrentSource(e.currentTarget)) return; ++playAttemptRef.current; setPlaying(false); }}");
   });
 
   it("ignores a delayed media error for a source that is no longer selected", () => {
