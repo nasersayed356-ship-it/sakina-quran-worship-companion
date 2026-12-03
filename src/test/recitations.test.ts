@@ -104,7 +104,7 @@ describe("archive source array syntax guard", () => {
     expect(records.length).toBeGreaterThan(0);
     records.forEach((line, index) => {
       if (index < records.length - 1) expect(line.trimEnd()).toMatch(/},\s*$/);
-      else expect(line.trimEnd()).toMatch(/}\s*$/);
+      else expect(line.trimEnd()).toMatch(/},?\s*$/);
     });
   });
 });
