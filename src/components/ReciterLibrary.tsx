@@ -478,9 +478,9 @@ export function LegacyAdhanSources() {
       <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/audio-details/a1bc4f40-f0b4-472e-8c80-eb9615c44350" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
     </article>
     <article className="space-y-2 rounded-lg border border-border bg-card p-4">
-      <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
-      <h3 className="font-medium">ابتهال وأذان الفجر — الشيخ الطوخي</h3>
-      <p className="text-sm leading-6 text-muted-foreground">صفحة إذاعية تجمع ابتهالًا وأذان الفجر؛ يوجد اختلاف في اسم الشيخ بين عنوان الصفحة ووصفها، لذا يلزم التثبت قبل تثبيت النسبة.</p>
+      <p className="text-xs text-primary">مادة إذاعية مركّبة — ابتهال وأذان</p>
+      <h3 className="font-medium">ابتهال وأذان الفجر — الطوخي (اختلاف في الاسم)</h3>
+      <p className="text-sm leading-6 text-muted-foreground">تعرض صفحة إذاعة القرآن الكريم عنوانًا ينسب المادة إلى الشيخ محمد الطوخي، بينما يظهر في وصف الصفحة اسم الشيخ أحمد الطوخي. لذلك نحافظ على الإحالة إلى الصفحة الأصلية ونُظهر اختلاف النسبة صراحةً، ولا نصنفها تسجيل أذان منفردًا أو ابتهالًا خالصًا. لم يُفحص الصوت نفسه أو خلوه من المؤثرات.</p>
       <a className="inline-flex underline underline-offset-4" href="https://misrquran.gov.eg/episodedetails/e93c6741-4eea-44fe-a9e5-151bb74ff3e3" target="_blank" rel="noopener noreferrer">فتح التسجيل في الأرشيف الرسمي</a>
     </article>
     <article className="space-y-2 rounded-lg border border-border bg-card p-4">
