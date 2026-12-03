@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { defaultSettings, effectiveUiScale, loadSettings, saveSettings, type Settings } from "@/lib/settings";
+import { defaultSettings, effectiveUiScale, loadSettingsWithStatus, saveSettings, type Settings } from "@/lib/settings";
 
 type Ctx = {
   settings: Settings;
@@ -14,7 +14,11 @@ const SettingsContext = createContext<Ctx | null>(null);
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [ready, setReady] = useState(false);
-  const [persistenceAvailable, setPersistenceAvailable] = useState<boolean | null>(null);
+  const [storageReadable, setStorageReadable] = useState<boolean | null>(null);
+  const [storageWritable, setStorageWritable] = useState<boolean | null>(null);
+  const persistenceAvailable = storageReadable === false || storageWritable === false
+    ? false
+    : storageReadable === true && storageWritable === true;
 
   useEffect(() => {
     let storage: Storage | undefined;
@@ -23,7 +27,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     } catch {
       storage = undefined;
     }
-    setSettings(loadSettings(storage));
+    const loaded = loadSettingsWithStatus(storage);
+    setSettings(loaded.settings);
+    setStorageReadable(loaded.available);
     setReady(true);
   }, []);
 
@@ -35,7 +41,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     } catch {
       storage = undefined;
     }
-    setPersistenceAvailable(saveSettings(storage, settings));
+    setStorageWritable(saveSettings(storage, settings));
     const root = document.documentElement;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () =>
