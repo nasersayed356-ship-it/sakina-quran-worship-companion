@@ -95,6 +95,20 @@ describe("same-title tawashih archive records", () => {
   });
 });
 
+describe("mixed archive material classification", () => {
+  it("clearly distinguishes compound radio evenings from standalone recitations", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    const compoundEvening = library.split("\\n").find((line) => line.includes("b9c6b8db-6fd3-451a-8aa1-b9a57e4964a7"));
+    const standaloneIbtihal = library.split("\\n").find((line) => line.includes("40ab47ba-0b8d-46f9-9db7-570d7ae66712"));
+    expect(compoundEvening).toContain("أمسية دينية مركبة");
+    expect(compoundEvening).toContain("تلاوة الشحات محمد أنور وابتهالات علي محمد الزاوي وكلمة دينية");
+    expect(standaloneIbtihal).toContain("ابتهال مستقل");
+    expect(library).toContain("هذا الفهرس يجمع أنواعًا مختلفة من مواد الأرشيف");
+    expect(library).toContain("ولا تقسيمها إلى ملفات مستقلة");
+    expect(library).toContain("ولا تمنح حق التنزيل أو إعادة النشر");
+  });
+});
+
 describe("rare audio archive source list", () => {
   it("uses unique source identity even when two entries share an archive URL", () => {
     const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
