@@ -60,6 +60,9 @@ describe("global recitation player lifecycle", () => {
     expect(player).toContain("const sourceRef = useRef<string | null>(null);");
     expect(player).toContain("sourceRef.current = url;");
     expect(player).toContain("audio.currentSrc !== sourceRef.current");
+    expect(player).toContain("window.addEventListener(\"online\", update)");
+    expect(player).toContain("window.addEventListener(\"offline\", update)");
+    expect(player).toContain("onStalled=");
     expect(player).toContain("sourceRef.current = null;");
   });
 
@@ -104,7 +107,14 @@ describe("personal Arabic audio lifecycle", () => {
     const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
     expect(player).toContain("const sourceRef = useRef(src);");
     expect(player).toContain("const expectedSrc = new URL(sourceRef.current, document.baseURI).href;");
-    expect(player).toContain("if (!currentSrc || currentSrc === expectedSrc) setError(true);");
+    expect(player).toContain("if (currentSrc === expectedSrc) setError(true);");
+    expect(player).toContain("window.addEventListener(\"online\", update)");
+    expect(player).toContain("window.addEventListener(\"offline\", update)");
+  });
+
+  it("does not treat an empty currentSrc as proof that the selected personal source failed", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain("if (currentSrc === expectedSrc) setError(true);");
   });
 
   it("releases personal audio resources when its component unmounts", () => {
