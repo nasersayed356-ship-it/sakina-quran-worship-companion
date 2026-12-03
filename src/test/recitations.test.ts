@@ -156,6 +156,15 @@ describe("MP3Quran live recitation catalog", () => {
     expect(audioUrl(hafs, 1.5)).toBeNull();
   });
 
+  it("revalidates the audio host at the URL construction boundary", () => {
+    const entries = parseRecitersResponse(payload);
+    const hafs = reciterById(entries, "120");
+    if (!hafs) throw new Error("Missing test moshaf");
+    expect(audioUrl({ ...hafs, server: "https://evil.example/audio/" }, 1)).toBeNull();
+    expect(audioUrl({ ...hafs, server: "http://server7.mp3quran.net/sample/" }, 1)).toBeNull();
+    expect(audioUrl({ ...hafs, server: "https://server7.mp3quran.net/sample/?redirect=evil" }, 1)).toBeNull();
+  });
+
   it("normalizes trailing slashes and rejects untrusted or insecure audio hosts", () => {
     const entries = parseRecitersResponse({
       reciters: [{
