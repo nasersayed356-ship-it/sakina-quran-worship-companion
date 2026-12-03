@@ -70,13 +70,16 @@ describe("mixed adhan and ibtihal archive attribution", () => {
 });
 
 describe("explicit archive performer attribution", () => {
-  it("keeps the official Talat Hawash attribution consistent in both matching records", () => {
+  it("keeps explicit Talat Hawash metadata consistent and leaves the unnamed item unattributed", () => {
     const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
-    expect(library).toContain("طلعت هواش — صفحة مادة مستقلة");
-    expect(library).toContain("تذكر صفحة الأرشيف الرسمية المبتهل طلعت هواش");
-    expect(library).not.toContain("أدعوك ربي\", type: \"ابتهال مستقل — أرشيف رسمي\", description: \"طلعت هواش — صفحة مادة مستقلة في أرشيف إذاعة القرآن الكريم.\", href: \"https://misrquran.gov.eg/audio-details/40ab47ba-0b8d-46f9-9db7-570d7ae66712\", note: \"يُفهرس كابتهال مستقل. تُترك النسبة غير المذكورة");
-    expect(library).not.toContain("ابتهال الثناء على الله\", type: \"ابتهال مستقل — أرشيف رسمي\", description: \"طلعت هواش — صفحة مادة مستقلة في أرشيف إذاعة القرآن الكريم.\", href: \"https://misrquran.gov.eg/audio-details/5404f7c7-9660-4665-a258-23eb3b1fa5df\", note: \"يُفهرس كابتهال مستقل. تُترك النسبة غير المذكورة");
-    expect(library).toContain("8344276a-804e-470e-95e4-92bcdef952c7");
+    const دعوك = library.split("\n").find((line) => line.includes("40ab47ba-0b8d-46f9-9db7-570d7ae66712"));
+    const الثناء = library.split("\n").find((line) => line.includes("5404f7c7-9660-4665-a258-23eb3b1fa5df"));
+    const غير_منسوب = library.split("\n").find((line) => line.includes("8344276a-804e-470e-95e4-92bcdef952c7"));
+    expect(دعو).toContain("طلعت هواش");
+    expect(دعو).not.toContain("تُترك النسبة غير المذكورة");
+    expect(الثناء).toContain("طلعت هواش");
+    expect(الثناء).not.toContain("تُترك النسبة غير المذكورة");
+    expect(غير_منسوب).toContain("تُترك النسبة غير المذكورة");
   });
 });
 
