@@ -50,6 +50,16 @@ describe("settings persistence", () => {
     expect(effectiveUiScale(restored)).toBe(1.3);
   });
 
+  it("reports when browser storage rejects writes", () => {
+    const unavailable = { setItem: () => { throw new Error("storage blocked"); } };
+    expect(saveSettings(unavailable, defaultSettings)).toBe(false);
+  });
+
+  it("falls back safely when browser storage rejects reads", () => {
+    const unavailable = { getItem: () => { throw new Error("storage blocked"); } };
+    expect(loadSettings(unavailable)).toEqual(defaultSettings);
+  });
+
   it("keeps senior mode at its minimum readable scale when a smaller scale was saved", () => {
     expect(effectiveUiScale({ seniorMode: true, uiFontScale: 0.9 })).toBe(1.25);
     expect(effectiveUiScale({ seniorMode: false, uiFontScale: 0.9 })).toBe(0.9);
