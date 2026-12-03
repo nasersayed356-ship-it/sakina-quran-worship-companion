@@ -1,0 +1,21 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+describe("SAKINA motion accessibility", () => {
+  it("respects the operating system reduced-motion preference globally", () => {
+    const stylesheet = readFileSync(
+      resolve(process.cwd(), "src/styles.css"),
+      "utf8",
+    );
+    const reducedMotion = stylesheet.match(
+      /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/,
+    )?.[1];
+
+    expect(reducedMotion).toBeDefined();
+    expect(reducedMotion).toContain("scroll-behavior: auto");
+    expect(reducedMotion).toContain("animation-duration: 0.01ms");
+    expect(reducedMotion).toContain("animation-iteration-count: 1");
+    expect(reducedMotion).toContain("transition-duration: 0.01ms");
+  });
+});
