@@ -459,7 +459,8 @@ export function LegacyAdhanSources() {
   return <section aria-labelledby="legacy-adhan-sources" className="space-y-3">
     <div>
       <h2 id="legacy-adhan-sources" className="font-display text-2xl">أصوات الأذان التراثية</h2>
-      <p className="mt-1 text-sm text-muted-foreground">تسجيلات أذان موثقة بروابط أرشيفية مستقلة عن مكتبة التلاوات.</p>
+      <p className="mt-1 text-sm text-muted-foreground">إحالات إلى صفحات أرشيفية مستقلة لتسجيلات الأذان، منفصلة عن مكتبة التلاوات.</p>
+      <p className="mt-2 rounded-md border border-border bg-card p-3 text-sm leading-6">حدود التوثيق: توثيق الرابط يعني مطابقة صفحة الأرشيف وعنوانها وبياناتها المتاحة فقط، ولا يعني الاستماع إلى الملف أو التحقق من سلامة الصوت أو صحة كل نسبة تاريخية أو خلو التسجيل من الموسيقى والمؤثرات. كما لا يمنح حق التنزيل أو النسخ أو إعادة الاستضافة. تُعرض الروابط للاستماع من المصدر الأصلي، ولا يُعتمد أي ملف في مكتبة سكينة المختارة قبل مراجعته صوتيًا والتحقق من الإذن اللازم.</p>
     </div>
     <article className="space-y-2 rounded-lg border border-border bg-card p-4">
       <p className="text-xs text-primary">تسجيل أذان — أرشيف رسمي</p>
