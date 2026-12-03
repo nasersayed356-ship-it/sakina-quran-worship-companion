@@ -107,7 +107,10 @@ describe("personal Arabic audio lifecycle", () => {
     const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
     expect(player).toContain("const sourceRef = useRef(src);");
     expect(player).toContain("const expectedSrc = new URL(sourceRef.current, document.baseURI).href;");
-    expect(player).toContain("if (currentSrc === expectedSrc) setError(true);");
+    expect(player).toContain("if (e.currentTarget.currentSrc === new URL(sourceRef.current, document.baseURI).href) setError(true);");
+    expect(player).toContain("const isCurrentSource = (audio: HTMLAudioElement) =>");
+    expect(player).toContain("if (!isCurrentSource(audio)) return;");
+    expect(player).toContain("if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime);");
     expect(player).toContain("window.addEventListener(\"online\", update)");
     expect(player).toContain("window.addEventListener(\"offline\", update)");
   });
