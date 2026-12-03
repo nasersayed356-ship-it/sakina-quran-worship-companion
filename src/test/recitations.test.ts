@@ -198,6 +198,35 @@ describe("MP3Quran live recitation catalog", () => {
     expect(entries[0]?.surahs).toEqual([1, 18]);
   });
 
+
+  it("ignores duplicate moshaf IDs because the API defines them as unique", () => {
+    const entries = parseRecitersResponse({
+      reciters: [
+        { id: 12, name: "القارئ الأول", moshaf: [{ id: 120, name: "حفص", server: "https://server7.mp3quran.net/first", surah_total: 1, surah_list: "1" }] },
+        { id: 13, name: "القارئ الثاني", moshaf: [{ id: 120, name: "ورش", server: "https://server8.mp3quran.net/second", surah_total: 1, surah_list: "2" }] },
+      ],
+    });
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.reciterId).toBe(12);
+    expect(entries[0]?.name).toBe("القارئ الأول");
+    expect(entries[0]?.server).toBe("https://server7.mp3quran.net/first/");
+  });
+
+  it("rejects blank reciter and moshaf names instead of rendering empty choices", () => {
+    const entries = parseRecitersResponse({
+      reciters: [
+        { id: 1, name: "   ", moshaf: [{ id: 11, name: "مصدر", server: "https://server.mp3quran.net/a", surah_total: 1, surah_list: "1" }] },
+        { id: 2, name: "قارئ", moshaf: [{ id: 22, name: "   ", server: "https://server.mp3quran.net/b", surah_total: 1, surah_list: "1" }] },
+      ],
+    });
+    expect(entries).toEqual([]);
+    expect(() => parseRecitersResponse({
+      reciters: [
+        { id: 1, name: "   ", moshaf: [{ id: 11, name: "مصدر", server: "https://server.mp3quran.net/a", surah_total: 1, surah_list: "1" }] },
+      ],
+    })).toThrow("لم يتضمن فهرس MP3Quran");
+  });
+
   it("rejects an unexpected or empty API response", () => {
     expect(() => parseRecitersResponse({})).toThrow("صيغة فهرس القراء غير متوقعة");
     expect(() => parseRecitersResponse({ reciters: [] })).toThrow("لم يتضمن فهرس MP3Quran");
