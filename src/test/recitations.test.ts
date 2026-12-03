@@ -69,6 +69,18 @@ describe("mixed adhan and ibtihal archive attribution", () => {
   });
 });
 
+describe("same-title tawashih archive records", () => {
+  it("keeps the two official يا أيها المختار records distinct by source identity and attribution", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("سيد عطية ندا — تواشيح «يا أيها المختار»");
+    expect(library).toContain("https://misrquran.gov.eg/episodedetails/80fa5ceb-bf58-47ab-9565-bc1e2fcae5ca");
+    expect(library).toContain("يا أيها المختار — تواشيح للشيخ نصر الدين طوبار");
+    expect(library).toContain("https://misrquran.gov.eg/audio-details/c786ee10-c786-4173-8826-34c9e5200b5b");
+    expect(library).toContain("لا ندمج السجلين ولا ننسب أحدهما إلى الآخر");
+    expect(library).toContain("لا يُفترض تطابق الأداء أو الملف");
+  });
+});
+
 describe("rare audio archive source list", () => {
   it("uses unique source identity even when two entries share an archive URL", () => {
     const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
