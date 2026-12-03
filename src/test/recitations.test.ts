@@ -47,6 +47,16 @@ const payload = {
   ],
 };
 
+describe("legacy adhan archive metadata", () => {
+  it("preserves the official archive wording for Abdul Rahim Duwidar without claiming audio review", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("الأذان بصوت المبتهل الشيخ عبد الرحيم دويدار");
+    expect(library).toContain("عنوان صفحة الأرشيف الرسمي يصفه صراحةً بأنه «المبتهل الشيخ عبد الرحيم دويدار»");
+    expect(library).toContain("ولا يعني ذلك فحص الأداء أو المصاحبة الصوتية أو حقوق إعادة الاستخدام");
+    expect(library).toContain("https://misrquran.gov.eg/audio-details/a1bc4f40-f0b4-472e-8c80-eb9615c44350");
+  });
+});
+
 describe("rare ibtihal and tawashih archive review boundary", () => {
   it("does not imply that archive links have passed the vocal-only audio review", () => {
     const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
