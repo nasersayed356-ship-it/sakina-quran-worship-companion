@@ -46,17 +46,23 @@ export function parseRecitersResponse(payload: unknown): Reciter[] {
   }
 
   const entries: Reciter[] = [];
+  // MP3Quran documents moshaf IDs as unique. Defensively ignore duplicate
+  // IDs so malformed API data cannot create colliding React keys or routes.
+  const seenMoshafIds = new Set<number>();
   for (const rawReciter of payload.reciters) {
-    if (!isRecord(rawReciter) || !Number.isInteger(rawReciter.id) || (rawReciter.id as number) < 1 || typeof rawReciter.name !== "string" || !Array.isArray(rawReciter.moshaf)) continue;
+    if (!isRecord(rawReciter) || !Number.isInteger(rawReciter.id) || (rawReciter.id as number) < 1 || typeof rawReciter.name !== "string" || !rawReciter.name.trim() || !Array.isArray(rawReciter.moshaf)) continue;
     for (const rawMoshaf of rawReciter.moshaf) {
-      if (!isRecord(rawMoshaf) || !Number.isInteger(rawMoshaf.id) || (rawMoshaf.id as number) < 1 || typeof rawMoshaf.name !== "string") continue;
+      if (!isRecord(rawMoshaf) || !Number.isInteger(rawMoshaf.id) || (rawMoshaf.id as number) < 1 || typeof rawMoshaf.name !== "string" || !rawMoshaf.name.trim()) continue;
       const server = safeAudioServer(rawMoshaf.server);
       const surahs = parseSurahList(rawMoshaf.surah_list);
       if (!server || !surahs.length) continue;
+      const moshafId = rawMoshaf.id as number;
+      if (seenMoshafIds.has(moshafId)) continue;
+      seenMoshafIds.add(moshafId);
       entries.push({
-        id: String(rawMoshaf.id),
+        id: String(moshafId),
         reciterId: rawReciter.id as number,
-        moshafId: rawMoshaf.id as number,
+        moshafId,
         name: rawReciter.name,
         moshafName: rawMoshaf.name,
         server,
