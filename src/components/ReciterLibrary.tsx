@@ -441,7 +441,7 @@ export function RareRecitationSources() {
       <p className="mt-2 rounded-md border border-gold/40 bg-card p-3 text-sm leading-6">تنبيه في الفهرسة: قد تتكرر السورة للقارئ نفسه في تسجيلات مستقلة، باختلاف الأداء أو المقام أو الوقف والابتداء أو المناسبة أو المسجد أو تاريخ التسجيل. لا تُحذف هذه المواد ولا تُدمج لمجرد تطابق اسم القارئ والسورة؛ يُتحقق من هوية التسجيل وسياقه قبل اعتباره نسخة مكررة.</p>
     </div>
     <div className="grid gap-3 sm:grid-cols-2">
-      {RARE_RECITATION_SOURCES.map((source) => <article key={source.href} className="space-y-2 rounded-lg border border-border bg-card p-4">
+      {RARE_RECITATION_SOURCES.map((source) => <article key={`${source.title}:${source.href}`} className="space-y-2 rounded-lg border border-border bg-card p-4">
         <p className="text-xs text-primary">{source.type}</p>
         <h3 className="font-medium">{source.title}</h3>
         <p className="text-sm leading-6 text-muted-foreground">{source.description}</p>
