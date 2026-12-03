@@ -59,7 +59,10 @@ describe("global recitation player lifecycle", () => {
     const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
     expect(player).toContain("const sourceRef = useRef<string | null>(null);");
     expect(player).toContain("sourceRef.current = url;");
-    expect(player).toContain("audio.currentSrc !== sourceRef.current");
+    expect(player).toContain("const isCurrentSource = (audio: HTMLAudioElement) =>");
+    expect(player).toContain("return source !== null && audio.currentSrc === new URL(source, document.baseURI).href;");
+    expect(player).toContain("onEnded={(e) => { if (!isCurrentSource(e.currentTarget)) return;");
+    expect(player).toContain("if (!isCurrentSource(e.currentTarget)) return;");
     expect(player).toContain("window.addEventListener(\"online\", update)");
     expect(player).toContain("window.addEventListener(\"offline\", update)");
     expect(player).toContain("onStalled=");
@@ -107,17 +110,20 @@ describe("personal Arabic audio lifecycle", () => {
     const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
     expect(player).toContain("const sourceRef = useRef(src);");
     expect(player).toContain("const expectedSrc = new URL(sourceRef.current, document.baseURI).href;");
-    expect(player).toContain("if (e.currentTarget.currentSrc === new URL(sourceRef.current, document.baseURI).href) setError(true);");
+    expect(player).toContain("return audio.currentSrc === expectedSrc;");
+    expect(player).toContain("onError={(e) => { if (isCurrentSource(e.currentTarget)) setError(true); }}");
     expect(player).toContain("const isCurrentSource = (audio: HTMLAudioElement) =>");
     expect(player).toContain("if (!isCurrentSource(audio)) return;");
+    expect(player).toContain("onEnded={(e) => { if (isCurrentSource(e.currentTarget)) setPlaying(false); }}");
     expect(player).toContain("if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime);");
     expect(player).toContain("window.addEventListener(\"online\", update)");
     expect(player).toContain("window.addEventListener(\"offline\", update)");
   });
 
-  it("does not treat an empty currentSrc as proof that the selected personal source failed", () => {
+  it("ignores empty currentSrc until the browser confirms the selected source", () => {
     const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
-    expect(player).toContain("if (currentSrc === expectedSrc) setError(true);");
+    expect(player).toContain("return audio.currentSrc === expectedSrc;");
+    expect(player).not.toContain("return !audio.currentSrc || audio.currentSrc === expectedSrc;");
   });
 
   it("releases personal audio resources when its component unmounts", () => {
