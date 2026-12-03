@@ -37,7 +37,7 @@ jobs:
       # pre-existing Prettier-only violations. Keep semantic ESLint rules active
       # while checking formatting of the deployment-specific files separately.
       - name: Lint source rules
-        run: bunx eslint . --rule 'prettier/prettier: off'
+        run: "bunx eslint . --rule 'prettier/prettier: off'"
 
       - name: Check deployment-file formatting
         run: bunx prettier --check vite.config.ts src/router.tsx public/manifest.webmanifest .github/workflows/deploy-pages.yml
