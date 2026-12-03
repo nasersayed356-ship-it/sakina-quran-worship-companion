@@ -171,3 +171,15 @@ html.senior :focus-visible {
 html.senior input,
 html.senior select,
 html.senior [role="combobox"] { min-height: 3rem; }
+
+/* Respect operating-system motion preferences across the application. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
