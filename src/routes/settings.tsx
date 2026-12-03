@@ -65,7 +65,7 @@ function SettingsPage() {
           },
         });
         setLocating(false);
-        toast.success("تم حفظ الموقع على هذا الجهاز");
+        toast.message("تم تحديد الموقع؛ راجع مؤشر الحفظ في صفحة الإعدادات.");
       },
       (err) => {
         setLocating(false);
@@ -229,7 +229,7 @@ function SettingsPage() {
         variant="outline"
         onClick={() => {
           reset();
-          toast.success("تمت إعادة الإعدادات الافتراضية");
+          toast.message("أُعيدت الإعدادات الافتراضية؛ وتظهر حالة الحفظ أعلى الصفحة.");
         }}
       >
         إعادة الإعدادات الافتراضية
