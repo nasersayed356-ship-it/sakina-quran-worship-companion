@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useSettings } from "@/hooks/use-settings";
 import { validateQuran } from "@/lib/quran";
 import { emptyReading, readReading, type ReadingState, type ReadingLoadStatus } from "@/lib/quran-storage";
-import { loadReviewList, type ReviewItem } from "@/lib/memorization";
+import { readReviewList, type ReviewItem, type ReviewListLoadStatus } from "@/lib/memorization";
 import { formatCountdown, formatTime, khatmaDayIndex, khatmaPortions, loadKhatmaWithStatus, nextPrayer, PRAYER_NAMES, type KhatmaPlan, type KhatmaLoadStatus } from "@/lib/worship";
 
 const quranQuery = { queryKey: ["quran", "tanzil-uthmani-1.1"], queryFn: async () => validateQuran((await import("@/data/quran/quran.json")).default), staleTime: Infinity };
@@ -26,7 +26,7 @@ const linkCls = "font-medium text-primary underline-offset-4 hover:underline";
 export function DailyCompanion() {
   const { settings } = useSettings();
   const [now, setNow] = useState<Date | null>(null);
-  const [local, setLocal] = useState<{ reading: ReadingState; readingStatus: ReadingLoadStatus; khatma: KhatmaPlan | null; khatmaStatus: KhatmaLoadStatus; review: ReviewItem[] } | null>(null);
+  const [local, setLocal] = useState<{ reading: ReadingState; readingStatus: ReadingLoadStatus; khatma: KhatmaPlan | null; khatmaStatus: KhatmaLoadStatus; review: ReviewItem[]; reviewStatus: ReviewListLoadStatus } | null>(null);
   const { data } = useQuery(quranQuery);
 
   useEffect(() => {
@@ -35,9 +35,10 @@ export function DailyCompanion() {
       const storage = window.localStorage;
       const khatma = loadKhatmaWithStatus(storage);
       const reading = readReading(storage);
-      setLocal({ reading: reading.state, readingStatus: reading.status, khatma: khatma.plan, khatmaStatus: khatma.status, review: loadReviewList(storage) });
+      const review = readReviewList(storage);
+      setLocal({ reading: reading.state, readingStatus: reading.status, khatma: khatma.plan, khatmaStatus: khatma.status, review: review.items, reviewStatus: review.status });
     } catch {
-      setLocal({ reading: emptyReading, readingStatus: "unavailable", khatma: null, khatmaStatus: "unavailable", review: [] });
+      setLocal({ reading: emptyReading, readingStatus: "unavailable", khatma: null, khatmaStatus: "unavailable", review: [], reviewStatus: "unavailable" });
     }
     const id = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(id);
@@ -120,7 +121,9 @@ export function DailyCompanion() {
           )}
         </Tile>
         <Tile icon={Mic} title="مراجعة الحفظ">
-          {review ? (
+          {local.reviewStatus === "corrupt" || local.reviewStatus === "unavailable" ? (
+            <p role="alert">تعذّرت قراءة قائمة مراجعة الحفظ؛ راجع قسم التسميع دون مسح بيانات المتصفح.</p>
+          ) : review ? (
             <p>
               <Link to="/quran" search={{ surah: review.surah, ayah: review.from }} className={linkCls}>
                 {review.surahName} ({review.from.toLocaleString("ar-EG-u-nu-arab")}–{review.to.toLocaleString("ar-EG-u-nu-arab")})
