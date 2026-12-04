@@ -186,7 +186,7 @@ export async function exportRecordingsForBackup(factory?: IDBFactory): Promise<R
       }
       items.push({ meta: parsed.data, audio });
     }
-    if (audioById.size !== items.length) {
+    if (audioKeys.length !== items.length || audioById.size !== items.length) {
       throw new Error("لا يمكن إنشاء نسخة كاملة: توجد ملفات صوتية يتيمة أو غير مرتبطة بسجل.");
     }
     return items;
