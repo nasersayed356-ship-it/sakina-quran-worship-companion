@@ -5,9 +5,9 @@ import { khatmaProgress, verseOfTheDay } from "@/lib/daily";
 import { useEffect, useState, type ReactNode } from "react";
 import { useSettings } from "@/hooks/use-settings";
 import { validateQuran } from "@/lib/quran";
-import { loadReading, type ReadingState } from "@/lib/quran-storage";
+import { emptyReading, loadReading, type ReadingState } from "@/lib/quran-storage";
 import { loadReviewList, type ReviewItem } from "@/lib/memorization";
-import { formatCountdown, formatTime, khatmaDayIndex, khatmaPortions, loadKhatma, nextPrayer, PRAYER_NAMES, type KhatmaPlan } from "@/lib/worship";
+import { formatCountdown, formatTime, khatmaDayIndex, khatmaPortions, loadKhatmaWithStatus, nextPrayer, PRAYER_NAMES, type KhatmaPlan, type KhatmaLoadStatus } from "@/lib/worship";
 
 const quranQuery = { queryKey: ["quran", "tanzil-uthmani-1.1"], queryFn: async () => validateQuran((await import("@/data/quran/quran.json")).default), staleTime: Infinity };
 
@@ -26,12 +26,18 @@ const linkCls = "font-medium text-primary underline-offset-4 hover:underline";
 export function DailyCompanion() {
   const { settings } = useSettings();
   const [now, setNow] = useState<Date | null>(null);
-  const [local, setLocal] = useState<{ reading: ReadingState; khatma: KhatmaPlan | null; review: ReviewItem[] } | null>(null);
+  const [local, setLocal] = useState<{ reading: ReadingState; khatma: KhatmaPlan | null; khatmaStatus: KhatmaLoadStatus; review: ReviewItem[] } | null>(null);
   const { data } = useQuery(quranQuery);
 
   useEffect(() => {
     setNow(new Date());
-    setLocal({ reading: loadReading(localStorage), khatma: loadKhatma(localStorage), review: loadReviewList(localStorage) });
+    try {
+      const storage = window.localStorage;
+      const khatma = loadKhatmaWithStatus(storage);
+      setLocal({ reading: loadReading(storage), khatma: khatma.plan, khatmaStatus: khatma.status, review: loadReviewList(storage) });
+    } catch {
+      setLocal({ reading: emptyReading, khatma: null, khatmaStatus: "unavailable", review: [] });
+    }
     const id = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(id);
   }, []);
@@ -72,7 +78,11 @@ export function DailyCompanion() {
           )}
         </Tile>
         <Tile icon={CalendarCheck} title="ورد الختمة اليوم">
-          {!local.khatma ? (
+          {local.khatmaStatus === "corrupt" ? (
+            <p role="alert">تعذّرت قراءة بيانات الختمة المحفوظة؛ راجع صفحة الختمة دون مسح بيانات المتصفح.</p>
+          ) : local.khatmaStatus === "unavailable" ? (
+            <p role="alert">تعذّر الوصول إلى تخزين الجهاز لقراءة خطة الختمة.</p>
+          ) : !local.khatma ? (
             <p>لا توجد خطة ختمة. <Link to="/khatma" className={linkCls}>أنشئ خطة</Link></p>
           ) : idx === null ? (
             <p>اليوم خارج مدة خطتك. <Link to="/khatma" className={linkCls}>راجع الخطة</Link></p>
