@@ -82,19 +82,33 @@ export type ReviewItem = z.infer<typeof reviewItemSchema>;
 
 const reviewListSchema = z.array(reviewItemSchema).max(2000);
 
-export function loadReviewList(storage: Pick<Storage, "getItem">): ReviewItem[] {
+export type ReviewListLoadStatus = "missing" | "ok" | "corrupt" | "unavailable";
+export type ReviewListLoadResult = { items: ReviewItem[]; status: ReviewListLoadStatus };
+
+export function readReviewList(storage: Pick<Storage, "getItem">): ReviewListLoadResult {
+  let raw: string | null;
   try {
-    const raw = storage.getItem(REVIEW_STORAGE_KEY);
-    if (!raw) return [];
-    const result = reviewListSchema.safeParse(JSON.parse(raw));
-    return result.success ? result.data : [];
+    raw = storage.getItem(REVIEW_STORAGE_KEY);
   } catch {
-    return [];
+    return { items: [], status: "unavailable" };
+  }
+  if (raw === null) return { items: [], status: "missing" };
+  try {
+    const result = reviewListSchema.safeParse(JSON.parse(raw));
+    return result.success ? { items: result.data, status: "ok" } : { items: [], status: "corrupt" };
+  } catch {
+    return { items: [], status: "corrupt" };
   }
 }
 
-export function saveReviewList(storage: Pick<Storage, "setItem">, items: ReviewItem[]): boolean {
+export function loadReviewList(storage: Pick<Storage, "getItem">): ReviewItem[] {
+  return readReviewList(storage).items;
+}
+
+export function saveReviewList(storage: Pick<Storage, "getItem" | "setItem">, items: ReviewItem[]): boolean {
   try {
+    const existing = readReviewList(storage);
+    if (existing.status !== "missing" && existing.status !== "ok") return false;
     storage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviewListSchema.parse(items)));
     return true;
   } catch {
