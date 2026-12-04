@@ -37,6 +37,14 @@
 - Confirm tapping an ayah or using the explicit jump control still scrolls to the chosen ayah and saves it.
 - Confirm the passive tracker is disabled gracefully when `IntersectionObserver` is unavailable.
 
+## Responsive and touch-target checks
+
+- At a 320 CSS-pixel viewport width, verify the surah index, verse text, font-size slider, ayah jump form, range inputs, and previous/next controls reflow without horizontal page scrolling.
+- Verify the Quran font slider has a 44px-high interaction area and a clearly visible focus indicator on keyboard navigation.
+- Verify icon-only controls provide at least 44×44 CSS-pixel hit areas on touch devices.
+- Repeat with senior mode enabled and the largest Quran font setting; ensure controls remain reachable and verse text does not overlap.
+- Check desktop mouse, keyboard, Android touch, and screen-reader names for all icon-only controls.
+
 ## Verification status
 
 The source-level regression tests assert router scroll restoration, normal router links, absence of a global popstate redirect, and accessible navigation landmarks. The manual device matrix above is a required test plan, not a report of tests already executed.
