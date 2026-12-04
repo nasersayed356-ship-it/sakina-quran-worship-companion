@@ -15,7 +15,7 @@ import {
   type RecordingMeta,
   type ReviewItem,
 } from "@/lib/memorization";
-import { deleteRecording, getRecordingAudio, listRecordings, saveRecording, updateRecordingMeta } from "@/lib/recordings-db";
+import { deleteRecording, getRecordingAudio, listRecordings, listRecordingsWithStatus, saveRecording, updateRecordingMeta } from "@/lib/recordings-db";
 import { validateQuran } from "@/lib/quran";
 import quranJson from "@/data/quran/quran.json";
 
@@ -161,6 +161,59 @@ describe("IndexedDB recordings store", () => {
     expect(await getRecordingAudio("empty", factory)).toBeNull();
     expect(await getRecordingAudio("malformed", factory)).toBeNull();
     expect(await getRecordingAudio("missing", factory)).toBeNull();
+  });
+
+  it("reports corrupt metadata rows while preserving valid recordings", async () => {
+    await saveRecording(meta(), new Blob(["valid-audio"]), factory);
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = factory.open("sakina.memorization.v1", 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("meta", "readwrite");
+      tx.objectStore("meta").put({ id: "broken", title: "" });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    const result = await listRecordingsWithStatus(factory);
+    expect(result.status).toBe("partial");
+    expect(result.invalidRows).toBe(1);
+    expect(result.items.map((item) => item.id)).toEqual(["r1"]);
+    expect(await listRecordings(factory)).toHaveLength(1);
+  });
+
+  it("does not overwrite corrupt metadata when renaming a recording", async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = factory.open("sakina.memorization.v1", 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const original = { id: "broken", title: "" };
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("meta", "readwrite");
+      tx.objectStore("meta").put(original);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    await expect(updateRecordingMeta(meta({ id: "broken", title: "اسم جديد" }), factory)).rejects.toThrow("Recording metadata is corrupt");
+    const check = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = factory.open("sakina.memorization.v1", 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const saved = await new Promise<unknown>((resolve, reject) => {
+      const tx = check.transaction("meta", "readonly");
+      const request = tx.objectStore("meta").get("broken");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    check.close();
+    expect(saved).toEqual(original);
   });
 
   it("skips corrupt metadata rows instead of failing the whole list", async () => {
