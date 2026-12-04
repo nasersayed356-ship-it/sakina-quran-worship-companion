@@ -36,7 +36,7 @@ const backupSchema = z.object({
   localData: localDataSchema,
   recordings: z.array(z.object({
     meta: recordingMetaSchema,
-    audioBase64: z.string().min(1),
+    audioBase64: z.string().min(1).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
   })),
 }).strict();
 
@@ -166,7 +166,7 @@ export async function restoreSakinaBackup(
   try {
     const items: RecordingBackupItem[] = parsed.recordings.map(({ meta, audioBase64 }) => ({
       meta,
-      audio: new Blob([base64ToBytes(audioBase64)], { type: meta.mimeType || "application/octet-stream" }),
+      audio: (() => {\n        const bytes = base64ToBytes(audioBase64);\n        return new Blob([bytes.buffer as ArrayBuffer], { type: meta.mimeType || "application/octet-stream" });\n      })(),
     }));
     const result = await importRecordingsWithoutOverwrite(items);
     return {
