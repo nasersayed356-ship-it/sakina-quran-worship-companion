@@ -32,8 +32,13 @@ function wrapError(err: unknown): Error {
 
 function req<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     request.onerror = () => reject(wrapError(request.error));
+    request.onblocked = () => reject(new Error("Database upgrade is blocked by another open tab"));
   });
 }
 
@@ -58,7 +63,10 @@ function txDone(tx: IDBTransaction): Promise<void> {
   });
 }
 
-export async function listRecordings(factory?: IDBFactory): Promise<RecordingMeta[]> {
+export type RecordingListStatus = "ok" | "partial";
+export type RecordingListResult = { items: RecordingMeta[]; status: RecordingListStatus; invalidRows: number };
+
+export async function listRecordingsWithStatus(factory?: IDBFactory): Promise<RecordingListResult> {
   const db = await openDb(factory);
   try {
     const tx = db.transaction(META_STORE, "readonly");
@@ -67,9 +75,6 @@ export async function listRecordings(factory?: IDBFactory): Promise<RecordingMet
     try {
       raw = await req(tx.objectStore(META_STORE).getAll());
     } catch (error) {
-      // A failed request normally aborts its transaction as well. Consume the
-      // transaction rejection so it cannot surface as an unhandled promise,
-      // while preserving the request error that explains the actual failure.
       try {
         await done;
       } catch {
@@ -79,14 +84,24 @@ export async function listRecordings(factory?: IDBFactory): Promise<RecordingMet
     }
     await done;
     const metas: RecordingMeta[] = [];
+    let invalidRows = 0;
     for (const item of raw) {
       const parsed = recordingMetaSchema.safeParse(item);
       if (parsed.success) metas.push(parsed.data);
+      else invalidRows += 1;
     }
-    return metas.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return {
+      items: metas.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      status: invalidRows ? "partial" : "ok",
+      invalidRows,
+    };
   } finally {
     db.close();
   }
+}
+
+export async function listRecordings(factory?: IDBFactory): Promise<RecordingMeta[]> {
+  return (await listRecordingsWithStatus(factory)).items;
 }
 
 export async function saveRecording(meta: RecordingMeta, audio: Blob, factory?: IDBFactory): Promise<void> {
