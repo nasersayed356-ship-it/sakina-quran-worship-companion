@@ -6,6 +6,7 @@ import {
   formatDuration,
   preferredRecordingMimeType,
   loadReviewList,
+  readReviewList,
   REVIEW_STORAGE_KEY,
   recordingMetaSchema,
   saveReviewList,
@@ -198,6 +199,27 @@ describe("review list persistence", () => {
     expect(saveReviewList(storage, [item])).toBe(true);
     expect(storage.getItem(REVIEW_STORAGE_KEY)).toContain("البقرة");
     expect(loadReviewList(storage)).toEqual([item]);
+  });
+
+  it("distinguishes missing, valid, corrupt, and unavailable review storage", () => {
+    const storage = memoryStorage();
+    expect(readReviewList(storage)).toEqual({ items: [], status: "missing" });
+    expect(saveReviewList(storage, [item])).toBe(true);
+    expect(readReviewList(storage)).toEqual({ items: [item], status: "ok" });
+    storage.setItem(REVIEW_STORAGE_KEY, "{not json");
+    expect(readReviewList(storage)).toEqual({ items: [], status: "corrupt" });
+    expect(saveReviewList(storage, [item])).toBe(false);
+    expect(storage.getItem(REVIEW_STORAGE_KEY)).toBe("{not json");
+    expect(readReviewList({ getItem: () => { throw new Error("blocked"); } })).toEqual({ items: [], status: "unavailable" });
+  });
+
+  it("does not replace a valid-looking list containing one malformed review item", () => {
+    const storage = memoryStorage();
+    const original = JSON.stringify([item, { id: "broken", title: "" }]);
+    storage.setItem(REVIEW_STORAGE_KEY, original);
+    expect(readReviewList(storage).status).toBe("corrupt");
+    expect(saveReviewList(storage, [item])).toBe(false);
+    expect(storage.getItem(REVIEW_STORAGE_KEY)).toBe(original);
   });
 
   it("returns empty list for missing or corrupt data", () => {
