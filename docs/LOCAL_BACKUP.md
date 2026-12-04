@@ -39,3 +39,7 @@ Authentication credentials, session tokens, server-side records, Quran source fi
 ## User guidance
 
 The encrypted file can still be large because audio is Base64-encoded before encryption, and files above the documented size limits are rejected. It may contain personal settings, including a saved location, and personal voice recordings. Keep both the file and passphrase private, and store a second copy outside the device. A backup is a user-controlled portability copy; it does not replace a separate cloud backup or guarantee browser storage cannot be evicted.
+
+## Browser storage durability
+
+The app may offer a user-triggered `navigator.storage.persist()` request where supported. A granted request reduces automatic eviction risk but does not prevent the user or operating system from deleting site data, device loss, or storage corruption. Users should keep encrypted backup files in a separate trusted location. The browser decides whether to grant persistence.
