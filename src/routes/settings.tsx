@@ -12,7 +12,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { arabicDigits } from "@/lib/numerals";
 import type { Settings } from "@/lib/settings";
 import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup } from "@/lib/backup";
-import { decryptSakinaBackup, encryptSakinaBackup, isEncryptedSakinaBackup } from "@/lib/backup-crypto";
+import { decryptSakinaBackup, encryptSakinaBackup, isEncryptedSakinaBackup, MAX_BACKUP_FILE_BYTES } from "@/lib/backup-crypto";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -237,7 +237,7 @@ function SettingsPage() {
           أنشئ ملفًا مشفّرًا يحفظ إعداداتك وموضع القراءة والعلامات والختمة والتسبيح ومراجعة الحفظ وتسجيلاتك الصوتية. يجري التشفير على جهازك ولا يُرسل الملف إلى أي خادم.
         </p>
         <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-          استخدم كلمة مرور قوية واحفظها في مكان آمن؛ لا يمكن استعادة الملف المشفّر دونها، ولا تحتفظ سكينة بكلمة المرور. يتضمن الملف بياناتك المحلية المدعومة والتسجيلات، وقد يحتوي موقعك المحفوظ. لا يتضمن كلمات المرور أو رموز الدخول. الاستعادة تضيف العناصر غير الموجودة فقط ولا تستبدل بيانات الجهاز.
+          استخدم كلمة مرور قوية واحفظها في مكان آمن؛ لا يمكن استعادة الملف المشفّر دونها، ولا تحتفظ سكينة بكلمة المرور. يتضمن الملف بياناتك المحلية المدعومة والتسجيلات، وقد يحتوي موقعك المحفوظ. لا يتضمن كلمات المرور أو رموز الدخول. الاستعادة تضيف العناصر غير الموجودة فقط ولا تستبدل بيانات الجهاز. الحد الأقصى للنسخة 50 ميجابايت لحماية ذاكرة الهاتف والمتصفح.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
@@ -334,6 +334,9 @@ function SettingsPage() {
               if (!file) return;
               setBackupBusy(true);
               try {
+                if (file.size > MAX_BACKUP_FILE_BYTES) {
+                  throw new Error("حجم ملف النسخة يتجاوز الحد المدعوم البالغ 50 ميجابايت.");
+                }
                 const raw = await file.text();
                 const encrypted = isEncryptedSakinaBackup(raw);
                 const backup = encrypted
