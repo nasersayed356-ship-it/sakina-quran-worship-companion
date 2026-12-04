@@ -24,4 +24,4 @@ Authentication credentials, session tokens, server-side records, Quran source fi
 
 ## User guidance
 
-Backup files can be large because audio is Base64-encoded in JSON. They may contain personal settings, including a saved location, and personal voice recordings. Users should keep the file private and store a second copy outside the device. A backup is a user-controlled portability copy; it does not replace a separate cloud backup or guarantee browser storage cannot be evicted.
+Backup files can be large because audio is Base64-encoded in JSON. They are not encrypted and may contain personal settings, including a saved location, and personal voice recordings. Users should keep the file private and store a second copy outside the device. A backup is a user-controlled portability copy; it does not replace a separate cloud backup or guarantee browser storage cannot be evicted.
