@@ -170,6 +170,30 @@ describe("device-local reader persistence", () => {
     expect(readReading({ getItem: () => { throw new Error("blocked"); } })).toEqual({ state: emptyReading, status: "unavailable" });
   });
 
+  it("does not overwrite partially recovered reading data or discard valid records", () => {
+    const original = JSON.stringify({
+      last: { surah: 36, ayah: 12 },
+      bookmarks: [{ surah: 18, ayah: 10 }, { surah: 115, ayah: 1 }],
+    });
+    const values = new Map<string, string>([[READING_STORAGE_KEY, original]]);
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+    };
+    expect(readReading(storage).status).toBe("recovered");
+    expect(saveReading(storage, { last: { surah: 2, ayah: 1 }, bookmarks: [] })).toBe(false);
+    expect(values.get(READING_STORAGE_KEY)).toBe(original);
+
+    const duplicate = JSON.stringify({
+      last: { surah: 2, ayah: 255 },
+      bookmarks: [{ surah: 18, ayah: 10 }, { surah: 18, ayah: 10 }],
+    });
+    values.set(READING_STORAGE_KEY, duplicate);
+    expect(readReading(storage).status).toBe("recovered");
+    expect(saveReading(storage, emptyReading)).toBe(false);
+    expect(values.get(READING_STORAGE_KEY)).toBe(duplicate);
+  });
+
   it("does not overwrite unreadable or structurally invalid saved JSON", () => {
     const values = new Map<string, string>([[READING_STORAGE_KEY, "not-json"]]);
     const storage = {
@@ -187,7 +211,7 @@ describe("device-local reader persistence", () => {
   it("handles corrupt data and unavailable storage honestly", () => {
     expect(loadReading({ getItem: () => "bad-json" })).toEqual(emptyReading);
     expect(loadReading({ getItem: () => JSON.stringify({ last: { surah: 115, ayah: 1 }, bookmarks: [] }) })).toEqual(emptyReading);
-    expect(saveReading({ setItem: () => { throw new Error("quota"); } }, emptyReading)).toBe(false);
+    expect(saveReading({ getItem: () => null, setItem: () => { throw new Error("quota"); } }, emptyReading)).toBe(false);
     expect(READING_STORAGE_KEY).toBe("sakina.quran.reading.v1");
   });
 });
