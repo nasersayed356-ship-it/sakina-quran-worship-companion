@@ -1,6 +1,20 @@
 # SAKINA local backup format
 
-## Scope (version 1)
+## Encrypted export (current settings flow)
+
+New exports are wrapped in `sakina-encrypted-backup` version 1. The browser encrypts the complete versioned backup locally before download:
+
+- AES-256-GCM authenticated encryption with a 96-bit random IV and 128-bit authentication tag.
+- PBKDF2-HMAC-SHA-256 with 600,000 iterations and a fresh 128-bit random salt derives the encryption key.
+- The envelope authenticates its format/version/algorithm parameters as AES-GCM additional authenticated data. Unsupported or downgraded parameters are rejected.
+- The user-supplied passphrase is not stored by SAKINA and is cleared from the settings form after the operation. A passphrase of at least 12 characters is required.
+- A wrong passphrase or modified ciphertext fails authentication before any restore operation starts.
+
+Users must keep the passphrase separately. It cannot be recovered by SAKINA. The browser must provide Web Crypto in a secure context; if unavailable, export fails closed and does not fall back to an unencrypted export.
+
+## Inner backup format (version 1)
+
+The encrypted payload contains the versioned JSON backup described below. The parser continues to accept legacy unencrypted version-1 JSON files for portability, but the UI warns before restoring one. New exports must always be encrypted.
 
 The versioned JSON backup includes only the app-owned local keys below:
 
@@ -24,4 +38,4 @@ Authentication credentials, session tokens, server-side records, Quran source fi
 
 ## User guidance
 
-Backup files can be large because audio is Base64-encoded in JSON. They are not encrypted and may contain personal settings, including a saved location, and personal voice recordings. Users should keep the file private and store a second copy outside the device. A backup is a user-controlled portability copy; it does not replace a separate cloud backup or guarantee browser storage cannot be evicted.
+The encrypted file can still be large because audio is Base64-encoded before encryption. It may contain personal settings, including a saved location, and personal voice recordings. Keep both the file and passphrase private, and store a second copy outside the device. A backup is a user-controlled portability copy; it does not replace a separate cloud backup or guarantee browser storage cannot be evicted.
