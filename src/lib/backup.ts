@@ -166,7 +166,10 @@ export async function restoreSakinaBackup(
   try {
     const items: RecordingBackupItem[] = parsed.recordings.map(({ meta, audioBase64 }) => ({
       meta,
-      audio: (() => {\n        const bytes = base64ToBytes(audioBase64);\n        return new Blob([bytes.buffer as ArrayBuffer], { type: meta.mimeType || "application/octet-stream" });\n      })(),
+      audio: (() => {
+        const bytes = base64ToBytes(audioBase64);
+        return new Blob([bytes.buffer as ArrayBuffer], { type: meta.mimeType || "application/octet-stream" });
+      })(),,
     }));
     const result = await importRecordingsWithoutOverwrite(items);
     return {
