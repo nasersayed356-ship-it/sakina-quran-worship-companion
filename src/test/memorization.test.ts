@@ -130,6 +130,16 @@ describe("IndexedDB recordings store", () => {
     expect(await getRecordingAudio("r1", factory)).toBeNull();
   });
 
+  it("does not overwrite an existing recording when an ID is reused", async () => {
+    await saveRecording(meta(), new Blob(["original-audio"], { type: "audio/webm" }), factory);
+    await expect(saveRecording(meta({ title: "نسخة بديلة" }), new Blob(["replacement-audio"], { type: "audio/webm" }), factory)).rejects.toBeDefined();
+    const listed = await listRecordings(factory);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.title).toBe(meta().title);
+    const audio = await getRecordingAudio("r1", factory);
+    expect(await audio?.text()).toBe("original-audio");
+  });
+
   it("aborts the metadata write when storing audio fails synchronously", async () => {
     // Functions cannot be structured-cloned by IndexedDB. The Blob-shaped
     // value passes the size guard but forces the audio-store put() to fail.
