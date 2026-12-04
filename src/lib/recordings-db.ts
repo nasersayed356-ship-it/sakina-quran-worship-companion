@@ -130,8 +130,10 @@ export async function saveRecording(meta: RecordingMeta, audio: Blob, factory?: 
     const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
     const done = txDone(tx);
     try {
-      tx.objectStore(META_STORE).put(parsed);
-      tx.objectStore(AUDIO_STORE).put(audio, parsed.id);
+      // add(), unlike put(), refuses an existing ID so an accidental
+      // collision cannot silently replace a previously saved recording.
+      tx.objectStore(META_STORE).add(parsed);
+      tx.objectStore(AUDIO_STORE).add(audio, parsed.id);
       await done;
     } catch (error) {
       // A synchronous put() failure must not leave the earlier metadata write
