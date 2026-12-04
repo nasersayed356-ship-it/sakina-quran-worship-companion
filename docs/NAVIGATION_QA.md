@@ -29,6 +29,14 @@
 5. Do not add a global `popstate` handler, forced reload, or custom exit interception without a separately reviewed requirement.
 6. Execute the matrix on current desktop Chrome/Firefox and Android Chrome, both browser tab and installed PWA, before claiming device-level verification.
 
+## Quran reading-position regression checks
+
+- On desktop and Android, open a surah and scroll manually until a different ayah crosses the center of the viewport; leave the reader and reopen it. Confirm the last-read position follows the visible ayah.
+- Repeat while scrolling quickly and while the browser tab/app is backgrounded; confirm there is no forced scroll jump and no repeated error-toast flood.
+- With browser storage unavailable or malformed, confirm the reader shows its storage warning and does not overwrite the existing damaged data.
+- Confirm tapping an ayah or using the explicit jump control still scrolls to the chosen ayah and saves it.
+- Confirm the passive tracker is disabled gracefully when `IntersectionObserver` is unavailable.
+
 ## Verification status
 
 The source-level regression tests assert router scroll restoration, normal router links, absence of a global popstate redirect, and accessible navigation landmarks. The manual device matrix above is a required test plan, not a report of tests already executed.
