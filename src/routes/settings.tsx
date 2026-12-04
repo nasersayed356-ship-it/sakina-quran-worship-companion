@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Settings as SettingsIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useSettings } from "@/hooks/use-settings";
 import { arabicDigits } from "@/lib/numerals";
 import type { Settings } from "@/lib/settings";
+import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup, serializeSakinaBackup } from "@/lib/backup";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -47,6 +48,8 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function SettingsPage() {
   const { settings, update, reset, persistenceAvailable } = useSettings();
   const [locating, setLocating] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const backupInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
   const locate = () => {
@@ -222,6 +225,75 @@ function SettingsPage() {
               ))}
             </SelectContent>
           </Select>
+        </div>
+      </Card>
+
+      <Card title="النسخ الاحتياطي والاستعادة">
+        <p className="text-sm text-muted-foreground">
+          أنشئ ملفًا يحفظ إعداداتك وموضع القراءة والعلامات والختمة والتسبيح ومراجعة الحفظ وتسجيلاتك الصوتية على جهازك. لا يُرسل الملف إلى أي خادم؛ احتفظ به في مكان آمن.
+        </p>
+        <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+          قد يكبر حجم الملف بسبب التسجيلات الصوتية. الاستعادة تضيف العناصر غير الموجودة فقط، ولا تستبدل إعدادًا أو تسجيلًا محفوظًا حاليًا.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            disabled={backupBusy}
+            onClick={async () => {
+              setBackupBusy(true);
+              try {
+                const backup = await createSakinaBackup(window.localStorage);
+                const blob = new Blob([serializeSakinaBackup(backup)], { type: "application/json;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = `sakina-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+                toast.success("تم تجهيز ملف النسخة الاحتياطية على جهازك.");
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "تعذّر إنشاء النسخة الاحتياطية.");
+              } finally {
+                setBackupBusy(false);
+              }
+            }}
+          >
+            إنشاء نسخة احتياطية
+          </Button>
+          <Button variant="outline" disabled={backupBusy} onClick={() => backupInputRef.current?.click()}>
+            استعادة نسخة احتياطية
+          </Button>
+          <input
+            ref={backupInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            aria-label="اختيار ملف نسخة سكينة الاحتياطية"
+            onChange={async (event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (!file) return;
+              setBackupBusy(true);
+              try {
+                const backup = parseSakinaBackup(await file.text());
+                const date = new Date(backup.createdAt).toLocaleString("ar-EG");
+                const accepted = window.confirm(
+                  `النسخة بتاريخ ${date}. تحتوي ${Object.keys(backup.localData).length} مجموعات بيانات و${backup.recordings.length} تسجيلات صوتية. ستُضاف البيانات غير الموجودة فقط، وستُترك بيانات هذا الجهاز كما هي. هل تريد المتابعة؟`,
+                );
+                if (!accepted) return;
+                const result = await restoreSakinaBackup(backup, window.localStorage);
+                toast.success(
+                  `استُعيدت ${result.restoredKeys.length} مجموعات بيانات و${result.importedRecordings} تسجيلات. تم تجاوز ${result.skippedKeys.length} مجموعات و${result.skippedRecordings} تسجيلات موجودة مسبقًا.`,
+                );
+                window.location.reload();
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "تعذّرت استعادة النسخة الاحتياطية.");
+              } finally {
+                setBackupBusy(false);
+              }
+            }}
+          />
         </div>
       </Card>
 
