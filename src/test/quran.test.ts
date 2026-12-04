@@ -98,7 +98,9 @@ describe("device-local reader persistence", () => {
     expect(reader).toContain("new IntersectionObserver((entries) =>");
     expect(reader).toContain('rootMargin: "-45% 0px -45% 0px"');
     expect(reader).toContain('document.querySelectorAll<HTMLElement>("article[data-verse]")');
-    expect(reader).toContain("persist({ ...current, last: next });");
+    expect(reader).toContain("saveReading(window.localStorage, updated)");
+    expect(reader).toContain("if (!saved) {");
+    expect(reader).toContain("setStorageError(true);");
     expect(reader).toContain("return () => observer.disconnect();");
     expect(reader).not.toContain("setPosition(next)");
   });
