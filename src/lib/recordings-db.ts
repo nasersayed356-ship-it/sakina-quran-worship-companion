@@ -160,23 +160,18 @@ export async function exportRecordingsForBackup(factory?: IDBFactory): Promise<R
     const done = txDone(tx);
     let rawMeta: unknown[];
     let rawAudio: unknown[];
+    let audioKeys: IDBValidKey[];
     try {
-      [rawMeta, rawAudio] = await Promise.all([
+      [rawMeta, rawAudio, audioKeys] = await Promise.all([
         req(tx.objectStore(META_STORE).getAll()),
         req(tx.objectStore(AUDIO_STORE).getAll()),
+        req(tx.objectStore(AUDIO_STORE).getAllKeys()),
       ]);
     } catch (error) {
       try { await done; } catch { /* consume the aborted transaction */ }
       throw error;
     }
     await done;
-    const audioKeys = await new Promise<IDBValidKey[]>((resolve, reject) => {
-      const keyTx = db.transaction(AUDIO_STORE, "readonly");
-      const request = keyTx.objectStore(AUDIO_STORE).getAllKeys();
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(wrapError(request.error));
-      keyTx.onabort = () => reject(wrapError(keyTx.error));
-    });
     const audioById = new Map<string, unknown>();
     audioKeys.forEach((key, index) => {
       if (typeof key === "string") audioById.set(key, rawAudio[index]);
@@ -204,39 +199,56 @@ export async function importRecordingsWithoutOverwrite(
   items: RecordingBackupItem[],
   factory?: IDBFactory,
 ): Promise<RecordingBackupImportResult> {
-  const db = await openDb(factory);
-  let imported = 0;
-  let skipped = 0;
-  try {
-    for (const item of items) {
-      const meta = recordingMetaSchema.parse(item.meta);
-      if (!(item.audio instanceof Blob) || item.audio.size <= 0) {
-        throw new Error("ملف صوتي غير صالح في النسخة الاحتياطية.");
-      }
-      const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
-      const done = txDone(tx);
-      const metaStore = tx.objectStore(META_STORE);
-      const audioStore = tx.objectStore(AUDIO_STORE);
-      const existing = await req(metaStore.get(meta.id));
-      const existingAudio = await req(audioStore.get(meta.id));
-      if (existing !== undefined || existingAudio !== undefined) {
-        skipped += 1;
-        tx.abort();
-        try { await done; } catch { /* expected abort: existing data remains untouched */ }
-        continue;
-      }
-      try {
-        metaStore.add(meta);
-        audioStore.add(item.audio, meta.id);
-        await done;
-        imported += 1;
-      } catch (error) {
-        try { tx.abort(); } catch { /* already settled */ }
-        try { await done; } catch { /* preserve the original failure */ }
-        throw wrapError(error);
-      }
+  const validated = items.map((item) => {
+    const meta = recordingMetaSchema.parse(item.meta);
+    if (!(item.audio instanceof Blob) || item.audio.size <= 0) {
+      throw new Error("ملف صوتي غير صالح في النسخة الاحتياطية.");
     }
-    return { imported, skipped };
+    return { meta, audio: item.audio };
+  });
+  const ids = new Set<string>();
+  for (const item of validated) {
+    if (ids.has(item.meta.id)) throw new Error("النسخة الاحتياطية تحتوي معرّفات تسجيل مكررة.");
+    ids.add(item.meta.id);
+  }
+
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction([META_STORE, AUDIO_STORE], "readwrite");
+    const done = txDone(tx);
+    const metaStore = tx.objectStore(META_STORE);
+    const audioStore = tx.objectStore(AUDIO_STORE);
+    let existingMeta: IDBValidKey[];
+    let existingAudio: IDBValidKey[];
+    try {
+      [existingMeta, existingAudio] = await Promise.all([
+        req(metaStore.getAllKeys()),
+        req(audioStore.getAllKeys()),
+      ]);
+    } catch (error) {
+      try { await done; } catch { /* consume transaction failure */ }
+      throw error;
+    }
+    const existing = new Set([...existingMeta, ...existingAudio].filter((key): key is string => typeof key === "string"));
+    let imported = 0;
+    let skipped = 0;
+    try {
+      for (const item of validated) {
+        if (existing.has(item.meta.id)) {
+          skipped += 1;
+          continue;
+        }
+        metaStore.add(item.meta);
+        audioStore.add(item.audio, item.meta.id);
+        imported += 1;
+      }
+      await done;
+      return { imported, skipped };
+    } catch (error) {
+      try { tx.abort(); } catch { /* transaction already settled */ }
+      try { await done; } catch { /* preserve original failure */ }
+      throw wrapError(error);
+    }
   } finally {
     db.close();
   }
