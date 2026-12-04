@@ -44,7 +44,7 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
     };
   }, []);
   return <div className="space-y-2" aria-label={label}>
-    <audio ref={ref} src={src} preload="metadata" onPlay={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio)) return; pauseOtherAudio(audio); setPlaying(true); }} onPause={(e) => { if (!isCurrentSource(e.currentTarget)) return; ++playAttemptRef.current; setPlaying(false); }} onEnded={(e) => { if (isCurrentSource(e.currentTarget)) setPlaying(false); }} onTimeUpdate={(e) => { if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime); }} onLoadedMetadata={(e) => { if (isCurrentSource(e.currentTarget)) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }} onError={(e) => { if (isCurrentSource(e.currentTarget)) setError(true); }} />
+    <audio ref={ref} src={src} preload="none" onPlay={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio)) return; pauseOtherAudio(audio); setPlaying(true); }} onPause={(e) => { if (!isCurrentSource(e.currentTarget)) return; ++playAttemptRef.current; setPlaying(false); }} onEnded={(e) => { if (isCurrentSource(e.currentTarget)) setPlaying(false); }} onTimeUpdate={(e) => { if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime); }} onLoadedMetadata={(e) => { if (isCurrentSource(e.currentTarget)) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }} onError={(e) => { if (isCurrentSource(e.currentTarget)) setError(true); }} />
     <div className="flex items-center gap-3">
       <Button variant="outline" size="icon" title={playing ? "إيقاف مؤقت" : "تشغيل"} aria-label={playing ? "إيقاف التسجيل مؤقتًا" : "تشغيل التسجيل"} onClick={() => {
         const audio = ref.current;
@@ -63,6 +63,6 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
       <Slider dir="ltr" className="flex-1" aria-label="موضع التسجيل" min={0} max={duration || 1} step={0.1} value={[Math.min(time, duration || 1)]} disabled={!duration} onValueChange={([v]) => { if (ref.current && v !== undefined) ref.current.currentTime = v; }} />
       <span className="text-xs tabular-nums">{audioTime(time)} / {audioTime(duration)}</span>
     </div>
-    {error && <p role="alert" className="text-sm text-destructive">{offline ? "لا يوجد اتصال بالإنترنت. أعد الاتصال ثم اضغط تشغيل للمحاولة مجددًا." : "تعذّر تشغيل التسجيل؛ اضغط تشغيل لإعادة المحاولة أو تحقق من دعم صيغة الصوت."}</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{offline ? "الجهاز غير متصل بالشبكة. أعد الاتصال ثم اضغط تشغيل للمحاولة مجددًا." : "تعذّر تشغيل التسجيل؛ اضغط تشغيل لإعادة المحاولة أو تحقق من دعم صيغة الصوت."}</p>}
   </div>;
 }
