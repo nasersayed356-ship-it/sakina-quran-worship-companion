@@ -75,6 +75,17 @@ describe("SAKINA local backup", () => {
     expect(() => parseSakinaBackup(invalidData)).toThrow("بيانات محلية تالفة");
   });
 
+  it("rejects malformed encoded audio before attempting restore", () => {
+    const malformed = JSON.stringify({
+      format: "sakina-local-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      localData: {},
+      recordings: [{ meta: recording, audioBase64: "not-base64!" }],
+    });
+    expect(() => parseSakinaBackup(malformed)).toThrow("صيغة النسخة الاحتياطية");
+  });
+
   it("restores only missing local keys and preserves existing recording IDs", async () => {
     const sourceStorage = memoryStorage();
     sourceStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(defaultSettings));
