@@ -173,6 +173,16 @@ describe("rare audio archive source list", () => {
 });
 
 describe("global recitation player lifecycle", () => {
+  it("starts a newly selected recitation synchronously from the user action, not a track effect", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    const startTrack = player.split("const startTrack = (next: Track) => {")[1]?.split("const play =")[0] ?? "";
+    expect(startTrack).toContain("audio.src = url;");
+    expect(startTrack.indexOf("audio.src = url;")).toBeLessThan(startTrack.indexOf("begin();"));
+    expect(player).not.toContain("audio.src = url; audio.load(); begin();");
+    expect(player).toContain("else startTrack(next);");
+    expect(player).toContain("if (surah) startTrack({ ...track, surah,");
+  });
+
   it("ignores stale play promise rejections after a newer attempt starts", () => {
     const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
     expect(player).toContain("const playAttemptRef = useRef(0);");
