@@ -8,12 +8,13 @@ import {
   defaultRecordingTitle,
   formatDuration,
   preferredRecordingMimeType,
-  loadReviewList,
+  readReviewList,
   saveReviewList,
   setReviewStatus,
   validRange,
   type RecordingMeta,
   type ReviewItem,
+  type ReviewListLoadStatus,
   type VerseRange,
 } from "@/lib/memorization";
 import {
@@ -73,6 +74,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [revealed, setRevealed] = useState(false);
   const [note, setNote] = useState("");
   const [review, setReview] = useState<ReviewItem[]>([]);
+  const [reviewStorageStatus, setReviewStorageStatus] = useState<ReviewListLoadStatus | "loading">("loading");
 
   const surah = data.surahs[surahId - 1];
   const range: VerseRange = useMemo(
@@ -103,9 +105,12 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       if (mountedRef.current) setStorageOk(false);
     });
     try {
-      setReview(loadReviewList(window.localStorage));
+      const result = readReviewList(window.localStorage);
+      setReview(result.items);
+      setReviewStorageStatus(result.status);
     } catch {
-      /* storage unavailable; review list stays empty for this session */
+      setReview([]);
+      setReviewStorageStatus("unavailable");
     }
     return () => {
       mountedRef.current = false;
@@ -355,17 +360,23 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const persistReview = (items: ReviewItem[]) => {
-    setReview(items);
     try {
-      if (!saveReviewList(window.localStorage, items)) toast.error("تعذّر حفظ قائمة المراجعة على الجهاز");
+      if (!saveReviewList(window.localStorage, items)) {
+        toast.error("تعذّر الحفظ الآمن؛ لم نغيّر قائمة المراجعة السابقة");
+        return false;
+      }
+      setReview(items);
+      setReviewStorageStatus("ok");
+      return true;
     } catch {
       toast.error("تعذّر حفظ قائمة المراجعة على الجهاز");
+      return false;
     }
   };
 
   const addToReview = () => {
     if (!rangeOk || !surah) return;
-    persistReview([
+    if (persistReview([
       {
         id: crypto.randomUUID(),
         surah: surah.id,
@@ -377,9 +388,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         status: "needs-review",
       },
       ...review,
-    ]);
-    setNote("");
-    toast.success("أُضيف المقطع إلى قائمة المراجعة");
+    ])) {
+      setNote("");
+      toast.success("أُضيف المقطع إلى قائمة المراجعة");
+    }
   };
 
   const startTest = () => {
@@ -631,7 +643,13 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       {/* Review list */}
       <section className="space-y-4 rounded-2xl border border-border bg-card p-5" aria-label="قائمة المراجعة">
         <h2 className="font-semibold">قائمة المراجعة ({ar(review.length)})</h2>
-        {!review.length ? (
+        {reviewStorageStatus === "loading" ? (
+          <p role="status" className="py-4 text-sm text-muted-foreground">جارٍ استعادة قائمة المراجعة…</p>
+        ) : reviewStorageStatus === "corrupt" || reviewStorageStatus === "unavailable" ? (
+          <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+            {reviewStorageStatus === "corrupt" ? "تعذّرت قراءة قائمة المراجعة؛ حافظنا على البيانات القديمة ولن نستبدلها بقائمة فارغة. لا تمسح بيانات المتصفح." : "تعذّر الوصول إلى تخزين الجهاز؛ لم نتمكن من استعادة قائمة المراجعة."}
+          </p>
+        ) : !review.length ? (
           <p className="py-6 text-center text-sm text-muted-foreground">لا توجد مقاطع للمراجعة. بعد اختبار الحفظ أضف المقاطع التي تحتاج تكراراً هنا.</p>
         ) : (
           <ul className="space-y-3">
