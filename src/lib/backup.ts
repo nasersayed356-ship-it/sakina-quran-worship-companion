@@ -64,6 +64,7 @@ function parseStoredValue(key: typeof BACKUP_KEYS[number], raw: string): boolean
     case REVIEW_STORAGE_KEY:
       return readReviewList(storage).status === "ok";
   }
+  return false;
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
