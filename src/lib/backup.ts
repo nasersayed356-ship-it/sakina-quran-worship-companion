@@ -7,6 +7,7 @@ import {
   exportRecordingsForBackup,
   importRecordingsWithoutOverwrite,
   type RecordingBackupItem,
+  recordingsSupported,
 } from "@/lib/recordings-db";
 
 export const BACKUP_FORMAT = "sakina-local-backup";
@@ -95,6 +96,7 @@ export async function createSakinaBackup(storage: Pick<Storage, "getItem">): Pro
     localData[key] = raw;
   }
 
+  if (!recordingsSupported()) throw new Error("المتصفح لا يدعم مكتبة التسجيلات؛ لا يمكن ضمان نسخة احتياطية كاملة.");
   const recordings = await exportRecordingsForBackup();
   const encoded = await Promise.all(recordings.map(async ({ meta, audio }) => ({
     meta,
