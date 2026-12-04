@@ -20,7 +20,7 @@ import {
 import {
   deleteRecording,
   getRecordingAudio,
-  listRecordings,
+  listRecordingsWithStatus,
   QuotaExceeded,
   recordingsSupported,
   saveRecording,
@@ -58,6 +58,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const startedAtRef = useRef(0);
   // Library
   const [storageOk, setStorageOk] = useState(true);
+  const [libraryStatus, setLibraryStatus] = useState<"loading" | "ok" | "partial" | "unavailable">("loading");
   const [library, setLibrary] = useState<RecordingMeta[]>([]);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
@@ -98,11 +99,19 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setRecorder("unsupported");
     }
-    if (!recordingsSupported()) setStorageOk(false);
-    else listRecordings().then((items) => {
-      if (mountedRef.current) setLibrary(items);
+    if (!recordingsSupported()) {
+      setStorageOk(false);
+      setLibraryStatus("unavailable");
+    } else listRecordingsWithStatus().then((result) => {
+      if (mountedRef.current) {
+        setLibrary(result.items);
+        setLibraryStatus(result.status);
+      }
     }).catch(() => {
-      if (mountedRef.current) setStorageOk(false);
+      if (mountedRef.current) {
+        setStorageOk(false);
+        setLibraryStatus("unavailable");
+      }
     });
     try {
       const result = readReviewList(window.localStorage);
@@ -262,10 +271,17 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const refreshLibrary = async () => {
     try {
-      const items = await listRecordings();
-      if (mountedRef.current) setLibrary(items);
+      const result = await listRecordingsWithStatus();
+      if (mountedRef.current) {
+        setLibrary(result.items);
+        setLibraryStatus(result.status);
+        setStorageOk(true);
+      }
     } catch {
-      if (mountedRef.current) setStorageOk(false);
+      if (mountedRef.current) {
+        setStorageOk(false);
+        setLibraryStatus("unavailable");
+      }
     }
   };
 
@@ -573,7 +589,12 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       {/* Library */}
       <section className="space-y-4 rounded-2xl border border-border bg-card p-5" aria-label="مكتبة التسجيلات">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold">مكتبة التسجيلات ({ar(library.length)})</h2>
+          <div>
+            <h2 className="font-semibold">مكتبة التسجيلات ({ar(library.length)})</h2>
+            {libraryStatus === "loading" && <p role="status" className="mt-1 text-xs text-muted-foreground">جارٍ فحص التسجيلات المحفوظة…</p>}
+            {libraryStatus === "partial" && <p role="alert" className="mt-2 text-sm text-destructive">تعذّرت قراءة بعض بيانات التسجيلات (المتضررة)؛ أظهرنا السجلات السليمة فقط ولم نحذف أي ملف.</p>}
+            {libraryStatus === "unavailable" && <p role="alert" className="mt-2 text-sm text-destructive">تعذّر الوصول إلى مكتبة التسجيلات؛ لم نعرضها كأنها فارغة.</p>}
+          </div>
           <label className="space-y-1 text-xs">
             تصفية حسب السورة
             <select
@@ -589,8 +610,12 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             </select>
           </label>
         </div>
-        {!library.length ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">لا توجد تسجيلات بعد. اختر مقطعاً وسجّل تلاوتك لتظهر هنا؛ التسجيلات تبقى على جهازك فقط.</p>
+        {libraryStatus === "loading" ? (
+          <p role="status" className="py-6 text-center text-sm text-muted-foreground">جارٍ استعادة مكتبة التسجيلات…</p>
+        ) : libraryStatus === "unavailable" ? (
+          <p role="alert" className="py-6 text-center text-sm text-destructive">تعذّر فحص المكتبة؛ لا يمكن تأكيد خلوّها من التسجيلات.</p>
+        ) : !library.length ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">لا توجد تسجيلات سليمة قابلة للعرض حاليًا. التسجيلات تبقى على هذا الجهاز فقط.</p>
         ) : !filteredLibrary.length ? (
           <p role="status" className="py-6 text-center text-sm text-muted-foreground">لا توجد تسجيلات لهذه السورة.</p>
         ) : (
