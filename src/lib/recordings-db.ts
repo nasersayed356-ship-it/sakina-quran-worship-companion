@@ -45,13 +45,31 @@ function req<T>(request: IDBRequest<T>): Promise<T> {
 async function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = factory.open(DB_NAME, 1);
+    let settled = false;
+    const fail = (error: unknown) => {
+      if (settled) return;
+      settled = true;
+      reject(wrapError(error));
+    };
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE, { keyPath: "id" });
       if (!db.objectStoreNames.contains(AUDIO_STORE)) db.createObjectStore(AUDIO_STORE);
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(wrapError(request.error));
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      // A blocked open can later succeed after another tab closes. If the
+      // caller has already received the blocked error, do not leak the handle.
+      if (settled) {
+        db.close();
+        return;
+      }
+      settled = true;
+      resolve(db);
+    };
+    request.onerror = () => fail(request.error);
+    request.onblocked = () => fail(new Error("Database upgrade is blocked by another open tab"));
   });
 }
 
@@ -185,14 +203,14 @@ export async function updateRecordingMeta(meta: RecordingMeta, factory?: IDBFact
       }
       throw error;
     }
-    if (existing === undefined) {
+    if (existing === undefined || !recordingMetaSchema.safeParse(existing).success) {
       tx.abort();
       try {
         await done;
       } catch {
-        // The abort is expected: do not create metadata without its audio record.
+        // The abort is expected: do not create or overwrite invalid metadata.
       }
-      throw new Error("Recording metadata does not exist");
+      throw new Error(existing === undefined ? "Recording metadata does not exist" : "Recording metadata is corrupt");
     }
     try {
       store.put(parsed);
