@@ -10,7 +10,7 @@ New exports are wrapped in `sakina-encrypted-backup` version 1. The browser encr
 - The user-supplied passphrase is not stored by SAKINA and is cleared from the settings form after the operation. A passphrase of at least 12 characters is required.
 - A wrong passphrase or modified ciphertext fails authentication before any restore operation starts.
 
-Users must keep the passphrase separately. It cannot be recovered by SAKINA. The browser must provide Web Crypto in a secure context; if unavailable, export fails closed and does not fall back to an unencrypted export.
+Users must keep the passphrase separately. It cannot be recovered by SAKINA. The browser must provide Web Crypto in a secure context; if unavailable, export fails closed and does not fall back to an unencrypted export. To reduce memory-exhaustion risk on phones, plaintext is limited to 36 MiB before encryption and the encrypted JSON file is limited to 50 MiB on import.
 
 ## Inner backup format (version 1)
 
@@ -38,4 +38,4 @@ Authentication credentials, session tokens, server-side records, Quran source fi
 
 ## User guidance
 
-The encrypted file can still be large because audio is Base64-encoded before encryption. It may contain personal settings, including a saved location, and personal voice recordings. Keep both the file and passphrase private, and store a second copy outside the device. A backup is a user-controlled portability copy; it does not replace a separate cloud backup or guarantee browser storage cannot be evicted.
+The encrypted file can still be large because audio is Base64-encoded before encryption, and files above the documented size limits are rejected. It may contain personal settings, including a saved location, and personal voice recordings. Keep both the file and passphrase private, and store a second copy outside the device. A backup is a user-controlled portability copy; it does not replace a separate cloud backup or guarantee browser storage cannot be evicted.
