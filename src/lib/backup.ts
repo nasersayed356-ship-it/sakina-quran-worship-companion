@@ -170,7 +170,7 @@ export async function restoreSakinaBackup(
       audio: (() => {
         const bytes = base64ToBytes(audioBase64);
         return new Blob([bytes.buffer as ArrayBuffer], { type: meta.mimeType || "application/octet-stream" });
-      })(),,
+      })(),
     }));
     const result = await importRecordingsWithoutOverwrite(items);
     return {
