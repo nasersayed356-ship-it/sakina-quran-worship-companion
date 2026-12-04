@@ -5,6 +5,8 @@ export const ENCRYPTED_BACKUP_FORMAT = "sakina-encrypted-backup";
 export const ENCRYPTED_BACKUP_VERSION = 1;
 export const BACKUP_KDF_ITERATIONS = 600_000;
 export const BACKUP_PASSWORD_MIN_LENGTH = 12;
+export const MAX_BACKUP_PLAINTEXT_BYTES = 36 * 1024 * 1024;
+export const MAX_BACKUP_FILE_BYTES = 50 * 1024 * 1024;
 
 const aad = new TextEncoder().encode(
   `${ENCRYPTED_BACKUP_FORMAT}:${ENCRYPTED_BACKUP_VERSION}:PBKDF2-SHA256:${BACKUP_KDF_ITERATIONS}:AES-GCM-256`,
@@ -89,6 +91,9 @@ export async function encryptSakinaBackup(backup: SakinaBackup, password: string
   const iv = api.getRandomValues(new Uint8Array(12));
   const key = await deriveAesKey(password, salt);
   const plaintext = new TextEncoder().encode(serializeSakinaBackup(backup));
+  if (plaintext.byteLength > MAX_BACKUP_PLAINTEXT_BYTES) {
+    throw new Error("حجم النسخة أكبر من الحد الآمن البالغ 36 ميجابايت قبل التشفير؛ لم يتم إنشاء الملف.");
+  }
   const encrypted = await api.subtle.encrypt(
     { name: "AES-GCM", iv, additionalData: aad, tagLength: 128 },
     key,
@@ -109,6 +114,9 @@ export async function encryptSakinaBackup(backup: SakinaBackup, password: string
 }
 
 export async function decryptSakinaBackup(raw: string, password: string): Promise<SakinaBackup> {
+  if (new TextEncoder().encode(raw).byteLength > MAX_BACKUP_FILE_BYTES) {
+    throw new Error("ملف النسخة يتجاوز الحد المدعوم البالغ 50 ميجابايت؛ لم نقرأ محتواه أو نغيّر البيانات.");
+  }
   validatePassword(password);
   let value: unknown;
   try {
