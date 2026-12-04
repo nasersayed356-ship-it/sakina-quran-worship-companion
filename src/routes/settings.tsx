@@ -250,7 +250,7 @@ function SettingsPage() {
                 document.body.appendChild(link);
                 link.click();
                 link.remove();
-                URL.revokeObjectURL(url);
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
                 toast.success("تم تجهيز ملف النسخة الاحتياطية على جهازك.");
               } catch (error) {
                 toast.error(error instanceof Error ? error.message : "تعذّر إنشاء النسخة الاحتياطية.");
@@ -286,7 +286,7 @@ function SettingsPage() {
                 toast.success(
                   `استُعيدت ${result.restoredKeys.length} مجموعات بيانات و${result.importedRecordings} تسجيلات. تم تجاوز ${result.skippedKeys.length} مجموعات و${result.skippedRecordings} تسجيلات موجودة مسبقًا.`,
                 );
-                window.location.reload();
+                window.setTimeout(() => window.location.reload(), 700);
               } catch (error) {
                 toast.error(error instanceof Error ? error.message : "تعذّرت استعادة النسخة الاحتياطية.");
               } finally {
