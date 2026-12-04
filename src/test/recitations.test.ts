@@ -194,6 +194,12 @@ describe("global recitation player lifecycle", () => {
     expect(player).toContain("sourceRef.current = null;");
   });
 
+  it("invalidates a pending play rejection when the user pauses the current source", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(player).toContain('onPause={(e) => { if (!isCurrentSource(e.currentTarget)) return; ++playAttemptRef.current; setPlaying(false); setLoading(false); }}');
+    expect(player).toContain("if (playAttemptRef.current !== attempt) return;");
+  });
+
   it("releases the audio source on provider unmount and explicit close", () => {
     const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
     expect(player).toContain("audio.removeAttribute(\"src\");");
