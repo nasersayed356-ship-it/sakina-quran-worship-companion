@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup, serializeSakinaBackup } from "@/lib/backup";
 import { defaultSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
-import { saveRecording, getRecordingAudio, type RecordingBackupItem } from "@/lib/recordings-db";
+import { saveRecording, getRecordingAudio } from "@/lib/recordings-db";
 import type { RecordingMeta } from "@/lib/memorization";
 
 function memoryStorage(): Storage {
