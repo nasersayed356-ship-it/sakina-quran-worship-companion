@@ -23,7 +23,7 @@ describe("SAKINA encrypted backup", () => {
   it("encrypts and decrypts a backup using the supplied password", async () => {
     const encrypted = await encryptSakinaBackup(sampleBackup, "a-long-unique-passphrase");
     expect(isEncryptedSakinaBackup(encrypted)).toBe(true);
-    expect(encrypted).not.toContain(BACKUP_FORMAT);
+    expect(encrypted).not.toContain("sakina.settings.v1");
 
     const restored = await decryptSakinaBackup(encrypted, "a-long-unique-passphrase");
     expect(restored).toEqual(sampleBackup);
@@ -38,7 +38,7 @@ describe("SAKINA encrypted backup", () => {
   it("rejects tampered ciphertext", async () => {
     const encrypted = await encryptSakinaBackup(sampleBackup, "a-long-unique-passphrase");
     const envelope = JSON.parse(encrypted) as { ciphertext: string };
-    envelope.ciphertext = `${envelope.ciphertext.slice(0, -2)}AA`;
+    envelope.ciphertext = `${envelope.ciphertext[0] === "A" ? "B" : "A"}${envelope.ciphertext.slice(1)}`;
     await expect(decryptSakinaBackup(JSON.stringify(envelope), "a-long-unique-passphrase"))
       .rejects.toThrow("كلمة المرور غير صحيحة أو الملف تالف");
   });
