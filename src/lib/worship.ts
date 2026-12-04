@@ -104,11 +104,27 @@ export function saveKhatma(storage: Pick<Storage, "getItem" | "setItem" | "remov
 // ---- Tasbih counters ----
 export const TASBIH_KEY = "sakina.tasbih.v1";
 const tasbihSchema = z.record(z.string(), z.number().int().min(0));
-export function loadTasbih(storage: Pick<Storage, "getItem">): Record<string, number> {
-  try { const r = tasbihSchema.safeParse(JSON.parse(storage.getItem(TASBIH_KEY) ?? "{}")); return r.success ? r.data : {}; } catch { return {}; }
+export type TasbihLoadStatus = "missing" | "ok" | "corrupt" | "unavailable";
+export type TasbihLoadResult = { counts: Record<string, number>; status: TasbihLoadStatus };
+export function loadTasbihWithStatus(storage: Pick<Storage, "getItem">): TasbihLoadResult {
+  let raw: string | null;
+  try { raw = storage.getItem(TASBIH_KEY); } catch { return { counts: {}, status: "unavailable" }; }
+  if (raw === null) return { counts: {}, status: "missing" };
+  try {
+    const result = tasbihSchema.safeParse(JSON.parse(raw));
+    return result.success ? { counts: result.data, status: "ok" } : { counts: {}, status: "corrupt" };
+  } catch { return { counts: {}, status: "corrupt" }; }
 }
-export function saveTasbih(storage: Pick<Storage, "setItem">, counts: Record<string, number>) {
-  try { storage.setItem(TASBIH_KEY, JSON.stringify(counts)); return true; } catch { return false; }
+export function loadTasbih(storage: Pick<Storage, "getItem">): Record<string, number> {
+  return loadTasbihWithStatus(storage).counts;
+}
+export function saveTasbih(storage: Pick<Storage, "getItem" | "setItem">, counts: Record<string, number>) {
+  try {
+    const existing = loadTasbihWithStatus(storage);
+    if (existing.status !== "missing" && existing.status !== "ok") return false;
+    storage.setItem(TASBIH_KEY, JSON.stringify(tasbihSchema.parse(counts)));
+    return true;
+  } catch { return false; }
 }
 
 /** Day index of a khatma plan for `today` (local dates), or null if not started / finished period. */
