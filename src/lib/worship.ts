@@ -57,13 +57,48 @@ export function khatmaPortions(counts: number[], days: number): { from: VerseRef
 }
 
 export const KHATMA_KEY = "sakina.khatma.v1";
-const khatmaSchema = z.object({ days: z.number().int().min(1).max(365), start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), done: z.array(z.number().int().min(0)) });
+const khatmaSchema = z.object({
+  days: z.number().int().min(1).max(365),
+  start: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).refine((value) => {
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(year!, month! - 1, day!);
+    return date.getFullYear() === year && date.getMonth() === month! - 1 && date.getDate() === day;
+  }, "Invalid calendar date"),
+  done: z.array(z.number().int().min(0)).max(365).superRefine((days, ctx) => {
+    if (new Set(days).size !== days.length) ctx.addIssue({ code: "custom", message: "Duplicate completed day" });
+  }),
+}).superRefine((plan, ctx) => {
+  if (plan.done.some((day) => day >= plan.days)) ctx.addIssue({ code: "custom", message: "Completed day exceeds plan" });
+});
 export type KhatmaPlan = z.infer<typeof khatmaSchema>;
-export function loadKhatma(storage: Pick<Storage, "getItem">): KhatmaPlan | null {
-  try { const r = khatmaSchema.safeParse(JSON.parse(storage.getItem(KHATMA_KEY) ?? "null")); return r.success ? r.data : null; } catch { return null; }
+export type KhatmaLoadStatus = "missing" | "ok" | "corrupt" | "unavailable";
+export type KhatmaLoadResult = { plan: KhatmaPlan | null; status: KhatmaLoadStatus };
+
+export function loadKhatmaWithStatus(storage: Pick<Storage, "getItem">): KhatmaLoadResult {
+  let raw: string | null;
+  try { raw = storage.getItem(KHATMA_KEY); } catch { return { plan: null, status: "unavailable" }; }
+  if (raw === null) return { plan: null, status: "missing" };
+  try {
+    const result = khatmaSchema.safeParse(JSON.parse(raw));
+    return result.success ? { plan: result.data, status: "ok" } : { plan: null, status: "corrupt" };
+  } catch {
+    return { plan: null, status: "corrupt" };
+  }
 }
-export function saveKhatma(storage: Pick<Storage, "setItem" | "removeItem">, plan: KhatmaPlan | null) {
-  try { if (plan) storage.setItem(KHATMA_KEY, JSON.stringify(khatmaSchema.parse(plan))); else storage.removeItem(KHATMA_KEY); return true; } catch { return false; }
+
+export function loadKhatma(storage: Pick<Storage, "getItem">): KhatmaPlan | null {
+  return loadKhatmaWithStatus(storage).plan;
+}
+
+export function saveKhatma(storage: Pick<Storage, "getItem" | "setItem" | "removeItem">, plan: KhatmaPlan | null) {
+  try {
+    // Do not replace or delete an existing plan that cannot be read and validated.
+    const raw = storage.getItem(KHATMA_KEY);
+    if (raw !== null && !khatmaSchema.safeParse(JSON.parse(raw)).success) return false;
+    if (plan) storage.setItem(KHATMA_KEY, JSON.stringify(khatmaSchema.parse(plan)));
+    else storage.removeItem(KHATMA_KEY);
+    return true;
+  } catch { return false; }
 }
 
 // ---- Tasbih counters ----
