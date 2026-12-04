@@ -222,6 +222,12 @@ describe("global recitation player lifecycle", () => {
 });
 
 describe("personal Arabic audio lifecycle", () => {
+  it("does not preload every personal recording before the user chooses to play it", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain('preload="none"');
+    expect(player).not.toContain('preload="metadata"');
+  });
+
   it("routes both global recitations and personal recordings through the same playback coordinator", () => {
     const personal = readFileSync("src/components/ArabicAudio.tsx", "utf8");
     const recitations = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
