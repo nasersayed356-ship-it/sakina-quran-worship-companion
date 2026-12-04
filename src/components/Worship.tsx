@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/use-settings";
 import {
   PRAYER_NAMES, formatCountdown, formatTime, khatmaPortions, loadKhatma, loadTasbih, nextPrayer, nightTimes,
-  prayerTimes, qiblaBearing, saveKhatma, saveTasbih, type KhatmaPlan,
+  prayerTimes, qiblaBearing, loadKhatmaWithStatus, saveKhatma, saveTasbih, type KhatmaPlan, type KhatmaLoadStatus,
 } from "@/lib/worship";
 
 import { NumericInput } from "@/components/NumericInput";
@@ -147,13 +147,29 @@ export function TasbihView() {
 }
 
 export function KhatmaView({ counts, names }: { counts: number[]; names: string[] }) {
-  const [plan, setPlan] = useState<KhatmaPlan | null | undefined>(undefined);
+  const [plan, setPlan] = useState<KhatmaPlan | null>(null);
+  const [storageStatus, setStorageStatus] = useState<KhatmaLoadStatus | "loading">("loading");
   const [days, setDays] = useState("30");
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setPlan(loadKhatma(window.localStorage)), []);
+  useEffect(() => {
+    const result = loadKhatmaWithStatus(window.localStorage);
+    setPlan(result.plan);
+    setStorageStatus(result.status);
+  }, []);
   const portions = useMemo(() => plan ? khatmaPortions(counts, plan.days) : [], [plan, counts]);
-  const persist = (p: KhatmaPlan | null) => { if (saveKhatma(window.localStorage, p)) { setPlan(p); setError(null); } else setError("تعذّر الحفظ على الجهاز."); };
-  if (plan === undefined) return null;
+  const persist = (p: KhatmaPlan | null) => {
+    if (saveKhatma(window.localStorage, p)) {
+      setPlan(p);
+      setStorageStatus(p ? "ok" : "missing");
+      setError(null);
+    } else setError("تعذّر الحفظ؛ لم نغيّر الخطة السابقة.");
+  };
+  if (storageStatus === "loading") return <p role="status">جارٍ استعادة خطة الختمة…</p>;
+  if (!plan && storageStatus === "corrupt") return <div className={card + " space-y-2"} role="alert">
+    <p className="font-medium">تعذّرت قراءة خطة الختمة المحفوظة.</p>
+    <p className="text-sm text-muted-foreground">حافظنا على البيانات القديمة ولم نستبدلها بخطة جديدة. لا تمسح بيانات المتصفح أو تخزين الموقع؛ فقد يؤدي ذلك إلى فقدان الخطة.</p>
+  </div>;
+  if (!plan && storageStatus === "unavailable") return <p className={card} role="alert">تعذّر الوصول إلى تخزين الجهاز؛ لا يمكن استعادة الخطة أو ضمان حفظها الآن. تحقق من إعدادات المتصفح ومساحة التخزين ثم أعد فتح الصفحة.</p>;
   if (!plan) return <form className={card + " space-y-3"} onSubmit={(e) => { e.preventDefault(); const n = Number(days);
     if (!Number.isInteger(n) || n < 1 || n > 365) return setError("أدخل عددًا صحيحًا من ١ إلى ٣٦٥.");
     const d = new Date(); persist({ days: n, start: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, done: [] }); }}>
