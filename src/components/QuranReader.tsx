@@ -112,6 +112,31 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     persist({ ...readingRef.current, last: p });
   };
   const surah = position ? data.surahs[position.surah - 1] : undefined;
+
+  // Track the verse crossing a narrow band around the viewport center. This updates
+  // the saved reading position without changing React's selected position or
+  // calling scrollIntoView, so passive scrolling never causes a scroll jump.
+  useEffect(() => {
+    if (!ready || !surah || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.time - a.time);
+      const target = visible[0]?.target;
+      if (!target) return;
+      const match = /^(\\d+):(\\d+)$/.exec(target.getAttribute("data-verse") ?? "");
+      if (!match) return;
+      const next = { surah: Number(match[1]), ayah: Number(match[2]) };
+      if (next.surah !== surah.id || !validPosition(data, next)) return;
+      const current = readingRef.current;
+      if (current.last?.surah === next.surah && current.last.ayah === next.ayah) return;
+      persist({ ...current, last: next });
+    }, { root: null, rootMargin: "-45% 0px -45% 0px", threshold: 0 });
+
+    document.querySelectorAll<HTMLElement>("article[data-verse]").forEach((verse) => observer.observe(verse));
+    return () => observer.disconnect();
+  }, [data, ready, surah?.id, persist]);
+
   const copy = async (ids: number[]) => {
     if (!surah) return;
     try {
