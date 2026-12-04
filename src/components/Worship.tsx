@@ -152,17 +152,26 @@ export function KhatmaView({ counts, names }: { counts: number[]; names: string[
   const [days, setDays] = useState("30");
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    const result = loadKhatmaWithStatus(window.localStorage);
-    setPlan(result.plan);
-    setStorageStatus(result.status);
+    try {
+      const result = loadKhatmaWithStatus(window.localStorage);
+      setPlan(result.plan);
+      setStorageStatus(result.status);
+    } catch {
+      setPlan(null);
+      setStorageStatus("unavailable");
+    }
   }, []);
   const portions = useMemo(() => plan ? khatmaPortions(counts, plan.days) : [], [plan, counts]);
   const persist = (p: KhatmaPlan | null) => {
-    if (saveKhatma(window.localStorage, p)) {
-      setPlan(p);
-      setStorageStatus(p ? "ok" : "missing");
-      setError(null);
-    } else setError("تعذّر الحفظ؛ لم نغيّر الخطة السابقة.");
+    try {
+      if (saveKhatma(window.localStorage, p)) {
+        setPlan(p);
+        setStorageStatus(p ? "ok" : "missing");
+        setError(null);
+      } else setError("تعذّر الحفظ؛ لم نغيّر الخطة السابقة.");
+    } catch {
+      setError("تعذّر الوصول إلى التخزين؛ لم نغيّر الخطة السابقة.");
+    }
   };
   if (storageStatus === "loading") return <p role="status">جارٍ استعادة خطة الختمة…</p>;
   if (!plan && storageStatus === "corrupt") return <div className={card + " space-y-2"} role="alert">
