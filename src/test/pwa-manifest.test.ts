@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { runInNewContext } from "node:vm";
 
 type WebAppManifest = {
   start_url: string;
@@ -17,6 +18,70 @@ type WebAppManifest = {
     purpose?: string;
   }>;
 };
+
+type WorkerEventListener = (event: Record<string, unknown>) => void;
+
+function createWorkerHarness(
+  source: string,
+  initialEntries: Array<[string, Array<[string, unknown]>]> = [],
+  fetchMock: (request: { url: string }) => Promise<unknown> = async () => ({ source: "network" }),
+) {
+  const listeners = new Map<string, WorkerEventListener>();
+  const stores = new Map<string, Map<string, unknown>>();
+  for (const [name, entries] of initialEntries) stores.set(name, new Map(entries));
+
+  const cacheStorage = {
+    async open(name: string) {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const store = stores.get(name)!;
+      return {
+        async match(request: string | { url: string }) {
+          return store.get(typeof request === "string" ? request : request.url);
+        },
+        async put(request: string | { url: string }, response: unknown) {
+          store.set(typeof request === "string" ? request : request.url, response);
+        },
+        async add(request: string) {
+          store.set(request, { source: "precache" });
+        },
+        async keys() {
+          return Array.from(store.keys()).map((url) => ({ url }));
+        },
+        async delete(request: string | { url: string }) {
+          return store.delete(typeof request === "string" ? request : request.url);
+        },
+      };
+    },
+    async keys() {
+      return Array.from(stores.keys());
+    },
+    async delete(name: string) {
+      return stores.delete(name);
+    },
+  };
+
+  const self = {
+    location: { origin: "https://sakina.example" },
+    clients: { claim: async () => undefined },
+    skipWaiting: async () => undefined,
+    addEventListener(type: string, listener: WorkerEventListener) {
+      listeners.set(type, listener);
+    },
+  };
+
+  runInNewContext(source, {
+    self,
+    caches: cacheStorage,
+    URL,
+    Set,
+    Math,
+    fetch: fetchMock,
+    Headers,
+    Response,
+  });
+
+  return { listeners, stores };
+}
 
 const publicDirectory = resolve(process.cwd(), "public");
 const manifest = JSON.parse(
@@ -59,14 +124,20 @@ describe("SAKINA install manifest", () => {
     }
   });
 
-  it("declares a maskable launcher icon", () => {
-    expect(
-      manifest.icons.some(
-        (entry) =>
-          entry.purpose?.split(/\s+/).includes("maskable") &&
-          entry.type === "image/png",
-      ),
-    ).toBe(true);
+  it("uses a dedicated asset for maskable launcher icons", () => {
+    const standardIconPaths = new Set(
+      manifest.icons
+        .filter((entry) => (entry.purpose ?? "any").split(/\s+/).includes("any"))
+        .map((entry) => entry.src),
+    );
+    const maskableIcons = manifest.icons.filter((entry) =>
+      entry.purpose?.split(/\s+/).includes("maskable"),
+    );
+
+    for (const icon of maskableIcons) {
+      expect(icon.type).toBe("image/png");
+      expect(standardIconPaths.has(icon.src)).toBe(false);
+    }
   });
   it("provides a valid Apple touch icon referenced by the root document", () => {
     const rootRoute = readFileSync(
@@ -109,12 +180,50 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain("isHashedBuildAsset(url)");
   });
 
-  it("does not intercept page navigation, APIs, Quran data, or audio requests", () => {
-    expect(worker).toContain('if (request.method !== "GET") return;');
+  it("uses network-first only for same-origin GET navigations and falls back offline", () => {
+    expect(worker).toContain('request.mode === "navigate" && request.method === "GET"');
+    expect(worker).toContain("navigationUrl.origin !== self.location.origin");
+    expect(worker).toContain("return await fetch(request)");
+    expect(worker).toContain('cache.match("/offline.html")');
+    expect(worker).toContain('status: 503');
+    expect(worker).toContain('headers.set("cache-control", "no-store")');
+  });
+
+  it("does not cache dynamic HTML, APIs, Quran data, or audio requests", () => {
+    expect(worker).toContain('if (request.method !== "GET" || request.headers.has("range")) return;');
     expect(worker).toContain("if (!isCacheableStaticAsset(url)) return;");
     expect(worker).not.toContain('caches.match("/")');
-    expect(worker).not.toContain("request.destination === \"document\"");
     expect(worker).not.toMatch(/\.mp3|\.m4a|\.ogg|supabase\.co/);
+  });
+
+  it("precaches a standalone offline page without making it an application shell", () => {
+    const offlinePath = resolve(publicDirectory, "offline.html");
+    expect(existsSync(offlinePath)).toBe(true);
+    const offlinePage = readFileSync(offlinePath, "utf8");
+    expect(offlinePage).toContain('<html lang="ar" dir="rtl">');
+    expect(offlinePage).toContain("أنت غير متصل بالإنترنت");
+    expect(offlinePage).toContain("لا تعني أن صفحات الحساب");
+    expect(worker).toContain('const CACHE_NAME = `${CACHE_PREFIX}v3`;');
+    expect(worker).toContain('cache.add("/offline.html")');
+    expect(worker).toContain("Best-effort fallback caching must not block service worker updates");
+    expect(worker).toContain('event.data?.type === "SKIP_WAITING"');
+    expect(worker).not.toContain("await self.skipWaiting()");
+    expect(rootRoute).toContain('setWaitingWorker(result.waiting)');
+    expect(rootRoute).toContain("if (result.installing) watchInstallingWorker()");
+    expect(rootRoute).toContain("if (!worker || installingWorker === worker) return");
+    expect(rootRoute).toContain('waitingWorker.postMessage({ type: "SKIP_WAITING" })');
+    expect(rootRoute).toContain("reloadAfterControllerChange.current = true");
+    expect(rootRoute).toContain("hadControllerAtStartup");
+    expect(rootRoute).toContain("setIsUpdateActivated(true)");
+    expect(rootRoute).toContain("Another open tab may have approved the update");
+    expect(rootRoute).toContain("إعادة تحميل سكينة");
+    expect(rootRoute).toContain("يتوفر تحديث جديد لسكينة");
+    expect(rootRoute).toContain("تحديث سكينة");
+  });
+
+  it("keeps the offline fallback out of the bounded asset eviction list", () => {
+    expect(worker).toContain('url.pathname !== "/offline.html"');
+    expect(worker).toContain("const excess = evictable.length - MAX_CACHE_ENTRIES;");
   });
 
   it("does not cache the manifest or the service worker script itself", () => {
@@ -122,12 +231,126 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).not.toContain('"/sw.js"');
   });
 
-  it("activates the new worker and only removes older SAKINA static caches", () => {
+  it("recovers the update prompt when an approved worker becomes redundant", () => {
+    expect(rootRoute).toContain('worker.state === "redundant" && reloadAfterControllerChange.current');
+    expect(rootRoute).toContain("setIsUpdating(false)");
+    expect(rootRoute).toContain("setUpdateFailed(true)");
+    expect(rootRoute).toContain("تعذر إكمال تحديث سكينة");
+    expect(rootRoute).toContain("onClick={updateFailed ? () => window.location.reload() : applyServiceWorkerUpdate}");
+  });
+
+  it("offers a deliberate recovery action for recognized lazy-chunk loading failures", () => {
+    expect(rootRoute).toContain("function isChunkLoadFailure(reason: unknown): boolean");
+    expect(rootRoute).toContain('name === "ChunkLoadError"');
+    expect(rootRoute).toContain("failed to fetch dynamically imported module");
+    expect(rootRoute).toContain('window.addEventListener("unhandledrejection", onUnhandledRejection)');
+    expect(rootRoute).toContain("تعذر تحميل جزء من ملفات سكينة");
+    expect(rootRoute).toContain("لن نعيد تحميلها تلقائيًا");
+    expect(rootRoute).toContain("chunkLoadFailed || updateFailed ? () => window.location.reload() : applyServiceWorkerUpdate");
+  });
+
+  it("ignores queued service-worker update callbacks after the root component unmounts", () => {
+    const controllerHandler =
+      rootRoute.split("const onControllerChange = () => {")[1]?.split("};")[0] ?? "";
+    const installingHandler =
+      rootRoute.split("onInstallingStateChange = () => {")[1]?.split("};")[0] ?? "";
+
+    expect(controllerHandler).toContain("if (disposed) return;");
+    expect(installingHandler).toContain("if (disposed) return;");
+  });
+
+  it("does not activate an update until the page sends explicit user approval", () => {
+    const installHandler = worker.split('self.addEventListener("install"')[1]?.split('self.addEventListener("message"')[0] ?? "";
+    expect(installHandler).not.toContain("skipWaiting");
+    expect(worker).toContain('self.addEventListener("message"');
+    expect(worker).toContain('event.data?.type === "SKIP_WAITING"');
+    expect(worker).toContain("void self.skipWaiting()");
+  });
+
+  it("retains recent asset generations for older open tabs during activation", () => {
     expect(worker).toContain('self.addEventListener("install"');
-    expect(worker).toContain("self.skipWaiting()");
     expect(worker).toContain('self.addEventListener("activate"');
-    expect(worker).toContain('key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME');
+    expect(worker).toContain("const MAX_RETAINED_PREVIOUS_CACHES = 2;");
+    expect(worker).toContain("previousCaches.slice(");
+    expect(worker).toContain("previousCaches.length - MAX_RETAINED_PREVIOUS_CACHES");
     expect(worker).toContain("await self.clients.claim()");
+    expect(worker).toContain("const previousCacheNames = cacheNames.filter(");
+    expect(worker).toContain("const previousResponse = await previousCache.match(request)");
+  });
+
+  it("keeps only the two newest previous cache generations on activation", async () => {
+    const harness = createWorkerHarness(worker, [
+      ["sakina-static-v1", []],
+      ["sakina-static-v2", []],
+      ["sakina-static-v3", []],
+      ["sakina-static-v4", []],
+    ]);
+    let activation: Promise<unknown> | undefined;
+    harness.listeners.get("activate")?.({
+      waitUntil(promise: Promise<unknown>) {
+        activation = promise;
+      },
+    });
+    await activation;
+
+    expect(Array.from(harness.stores.keys())).toEqual([
+      "sakina-static-v2",
+      "sakina-static-v3",
+      "sakina-static-v4",
+    ]);
+  });
+
+  it("serves an old hashed chunk from a retained generation before network", async () => {
+    const oldChunk = { source: "previous-generation" };
+    let networkRequested = false;
+    const harness = createWorkerHarness(
+      worker,
+      [
+        ["sakina-static-v2", [["https://sakina.example/assets/old-chunk-AbCdEf12.js", oldChunk]]],
+        ["sakina-static-v3", []],
+      ],
+      async () => {
+        networkRequested = true;
+        return { source: "network" };
+      },
+    );
+    let responsePromise: Promise<unknown> | undefined;
+    harness.listeners.get("fetch")?.({
+      request: {
+        url: "https://sakina.example/assets/old-chunk-AbCdEf12.js",
+        method: "GET",
+        mode: "cors",
+        headers: { has: () => false },
+      },
+      respondWith(promise: Promise<unknown>) {
+        responsePromise = promise;
+      },
+    });
+
+    await expect(responsePromise).resolves.toBe(oldChunk);
+    expect(networkRequested).toBe(false);
+  });
+
+  it("prefers the current generation when the same hashed asset exists in multiple caches", async () => {
+    const currentChunk = { source: "current-generation" };
+    const harness = createWorkerHarness(worker, [
+      ["sakina-static-v2", [["https://sakina.example/assets/shared-AbCdEf12.js", { source: "old-generation" }]]],
+      ["sakina-static-v3", [["https://sakina.example/assets/shared-AbCdEf12.js", currentChunk]]],
+    ]);
+    let responsePromise: Promise<unknown> | undefined;
+    harness.listeners.get("fetch")?.({
+      request: {
+        url: "https://sakina.example/assets/shared-AbCdEf12.js",
+        method: "GET",
+        mode: "cors",
+        headers: { has: () => false },
+      },
+      respondWith(promise: Promise<unknown>) {
+        responsePromise = promise;
+      },
+    });
+
+    await expect(responsePromise).resolves.toBe(currentChunk);
   });
 
   it("uses network-first refresh for stable icon URLs", () => {
@@ -163,7 +386,7 @@ describe("SAKINA service worker safety boundary", () => {
 
   it("bounds the static cache to prevent unbounded growth across deployments", () => {
     expect(worker).toContain("const MAX_CACHE_ENTRIES = 100;");
-    expect(worker).toContain("const excess = requests.length - MAX_CACHE_ENTRIES;");
-    expect(worker).toContain("requests.slice(0, excess)");
+    expect(worker).toContain("const excess = evictable.length - MAX_CACHE_ENTRIES;");
+    expect(worker).toContain("evictable.slice(0, excess)");
   });
 });

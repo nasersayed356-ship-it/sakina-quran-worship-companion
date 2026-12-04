@@ -10,22 +10,59 @@ export function pauseOtherAudio(current: HTMLAudioElement) {
 }
 export function ArabicAudio({ src, label }: { src: string; label: string }) {
   const ref = useRef<HTMLAudioElement>(null);
+  const playAttemptRef = useRef(0);
+  const sourceRef = useRef(src);
+  sourceRef.current = src;
+  const isCurrentSource = (audio: HTMLAudioElement) => {
+    const expectedSrc = new URL(sourceRef.current, document.baseURI).href;
+    return audio.currentSrc === expectedSrc;
+  };
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState(false);
-  useEffect(() => { setError(false); setTime(0); setDuration(0); setPlaying(false); }, [src]);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
+  }, []);
+  useEffect(() => {
+    ++playAttemptRef.current;
+    setError(false); setTime(0); setDuration(0); setPlaying(false);
+  }, [src]);
+  useEffect(() => {
+    const audio = ref.current;
+    return () => {
+      ++playAttemptRef.current;
+      if (!audio) return;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    };
+  }, []);
   return <div className="space-y-2" aria-label={label}>
-    <audio ref={ref} src={src} preload="metadata" onPlay={(e) => { pauseOtherAudio(e.currentTarget); setPlaying(true); }} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} onError={() => setError(true)} />
+    <audio ref={ref} src={src} preload="metadata" onPlay={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio)) return; pauseOtherAudio(audio); setPlaying(true); }} onPause={(e) => { if (!isCurrentSource(e.currentTarget)) return; ++playAttemptRef.current; setPlaying(false); }} onEnded={(e) => { if (isCurrentSource(e.currentTarget)) setPlaying(false); }} onTimeUpdate={(e) => { if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime); }} onLoadedMetadata={(e) => { if (isCurrentSource(e.currentTarget)) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }} onError={(e) => { if (isCurrentSource(e.currentTarget)) setError(true); }} />
     <div className="flex items-center gap-3">
       <Button variant="outline" size="icon" title={playing ? "إيقاف مؤقت" : "تشغيل"} aria-label={playing ? "إيقاف التسجيل مؤقتًا" : "تشغيل التسجيل"} onClick={() => {
         const audio = ref.current;
         if (!audio) return;
-        if (playing) audio.pause(); else { setError(false); void audio.play().catch(() => setError(true)); }
+        if (playing) {
+          ++playAttemptRef.current;
+          audio.pause();
+        } else {
+          const attempt = ++playAttemptRef.current;
+          setError(false);
+          void audio.play().catch(() => {
+            if (playAttemptRef.current === attempt) setError(true);
+          });
+        }
       }}>{playing ? <Pause /> : <Play />}</Button>
       <Slider dir="ltr" className="flex-1" aria-label="موضع التسجيل" min={0} max={duration || 1} step={0.1} value={[Math.min(time, duration || 1)]} disabled={!duration} onValueChange={([v]) => { if (ref.current && v !== undefined) ref.current.currentTime = v; }} />
       <span className="text-xs tabular-nums">{audioTime(time)} / {audioTime(duration)}</span>
     </div>
-    {error && <p role="alert" className="text-sm text-destructive">تعذّر تشغيل التسجيل؛ أعد المحاولة أو تحقق من دعم صيغة الصوت.</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{offline ? "لا يوجد اتصال بالإنترنت. أعد الاتصال ثم اضغط تشغيل للمحاولة مجددًا." : "تعذّر تشغيل التسجيل؛ اضغط تشغيل لإعادة المحاولة أو تحقق من دعم صيغة الصوت."}</p>}
   </div>;
 }

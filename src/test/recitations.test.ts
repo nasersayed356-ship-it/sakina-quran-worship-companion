@@ -1,36 +1,384 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { RECITERS, audioUrl, nextAvailableSurah, reciterById, searchReciters } from "@/lib/recitations";
+import {
+  audioUrl,
+  nextAvailableSurah,
+  parseRecitersResponse,
+  reciterById,
+  searchReciters,
+} from "@/lib/recitations";
 
-describe("Verified recitation catalog", () => {
-  it("contains all ten requested reciters with actual official server paths", () => {
-    expect(RECITERS.map((r) => r.id)).toEqual(["sudais", "shuraim", "maher", "afasy", "abdulbasit", "minshawi", "husary", "mustafa-ismail", "shatri", "fares", "tablawi", "banna", "naina", "ajmi", "saad-ghamdi", "qatami", "yasser-dosari", "hazza"]);
-    const r = reciterById("sudais");
-    if (!r) throw new Error("Missing reciter");
-    expect(audioUrl(r, 1)).toBe("https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/001.mp3");
-    expect(audioUrl(r, 114)).toBe("https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/114.mp3");
+const payload = {
+  reciters: [
+    {
+      id: 12,
+      name: "قارئ تجريبي",
+      moshaf: [
+        {
+          id: 120,
+          name: "حفص عن عاصم - مرتل",
+          server: "https://server7.mp3quran.net/sample",
+          surah_total: 3,
+          moshaf_type: 11,
+          surah_list: "1,2,18",
+        },
+        {
+          id: 121,
+          name: "ورش عن نافع",
+          server: "https://server8.mp3quran.net/sample/",
+          surah_total: 1,
+          moshaf_type: 51,
+          surah_list: "1",
+        },
+      ],
+    },
+    {
+      id: 13,
+      name: "قارئة تجريبية",
+      moshaf: [{
+        id: 130,
+        name: "قالون عن نافع",
+        server: "https://server9.mp3quran.net/sample/",
+        surah_total: 114,
+        moshaf_type: 51,
+        surah_list: Array.from({ length: 114 }, (_, index) => index + 1).join(","),
+      }],
+    },
+  ],
+};
+
+describe("legacy adhan archive review boundary", () => {
+  it("distinguishes verified archive metadata from unperformed audio and rights review", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("إحالات إلى صفحات أرشيفية مستقلة لتسجيلات الأذان");
+    expect(library).toContain("حدود التوثيق: توثيق الرابط يعني مطابقة صفحة الأرشيف وعنوانها وبياناتها المتاحة فقط");
+    expect(library).toContain("ولا يعني الاستماع إلى الملف أو التحقق من سلامة الصوت");
+    expect(library).toContain("ولا يمنح حق التنزيل أو النسخ أو إعادة الاستضافة");
+    expect(library).toContain("قبل مراجعته صوتيًا والتحقق من الإذن اللازم");
   });
-  it("never substitutes audio when a surah is unavailable", () => {
-    const r = RECITERS[0];
-    if (!r) throw new Error("Missing reciter");
-    expect(audioUrl({ ...r, surahs: [1] }, 2)).toBeNull();
-    expect(audioUrl(r, 115)).toBeNull();
-    expect(audioUrl(r, 1.5)).toBeNull();
+});
+
+describe("legacy adhan archive metadata", () => {
+  it("preserves the official archive wording for Abdul Rahim Duwidar without claiming audio review", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("الأذان بصوت المبتهل الشيخ عبد الرحيم دويدار");
+    expect(library).toContain("عنوان صفحة الأرشيف الرسمي يصفه صراحةً بأنه «المبتهل الشيخ عبد الرحيم دويدار»");
+    expect(library).toContain("ولا يعني ذلك فحص الأداء أو المصاحبة الصوتية أو حقوق إعادة الاستخدام");
+    expect(library).toContain("https://misrquran.gov.eg/audio-details/a1bc4f40-f0b4-472e-8c80-eb9615c44350");
   });
-  it("navigates only available recordings without wrapping", () => {
-    const r = RECITERS[0];
-    if (!r) throw new Error("Missing reciter");
-    expect(nextAvailableSurah(r, 1, -1)).toBeNull();
-    expect(nextAvailableSurah(r, 114, 1)).toBeNull();
-    expect(nextAvailableSurah({ ...r, surahs: [1, 3] }, 1, 1)).toBe(3);
+});
+
+describe("rare ibtihal and tawashih archive review boundary", () => {
+  it("does not imply that archive links have passed the vocal-only audio review", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("تنبيه خاص بالابتهالات والتواشيح");
+    expect(library).toContain("لم يُفحص كل تسجيل للتحقق من خلوه من الآلات الموسيقية أو الإيقاعات أو المؤثرات");
+    expect(library).toContain("لا يُعتمد أي تسجيل ضمن مكتبة سكينة الصوتية المختارة قبل الاستماع إليه ومراجعته");
+    expect(library).toContain("ولا يُنزّل أو يُعاد نشره دون إذن واضح");
   });
-  it("lists only the 91 surahs the catalog publishes for Hazza al-Balushi", () => {
-    const r = reciterById("hazza");
-    if (!r) throw new Error("Missing reciter");
-    expect(r.surahs.length).toBe(91);
-    expect(audioUrl(r, 2)).toBeNull();
-    expect(nextAvailableSurah(r, 1, 1)).toBe(6);
+});
+
+describe("mixed adhan and ibtihal archive attribution", () => {
+  it("keeps the Toukhi archive item separate and exposes its conflicting attribution", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("مادة إذاعية مركّبة — ابتهال وأذان");
+    expect(library).toContain("ابتهال وأذان الفجر — الطوخي (اختلاف في الاسم)");
+    expect(library).toContain("عنوانًا ينسب المادة إلى الشيخ محمد الطوخي");
+    expect(library).toContain("وصف الصفحة اسم الشيخ أحمد الطوخي");
+    expect(library).toContain("ولا نصنفها تسجيل أذان منفردًا أو ابتهالًا خالصًا");
+    expect(library).toContain("لم يُفحص الصوت نفسه أو خلوه من المؤثرات");
   });
-  it("finds Arabic names despite diacritics", () => {
-    expect(searchReciters("العَفاسي").map((r) => r.id)).toEqual(["afasy"]);
+});
+
+describe("explicit archive performer attribution", () => {
+  it("keeps explicit Talat Hawash metadata consistent and leaves the unnamed item unattributed", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    const adook = library.split("\n").find((line) => line.includes("40ab47ba-0b8d-46f9-9db7-570d7ae66712"));
+    const praise = library.split("\n").find((line) => line.includes("5404f7c7-9660-4665-a258-23eb3b1fa5df"));
+    const unnamed = library.split("\n").find((line) => line.includes("8344276a-804e-470e-95e4-92bcdef952c7"));
+    expect(adook).toContain("طلعت هواش");
+    expect(adook).not.toContain("تُترك النسبة غير المذكورة");
+    expect(praise).toContain("طلعت هواش");
+    expect(praise).not.toContain("تُترك النسبة غير المذكورة");
+    expect(unnamed).toContain("تُترك النسبة غير المذكورة");
+  });
+});
+
+describe("same-title tawashih archive records", () => {
+  it("keeps the two official يا أيها المختار records distinct by source identity and attribution", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("سيد عطية ندا — تواشيح «يا أيها المختار»");
+    expect(library).toContain("https://misrquran.gov.eg/episodedetails/80fa5ceb-bf58-47ab-9565-bc1e2fcae5ca");
+    expect(library).toContain("يا أيها المختار — تواشيح للشيخ نصر الدين طوبار");
+    expect(library).toContain("https://misrquran.gov.eg/audio-details/c786ee10-c786-4173-8826-34c9e5200b5b");
+    expect(library).toContain("لا ندمج السجلين ولا ننسب أحدهما إلى الآخر");
+    expect(library).toContain("لا يُفترض تطابق الأداء أو الملف");
+  });
+});
+
+describe("archive source array syntax guard", () => {
+  it("keeps a comma after every archive record except the final array item", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    const arrayBody = library.match(/const RARE_RECITATION_SOURCES = \[([\s\S]*?)\n\];/)?.[1];
+    expect(arrayBody).toBeTruthy();
+    const records = (arrayBody ?? "").split("\n").filter((line) => line.trim().startsWith("{"));
+    expect(records.length).toBeGreaterThan(0);
+    records.forEach((line, index) => {
+      if (index < records.length - 1) expect(line.trimEnd()).toMatch(/},\s*$/);
+      else expect(line.trimEnd()).toMatch(/},?\s*$/);
+    });
+  });
+});
+
+describe("mixed archive material classification", () => {
+  it("clearly distinguishes compound radio evenings from standalone recitations", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    const compoundEvening = library.split("\n").find((line) => line.includes("b9c6b8db-6fd3-451a-8aa1-b9a57e4964a7"));
+    const standaloneIbtihal = library.split("\n").find((line) => line.includes("40ab47ba-0b8d-46f9-9db7-570d7ae66712"));
+    expect(compoundEvening).toContain("أمسية دينية مركبة");
+    expect(compoundEvening).toContain("تلاوة الشحات محمد أنور وابتهالات علي محمد الزاوي وكلمة دينية");
+    expect(standaloneIbtihal).toContain("ابتهال مستقل");
+    expect(library).toContain("هذا الفهرس يجمع أنواعًا مختلفة من مواد الأرشيف");
+    expect(library).toContain("ولا تقسيمها إلى ملفات مستقلة");
+    expect(library).toContain("ولا تمنح حق التنزيل أو إعادة النشر");
+  });
+});
+
+describe("rare audio archive source list", () => {
+  it("uses unique source identity even when two entries share an archive URL", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    const block = library.match(/const RARE_RECITATION_SOURCES = \[([\s\S]*?)\n\];/)?.[1];
+    expect(block).toBeTruthy();
+    const entries = [...(block ?? "").matchAll(/title: "([^"]+)"[^\n]*href: "([^"]+)"/g)];
+    expect(entries.length).toBeGreaterThan(0);
+    const identities = entries.map((entry) => `${entry[1]}:${entry[2]}`);
+    expect(new Set(identities).size).toBe(identities.length);
+    expect(library).toContain('key={`${source.title}:${source.href}`}');
+  });
+
+  it("requires complete metadata and secure external links for every archive record", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    const block = library.match(/const RARE_RECITATION_SOURCES = \[([\s\S]*?)\n\];/)?.[1];
+    expect(block).toBeTruthy();
+    const records = (block ?? "").split("\n").filter((line) => line.trim().startsWith("{"));
+    expect(records.length).toBeGreaterThan(0);
+    for (const record of records) {
+      expect(record).toMatch(/(?:["']?title["']?)\s*:\s*["'][^"']+["']/);
+      expect(record).toMatch(/(?:["']?type["']?)\s*:\s*["'][^"']+["']/);
+      expect(record).toMatch(/(?:["']?description["']?)\s*:\s*["'][^"']+["']/);
+      expect(record).toMatch(/(?:["']?href["']?)\s*:\s*["']https:\/\//);
+      expect(record).toMatch(/(?:["']?note["']?)\s*:\s*["'][^"']+["']/);
+    }
+  });
+});
+
+describe("global recitation player lifecycle", () => {
+  it("ignores stale play promise rejections after a newer attempt starts", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(player).toContain("const playAttemptRef = useRef(0);");
+    expect(player).toContain("const attempt = ++playAttemptRef.current;");
+    expect(player).toContain("if (playAttemptRef.current !== attempt) return;");
+  });
+
+  it("ignores delayed media events from a previously selected recitation source", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(player).toContain("const sourceRef = useRef<string | null>(null);");
+    expect(player).toContain("sourceRef.current = url;");
+    expect(player).toContain("const isCurrentSource = (audio: HTMLAudioElement) =>");
+    expect(player).toContain("return source !== null && audio.currentSrc === new URL(source, document.baseURI).href;");
+    expect(player).toContain("onEnded={(e) => { if (!isCurrentSource(e.currentTarget)) return;");
+    expect(player).toContain("if (!isCurrentSource(e.currentTarget)) return;");
+    expect(player).toContain("window.addEventListener(\"online\", update)");
+    expect(player).toContain("window.addEventListener(\"offline\", update)");
+    expect(player).toContain("onStalled=");
+    expect(player).toContain("sourceRef.current = null;");
+  });
+
+  it("releases the audio source on provider unmount and explicit close", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(player).toContain("audio.removeAttribute(\"src\");");
+    expect(player).toContain("audio.pause();");
+    expect(player).toContain("audio.load();");
+    expect(player).toContain("const audio = ref.current;");
+    expect(player).toContain("return () => {");
+    expect(player).toContain("++playAttemptRef.current;");
+    expect(player).toContain("setTrack(null);");
+    expect(player).toContain("audio.pause(); setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false);");
+  });
+
+  it("keeps the recitation provider above route content so navigation does not stop playback", () => {
+    const root = readFileSync("src/routes/__root.tsx", "utf8");
+    expect(root).toContain("<RecitationProvider>");
+    expect(root).toContain("<AppShell>");
+    expect(root.indexOf("<RecitationProvider>")).toBeLessThan(root.indexOf("<AppShell>"));
+    expect(root).toContain("<Outlet />");
+  });
+});
+
+describe("personal Arabic audio lifecycle", () => {
+  it("routes both global recitations and personal recordings through the same playback coordinator", () => {
+    const personal = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    const recitations = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(personal).toContain("pauseOtherAudio(e.currentTarget)");
+    expect(recitations).toContain("pauseOtherAudio(e.currentTarget)");
+  });
+
+  it("ignores stale play rejections after the source changes or playback is paused", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain("const playAttemptRef = useRef(0);");
+    expect(player).toContain("++playAttemptRef.current;\n    setError(false);");
+    expect(player).toContain("if (playAttemptRef.current === attempt) setError(true);");
+    expect(player).toContain("onPause={(e) => { if (!isCurrentSource(e.currentTarget)) return; ++playAttemptRef.current; setPlaying(false); }}");
+  });
+
+  it("ignores a delayed media error for a source that is no longer selected", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain("const sourceRef = useRef(src);");
+    expect(player).toContain("const expectedSrc = new URL(sourceRef.current, document.baseURI).href;");
+    expect(player).toContain("return audio.currentSrc === expectedSrc;");
+    expect(player).toContain("onError={(e) => { if (isCurrentSource(e.currentTarget)) setError(true); }}");
+    expect(player).toContain("const isCurrentSource = (audio: HTMLAudioElement) =>");
+    expect(player).toContain("if (!isCurrentSource(audio)) return;");
+    expect(player).toContain("onEnded={(e) => { if (isCurrentSource(e.currentTarget)) setPlaying(false); }}");
+    expect(player).toContain("if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime);");
+    expect(player).toContain("window.addEventListener(\"online\", update)");
+    expect(player).toContain("window.addEventListener(\"offline\", update)");
+  });
+
+  it("ignores empty currentSrc until the browser confirms the selected source", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain("return audio.currentSrc === expectedSrc;");
+    expect(player).not.toContain("return !audio.currentSrc || audio.currentSrc === expectedSrc;");
+  });
+
+  it("releases personal audio resources when its component unmounts", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain("const audio = ref.current;");
+    expect(player).toContain("audio.pause();");
+    expect(player).toContain("audio.removeAttribute(\"src\");");
+    expect(player).toContain("audio.load();");
+  });
+});
+
+describe("MP3Quran live recitation catalog", () => {
+  it("flattens each reciter's moshaf into a separate selectable entry", () => {
+    const entries = parseRecitersResponse(payload);
+    expect(entries).toHaveLength(3);
+    expect(entries.map((entry) => entry.id)).toEqual(["120", "121", "130"]);
+    expect(entries[0]?.name).toBe("قارئ تجريبي");
+    expect(entries[0]?.moshafName).toBe("حفص عن عاصم - مرتل");
+    expect(entries[1]?.moshafName).toBe("ورش عن نافع");
+    expect(entries[0]?.surahs).toEqual([1, 2, 18]);
+  });
+
+  it("uses the exact server and only the published surah list", () => {
+    const entries = parseRecitersResponse(payload);
+    const hafs = reciterById(entries, "120");
+    if (!hafs) throw new Error("Missing test moshaf");
+    expect(audioUrl(hafs, 18)).toBe("https://server7.mp3quran.net/sample/018.mp3");
+    expect(audioUrl(hafs, 3)).toBeNull();
+    expect(audioUrl(hafs, 115)).toBeNull();
+    expect(audioUrl(hafs, 1.5)).toBeNull();
+  });
+
+  it("revalidates the audio host at the URL construction boundary", () => {
+    const entries = parseRecitersResponse(payload);
+    const hafs = reciterById(entries, "120");
+    if (!hafs) throw new Error("Missing test moshaf");
+    expect(audioUrl({ ...hafs, server: "https://evil.example/audio/" }, 1)).toBeNull();
+    expect(audioUrl({ ...hafs, server: "http://server7.mp3quran.net/sample/" }, 1)).toBeNull();
+    expect(audioUrl({ ...hafs, server: "https://server7.mp3quran.net/sample/?redirect=evil" }, 1)).toBeNull();
+  });
+
+  it("normalizes trailing slashes and rejects untrusted or insecure audio hosts", () => {
+    const entries = parseRecitersResponse({
+      reciters: [{
+        id: 1,
+        name: "قارئ",
+        moshaf: [
+          { id: 1, name: "مصدر صحيح", server: "https://server.mp3quran.net/a", surah_total: 1, surah_list: "1" },
+          { id: 2, name: "مصدر غير آمن", server: "http://server.mp3quran.net/a/", surah_total: 1, surah_list: "1" },
+          { id: 3, name: "مضيف غير موثوق", server: "https://example.com/a/", surah_total: 1, surah_list: "1" },
+          { id: 4, name: "عنوان يحوي بيانات اعتماد", server: "https://user:pass@server.mp3quran.net/a/", surah_total: 1, surah_list: "1" },
+          { id: 5, name: "عنوان يحوي استعلامًا", server: "https://server.mp3quran.net/a/?next=example", surah_total: 1, surah_list: "1" },
+        ],
+      }],
+    });
+    expect(entries.map((entry) => entry.id)).toEqual(["1"]);
+    expect(entries[0]?.server).toBe("https://server.mp3quran.net/a/");
+  });
+
+  it("ignores malformed surah numbers, removes duplicates, and sorts coverage", () => {
+    const entries = parseRecitersResponse({
+      reciters: [{
+        id: 2,
+        name: "قارئ",
+        moshaf: [{ id: 2, name: "مصدر", server: "https://server.mp3quran.net/a/", surah_total: 4, surah_list: "18,1,1,0,115,x,2" }],
+      }],
+    });
+    expect(entries[0]?.surahs).toEqual([1, 2, 18]);
+  });
+
+
+  it("uses surah_list as the coverage source even if surah_total disagrees", () => {
+    const entries = parseRecitersResponse({
+      reciters: [{
+        id: 8,
+        name: "قارئ",
+        moshaf: [{ id: 80, name: "مصدر", server: "https://server.mp3quran.net/a/", surah_total: 114, surah_list: "1,18" }],
+      }],
+    });
+    expect(entries[0]?.declaredSurahTotal).toBe(114);
+    expect(entries[0]?.surahs).toEqual([1, 18]);
+  });
+
+
+  it("ignores duplicate moshaf IDs because the API defines them as unique", () => {
+    const entries = parseRecitersResponse({
+      reciters: [
+        { id: 12, name: "القارئ الأول", moshaf: [{ id: 120, name: "حفص", server: "https://server7.mp3quran.net/first", surah_total: 1, surah_list: "1" }] },
+        { id: 13, name: "القارئ الثاني", moshaf: [{ id: 120, name: "ورش", server: "https://server8.mp3quran.net/second", surah_total: 1, surah_list: "2" }] },
+      ],
+    });
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.reciterId).toBe(12);
+    expect(entries[0]?.name).toBe("القارئ الأول");
+    expect(entries[0]?.server).toBe("https://server7.mp3quran.net/first/");
+  });
+
+  it("rejects blank reciter and moshaf names instead of rendering empty choices", () => {
+    const entries = parseRecitersResponse({
+      reciters: [
+        { id: 1, name: "   ", moshaf: [{ id: 11, name: "مصدر", server: "https://server.mp3quran.net/a", surah_total: 1, surah_list: "1" }] },
+        { id: 2, name: "قارئ", moshaf: [{ id: 22, name: "   ", server: "https://server.mp3quran.net/b", surah_total: 1, surah_list: "1" }] },
+      ],
+    });
+    expect(entries).toEqual([]);
+    expect(() => parseRecitersResponse({
+      reciters: [
+        { id: 1, name: "   ", moshaf: [{ id: 11, name: "مصدر", server: "https://server.mp3quran.net/a", surah_total: 1, surah_list: "1" }] },
+      ],
+    })).toThrow("لم يتضمن فهرس MP3Quran");
+  });
+
+  it("rejects an unexpected or empty API response", () => {
+    expect(() => parseRecitersResponse({})).toThrow("صيغة فهرس القراء غير متوقعة");
+    expect(() => parseRecitersResponse({ reciters: [] })).toThrow("لم يتضمن فهرس MP3Quran");
+  });
+
+  it("searches by both reciter name and moshaf/rewayah name", () => {
+    const entries = parseRecitersResponse(payload);
+    expect(searchReciters(entries, "قارئ تجريبي").map((entry) => entry.id)).toEqual(["120", "121"]);
+    expect(searchReciters(entries, "ورش").map((entry) => entry.id)).toEqual(["121"]);
+  });
+
+  it("navigates only available surahs and does not wrap or guess", () => {
+    const entries = parseRecitersResponse(payload);
+    const hafs = reciterById(entries, "120");
+    if (!hafs) throw new Error("Missing test moshaf");
+    expect(nextAvailableSurah(hafs, 1, -1)).toBeNull();
+    expect(nextAvailableSurah(hafs, 2, 1)).toBe(18);
+    expect(nextAvailableSurah(hafs, 18, 1)).toBeNull();
+    expect(nextAvailableSurah(hafs, 3, 1)).toBeNull();
   });
 });

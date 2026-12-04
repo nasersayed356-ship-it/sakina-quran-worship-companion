@@ -4,7 +4,9 @@ import { IDBFactory } from "fake-indexeddb";
 import {
   defaultRecordingTitle,
   formatDuration,
+  preferredRecordingMimeType,
   loadReviewList,
+  readReviewList,
   REVIEW_STORAGE_KEY,
   recordingMetaSchema,
   saveReviewList,
@@ -13,7 +15,7 @@ import {
   type RecordingMeta,
   type ReviewItem,
 } from "@/lib/memorization";
-import { deleteRecording, getRecordingAudio, listRecordings, saveRecording, updateRecordingMeta } from "@/lib/recordings-db";
+import { deleteRecording, getRecordingAudio, listRecordings, listRecordingsWithStatus, saveRecording, updateRecordingMeta } from "@/lib/recordings-db";
 import { validateQuran } from "@/lib/quran";
 import quranJson from "@/data/quran/quran.json";
 
@@ -59,6 +61,25 @@ describe("verse range validation", () => {
   });
 });
 
+describe("recording MIME negotiation", () => {
+  it("selects the first browser-confirmed audio type", () => {
+    const supported = new Set(["audio/mp4", "audio/ogg"]);
+    expect(preferredRecordingMimeType((type) => supported.has(type))).toBe("audio/mp4");
+  });
+
+  it("leaves the format to the browser when no candidate is supported", () => {
+    expect(preferredRecordingMimeType(() => false)).toBeUndefined();
+    expect(preferredRecordingMimeType()).toBeUndefined();
+  });
+
+  it("continues probing if a capability check throws", () => {
+    expect(preferredRecordingMimeType((type) => {
+      if (type === "audio/webm;codecs=opus") throw new Error("probe failed");
+      return type === "audio/mp4";
+    })).toBe("audio/mp4");
+  });
+});
+
 describe("recording metadata", () => {
   it("builds an Arabic default title from surah and range", () => {
     expect(defaultRecordingTitle("الفاتحة", 1, 5)).toBe("تلاوة الفاتحة (1–5)");
@@ -70,6 +91,8 @@ describe("recording metadata", () => {
   it("rejects metadata with empty title or impossible surah", () => {
     expect(recordingMetaSchema.safeParse(meta({ title: "" })).success).toBe(false);
     expect(recordingMetaSchema.safeParse(meta({ surah: 200 })).success).toBe(false);
+    expect(recordingMetaSchema.safeParse(meta({ from: 8, to: 3 })).success).toBe(false);
+    expect(recordingMetaSchema.safeParse(meta({ from: 3, to: 3 })).success).toBe(true);
   });
 });
 
@@ -81,6 +104,8 @@ describe("IndexedDB recordings store", () => {
 
   it("saves, lists newest first, reads audio back, renames and deletes", async () => {
     const audio = new Blob(["fake-audio-bytes"], { type: "audio/webm" });
+    await expect(saveRecording(meta(), new Blob([], { type: "audio/webm" }), factory)).rejects.toThrow("Recording audio is empty");
+    expect(await listRecordings(factory)).toHaveLength(0);
     await saveRecording(meta(), audio, factory);
     await saveRecording(meta({ id: "r2", createdAt: "2026-10-24T11:00:00.000Z", title: "أحدث" }), audio, factory);
 
@@ -93,10 +118,112 @@ describe("IndexedDB recordings store", () => {
 
     await updateRecordingMeta(meta({ title: "اسم جديد" }), factory);
     expect((await listRecordings(factory)).find((r) => r.id === "r1")?.title).toBe("اسم جديد");
+    const audioAfterRename = await getRecordingAudio("r1", factory);
+    expect(audioAfterRename).not.toBeNull();
+    expect(await audioAfterRename!.text()).toBe("fake-audio-bytes");
+
+    await expect(updateRecordingMeta(meta({ id: "missing", title: "يتيم" }), factory)).rejects.toThrow("Recording metadata does not exist");
+    expect((await listRecordings(factory)).map((r) => r.id)).toEqual(["r2", "r1"]);
 
     await deleteRecording("r1", factory);
     expect(await listRecordings(factory)).toHaveLength(1);
     expect(await getRecordingAudio("r1", factory)).toBeNull();
+  });
+
+  it("does not overwrite an existing recording when an ID is reused", async () => {
+    await saveRecording(meta(), new Blob(["original-audio"], { type: "audio/webm" }), factory);
+    await expect(saveRecording(meta({ title: "نسخة بديلة" }), new Blob(["replacement-audio"], { type: "audio/webm" }), factory)).rejects.toBeDefined();
+    const listed = await listRecordings(factory);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.title).toBe(meta().title);
+    const audio = await getRecordingAudio("r1", factory);
+    expect(await audio?.text()).toBe("original-audio");
+  });
+
+  it("aborts the metadata write when storing audio fails synchronously", async () => {
+    // Functions cannot be structured-cloned by IndexedDB. The Blob-shaped
+    // value passes the size guard but forces the audio-store put() to fail.
+    const uncloneableAudio = Object.assign(() => undefined, {
+      size: 1,
+      type: "audio/webm",
+    }) as unknown as Blob;
+
+    await expect(saveRecording(meta(), uncloneableAudio, factory)).rejects.toBeDefined();
+    expect(await listRecordings(factory)).toHaveLength(0);
+    expect(await getRecordingAudio("r1", factory)).toBeNull();
+  });
+
+  it("does not return zero-byte or malformed stored audio", async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = factory.open("sakina.memorization.v1", 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("audio", "readwrite");
+      tx.objectStore("audio").put(new Blob([], { type: "audio/webm" }), "empty");
+      tx.objectStore("audio").put({ size: 12, type: 42 }, "malformed");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    expect(await getRecordingAudio("empty", factory)).toBeNull();
+    expect(await getRecordingAudio("malformed", factory)).toBeNull();
+    expect(await getRecordingAudio("missing", factory)).toBeNull();
+  });
+
+  it("reports corrupt metadata rows while preserving valid recordings", async () => {
+    await saveRecording(meta(), new Blob(["valid-audio"]), factory);
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = factory.open("sakina.memorization.v1", 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("meta", "readwrite");
+      tx.objectStore("meta").put({ id: "broken", title: "" });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    const result = await listRecordingsWithStatus(factory);
+    expect(result.status).toBe("partial");
+    expect(result.invalidRows).toBe(1);
+    expect(result.items.map((item) => item.id)).toEqual(["r1"]);
+    expect(await listRecordings(factory)).toHaveLength(1);
+  });
+
+  it("does not overwrite corrupt metadata when renaming a recording", async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = factory.open("sakina.memorization.v1", 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const original = { id: "broken", title: "" };
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("meta", "readwrite");
+      tx.objectStore("meta").put(original);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    await expect(updateRecordingMeta(meta({ id: "broken", title: "اسم جديد" }), factory)).rejects.toThrow("Recording metadata is corrupt");
+    const check = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = factory.open("sakina.memorization.v1", 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const saved = await new Promise<unknown>((resolve, reject) => {
+      const tx = check.transaction("meta", "readonly");
+      const request = tx.objectStore("meta").get("broken");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    check.close();
+    expect(saved).toEqual(original);
   });
 
   it("skips corrupt metadata rows instead of failing the whole list", async () => {
@@ -135,6 +262,27 @@ describe("review list persistence", () => {
     expect(saveReviewList(storage, [item])).toBe(true);
     expect(storage.getItem(REVIEW_STORAGE_KEY)).toContain("البقرة");
     expect(loadReviewList(storage)).toEqual([item]);
+  });
+
+  it("distinguishes missing, valid, corrupt, and unavailable review storage", () => {
+    const storage = memoryStorage();
+    expect(readReviewList(storage)).toEqual({ items: [], status: "missing" });
+    expect(saveReviewList(storage, [item])).toBe(true);
+    expect(readReviewList(storage)).toEqual({ items: [item], status: "ok" });
+    storage.setItem(REVIEW_STORAGE_KEY, "{not json");
+    expect(readReviewList(storage)).toEqual({ items: [], status: "corrupt" });
+    expect(saveReviewList(storage, [item])).toBe(false);
+    expect(storage.getItem(REVIEW_STORAGE_KEY)).toBe("{not json");
+    expect(readReviewList({ getItem: () => { throw new Error("blocked"); } })).toEqual({ items: [], status: "unavailable" });
+  });
+
+  it("does not replace a valid-looking list containing one malformed review item", () => {
+    const storage = memoryStorage();
+    const original = JSON.stringify([item, { id: "broken", title: "" }]);
+    storage.setItem(REVIEW_STORAGE_KEY, original);
+    expect(readReviewList(storage).status).toBe("corrupt");
+    expect(saveReviewList(storage, [item])).toBe(false);
+    expect(storage.getItem(REVIEW_STORAGE_KEY)).toBe(original);
   });
 
   it("returns empty list for missing or corrupt data", () => {

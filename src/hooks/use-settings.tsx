@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { defaultSettings, effectiveUiScale, loadSettings, saveSettings, type Settings } from "@/lib/settings";
+import { defaultSettings, effectiveUiScale, loadSettingsWithStatus, saveSettings, type Settings } from "@/lib/settings";
 
 type Ctx = {
   settings: Settings;
   ready: boolean;
+  persistenceAvailable: boolean | null;
   update: (patch: Partial<Settings>) => void;
   reset: () => void;
 };
@@ -13,15 +14,34 @@ const SettingsContext = createContext<Ctx | null>(null);
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [ready, setReady] = useState(false);
+  const [storageReadable, setStorageReadable] = useState<boolean | null>(null);
+  const [storageWritable, setStorageWritable] = useState<boolean | null>(null);
+  const persistenceAvailable = storageReadable === false || storageWritable === false
+    ? false
+    : storageReadable === true && storageWritable === true;
 
   useEffect(() => {
-    setSettings(loadSettings(window.localStorage));
+    let storage: Storage | undefined;
+    try {
+      storage = window.localStorage;
+    } catch {
+      storage = undefined;
+    }
+    const loaded = loadSettingsWithStatus(storage);
+    setSettings(loaded.settings);
+    setStorageReadable(loaded.available);
     setReady(true);
   }, []);
 
   useEffect(() => {
     if (!ready) return;
-    saveSettings(window.localStorage, settings);
+    let storage: Storage | undefined;
+    try {
+      storage = window.localStorage;
+    } catch {
+      storage = undefined;
+    }
+    setStorageWritable(saveSettings(storage, settings));
     const root = document.documentElement;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () =>
@@ -38,7 +58,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   // Reset display prefs but keep the welcome tour dismissed.
   const reset = useCallback(() => setSettings((s) => ({ ...defaultSettings, onboardingDone: s.onboardingDone })), []);
 
-  return <SettingsContext.Provider value={{ settings, ready, update, reset }}>{children}</SettingsContext.Provider>;
+  return <SettingsContext.Provider value={{ settings, ready, persistenceAvailable, update, reset }}>{children}</SettingsContext.Provider>;
 }
 
 export function useSettings() {

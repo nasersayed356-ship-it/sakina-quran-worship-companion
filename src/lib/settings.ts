@@ -42,14 +42,18 @@ export function parseSettings(raw: unknown): Settings {
   return result as Settings;
 }
 
-export function loadSettings(storage: Pick<Storage, "getItem"> | undefined): Settings {
-  if (!storage) return defaultSettings;
+export function loadSettingsWithStatus(storage: Pick<Storage, "getItem"> | undefined): { settings: Settings; available: boolean } {
+  if (!storage) return { settings: defaultSettings, available: false };
   try {
     const text = storage.getItem(SETTINGS_STORAGE_KEY);
-    return text ? parseSettings(JSON.parse(text)) : defaultSettings;
+    return { settings: text ? parseSettings(JSON.parse(text)) : defaultSettings, available: true };
   } catch {
-    return defaultSettings;
+    return { settings: defaultSettings, available: false };
   }
+}
+
+export function loadSettings(storage: Pick<Storage, "getItem"> | undefined): Settings {
+  return loadSettingsWithStatus(storage).settings;
 }
 
 export function saveSettings(storage: Pick<Storage, "setItem"> | undefined, settings: Settings) {

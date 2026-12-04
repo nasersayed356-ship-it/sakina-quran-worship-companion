@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "@/data/quran/quran.json";
-import { khatmaPortions, loadKhatma, nextPrayer, prayerTimes, qiblaBearing, saveKhatma } from "@/lib/worship";
+import { khatmaPortions, loadKhatma, loadKhatmaWithStatus, KHATMA_KEY, loadTasbihWithStatus, TASBIH_KEY, nextPrayer, prayerTimes, qiblaBearing, saveKhatma, saveTasbih } from "@/lib/worship";
 
 const makkah = { latitude: 21.4225, longitude: 39.8262 };
 const cairo = { latitude: 30.0444, longitude: 31.2357 };
@@ -24,6 +24,38 @@ describe("Worship calculations", () => {
   });
 });
 
+describe("Tasbih persistence", () => {
+  it("distinguishes missing, valid, corrupt, and unavailable counter storage", () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+    };
+    expect(loadTasbihWithStatus(storage)).toEqual({ counts: {}, status: "missing" });
+    expect(saveTasbih(storage, { subhanAllah: 33 })).toBe(true);
+    expect(loadTasbihWithStatus(storage)).toEqual({ counts: { subhanAllah: 33 }, status: "ok" });
+    values.set(TASBIH_KEY, "{bad");
+    expect(loadTasbihWithStatus(storage)).toEqual({ counts: {}, status: "corrupt" });
+    expect(saveTasbih(storage, { subhanAllah: 0 })).toBe(false);
+    expect(values.get(TASBIH_KEY)).toBe("{bad");
+    expect(loadTasbihWithStatus({ getItem: () => { throw new Error("blocked"); } })).toEqual({ counts: {}, status: "unavailable" });
+  });
+
+  it("does not overwrite invalid counter values or negative counts", () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+    };
+    expect(saveTasbih(storage, { subhanAllah: -1 })).toBe(false);
+    expect(values.has(TASBIH_KEY)).toBe(false);
+    values.set(TASBIH_KEY, JSON.stringify({ subhanAllah: "33" }));
+    const original = values.get(TASBIH_KEY);
+    expect(saveTasbih(storage, { subhanAllah: 34 })).toBe(false);
+    expect(values.get(TASBIH_KEY)).toBe(original);
+  });
+});
+
 describe("Khatma plan", () => {
   const counts = data.surahs.map((x) => x.count);
   it("covers all 6236 verses from 1:1 to 114:6 contiguously", () => {
@@ -36,13 +68,30 @@ describe("Khatma plan", () => {
     expect(() => khatmaPortions(counts, 0)).toThrow();
     expect(() => khatmaPortions(counts, 366)).toThrow();
   });
-  it("persists progress and ignores corrupt data", () => {
+  it("persists valid progress and distinguishes missing, valid, corrupt, and unavailable storage", () => {
     const m = new Map<string, string>();
     const st = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+    expect(loadKhatmaWithStatus(st)).toEqual({ plan: null, status: "missing" });
     expect(saveKhatma(st, { days: 30, start: "2026-10-30", done: [0, 1] })).toBe(true);
     expect(loadKhatma(st)?.done).toEqual([0, 1]);
-    m.set("sakina.khatma.v1", "{bad");
+    expect(loadKhatmaWithStatus(st).status).toBe("ok");
+    m.set(KHATMA_KEY, "{bad");
+    expect(loadKhatmaWithStatus(st)).toEqual({ plan: null, status: "corrupt" });
     expect(loadKhatma(st)).toBeNull();
+    expect(saveKhatma(st, { days: 7, start: "2026-10-30", done: [] })).toBe(false);
+    expect(m.get(KHATMA_KEY)).toBe("{bad");
+    expect(saveKhatma(st, null)).toBe(false);
+    expect(m.get(KHATMA_KEY)).toBe("{bad");
+    expect(loadKhatmaWithStatus({ getItem: () => { throw new Error("blocked"); } })).toEqual({ plan: null, status: "unavailable" });
+  });
+
+  it("rejects impossible calendar dates, duplicate completed days, and days outside the plan", () => {
+    const m = new Map<string, string>();
+    const st = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+    expect(saveKhatma(st, { days: 3, start: "2026-02-30", done: [] })).toBe(false);
+    expect(saveKhatma(st, { days: 3, start: "2026-02-28", done: [1, 1] })).toBe(false);
+    expect(saveKhatma(st, { days: 3, start: "2026-02-28", done: [3] })).toBe(false);
+    expect(m.has(KHATMA_KEY)).toBe(false);
   });
 });
 

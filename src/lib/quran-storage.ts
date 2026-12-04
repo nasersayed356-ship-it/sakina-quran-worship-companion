@@ -13,19 +13,74 @@ const readingSchema = z.object({
 export type ReadingState = z.infer<typeof readingSchema>;
 export const emptyReading: ReadingState = { last: null, bookmarks: [] };
 
-export function loadReading(storage: Pick<Storage, "getItem">): ReadingState {
+export type ReadingLoadStatus = "missing" | "ok" | "recovered" | "corrupt" | "unavailable";
+export type ReadingLoadResult = { state: ReadingState; status: ReadingLoadStatus };
+
+export function readReading(storage: Pick<Storage, "getItem">): ReadingLoadResult {
+  let raw: string | null;
   try {
-    const raw = storage.getItem(READING_STORAGE_KEY);
-    if (!raw) return emptyReading;
-    const result = readingSchema.safeParse(JSON.parse(raw));
-    return result.success ? result.data : emptyReading;
+    raw = storage.getItem(READING_STORAGE_KEY);
   } catch {
-    return emptyReading;
+    return { state: emptyReading, status: "unavailable" };
   }
+  if (raw === null) return { state: emptyReading, status: "missing" };
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { state: emptyReading, status: "corrupt" };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { state: emptyReading, status: "corrupt" };
+  }
+
+  const record = parsed as Record<string, unknown>;
+  let recovered = false;
+  const lastResult = positionSchema.nullable().safeParse(record.last ?? null);
+  const last = lastResult.success ? lastResult.data : null;
+  if (!lastResult.success) recovered = true;
+
+  const bookmarks: VersePosition[] = [];
+  const seen = new Set<string>();
+  if (record.bookmarks !== undefined && !Array.isArray(record.bookmarks)) recovered = true;
+  if (Array.isArray(record.bookmarks)) {
+    if (record.bookmarks.length > 6236) recovered = true;
+    for (const candidate of record.bookmarks.slice(0, 6236)) {
+      const result = positionSchema.safeParse(candidate);
+      if (!result.success) {
+        recovered = true;
+        continue;
+      }
+      const key = verseKey(result.data);
+      if (seen.has(key)) {
+        recovered = true;
+        continue;
+      }
+      seen.add(key);
+      bookmarks.push(result.data);
+    }
+  }
+
+  return {
+    state: { last, bookmarks },
+    status: recovered ? "recovered" : "ok",
+  };
 }
 
-export function saveReading(storage: Pick<Storage, "setItem">, state: ReadingState): boolean {
+export function loadReading(storage: Pick<Storage, "getItem">): ReadingState {
+  return readReading(storage).state;
+}
+
+export function saveReading(
+  storage: Pick<Storage, "getItem" | "setItem">,
+  state: ReadingState,
+): boolean {
   try {
+    // Recovered data may contain a valid part, but overwriting it would silently
+    // discard malformed records. Preserve the original until recovery is explicit.
+    const existing = readReading(storage);
+    if (existing.status !== "missing" && existing.status !== "ok") return false;
     storage.setItem(READING_STORAGE_KEY, JSON.stringify(readingSchema.parse(state)));
     return true;
   } catch {

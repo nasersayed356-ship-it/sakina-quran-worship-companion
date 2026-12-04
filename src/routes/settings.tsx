@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Settings as SettingsIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useSettings } from "@/hooks/use-settings";
 import { arabicDigits } from "@/lib/numerals";
 import type { Settings } from "@/lib/settings";
+import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup } from "@/lib/backup";
+import { decryptSakinaBackup, encryptSakinaBackup, isEncryptedSakinaBackup, MAX_BACKUP_FILE_BYTES } from "@/lib/backup-crypto";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -45,8 +47,15 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function SettingsPage() {
-  const { settings, update, reset } = useSettings();
+  const { settings, update, reset, persistenceAvailable } = useSettings();
   const [locating, setLocating] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupPassword, setBackupPassword] = useState("");
+  const [backupPasswordConfirm, setBackupPasswordConfirm] = useState("");
+  const [restorePassword, setRestorePassword] = useState("");
+  const [storagePersistence, setStoragePersistence] = useState<"idle" | "granted" | "denied" | "unsupported">("idle");
+  const [requestingPersistence, setRequestingPersistence] = useState(false);
+  const backupInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
   const locate = () => {
@@ -65,7 +74,7 @@ function SettingsPage() {
           },
         });
         setLocating(false);
-        toast.success("تم حفظ الموقع على هذا الجهاز");
+        toast.message("تم تحديد الموقع؛ راجع مؤشر الحفظ في صفحة الإعدادات.");
       },
       (err) => {
         setLocating(false);
@@ -81,8 +90,14 @@ function SettingsPage() {
         title="الإعدادات"
         icon={SettingsIcon}
         status="ready"
-        description="تُحفظ جميع الإعدادات تلقائياً على هذا الجهاز فقط، ولا تُرسل لأي خادم."
+        description="تُحفظ الإعدادات محلياً على هذا الجهاز عند إتاحة التخزين في المتصفح؛ ولا تُرسل من هذه الصفحة إلى خادم."
       />
+
+      {persistenceAvailable === false && (
+        <p role="status" aria-live="polite" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-foreground">
+          تعذّر حفظ الإعدادات على هذا الجهاز. قد يكون التخزين المحلي غير متاح أو محظوراً في المتصفح؛ وقد لا تبقى التغييرات بعد إغلاق الصفحة. تحقق من إعدادات المتصفح ثم أعد المحاولة.
+        </p>
+      )}
 
       <Card title="سهولة الاستخدام">
         <div className="flex items-center justify-between gap-4">
@@ -219,11 +234,185 @@ function SettingsPage() {
         </div>
       </Card>
 
+      <Card title="النسخ الاحتياطي والاستعادة">
+        <div className="space-y-2 rounded-xl border border-border p-3">
+          <p className="text-sm text-muted-foreground">
+            قد يحذف المتصفح بعض البيانات المحلية تلقائيًا عند ضغط مساحة الجهاز. يمكنك طلب تخزين دائم لهذا الموقع؛ القرار للمتصفح ولا يمنع حذف البيانات يدويًا أو فقدان الجهاز.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={requestingPersistence || storagePersistence === "granted"}
+              onClick={async () => {
+                if (!navigator.storage?.persist) {
+                  setStoragePersistence("unsupported");
+                  toast.message("هذا المتصفح لا يتيح طلب التخزين الدائم.");
+                  return;
+                }
+                setRequestingPersistence(true);
+                try {
+                  const granted = await navigator.storage.persist();
+                  setStoragePersistence(granted ? "granted" : "denied");
+                  toast.message(granted
+                    ? "وافق المتصفح على التخزين الدائم لهذا الموقع، مع بقاء النسخ الاحتياطي مهمًا."
+                    : "لم يمنح المتصفح التخزين الدائم؛ احتفظ بنسخة احتياطية خارج الجهاز.");
+                } catch {
+                  setStoragePersistence("denied");
+                  toast.error("تعذّر التحقق من طلب التخزين الدائم.");
+                } finally {
+                  setRequestingPersistence(false);
+                }
+              }}
+            >
+              {requestingPersistence ? "جارٍ طلب الحماية…" : storagePersistence === "granted" ? "التخزين الدائم مُفعّل" : "طلب التخزين الدائم"}
+            </Button>
+            {storagePersistence === "denied" && <span role="status" className="text-xs text-muted-foreground">لم يمنح المتصفح الطلب.</span>}
+            {storagePersistence === "unsupported" && <span role="status" className="text-xs text-muted-foreground">غير مدعوم في هذا المتصفح.</span>}
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          أنشئ ملفًا مشفّرًا يحفظ إعداداتك وموضع القراءة والعلامات والختمة والتسبيح ومراجعة الحفظ وتسجيلاتك الصوتية. يجري التشفير على جهازك ولا يُرسل الملف إلى أي خادم.
+        </p>
+        <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+          استخدم كلمة مرور قوية واحفظها في مكان آمن؛ لا يمكن استعادة الملف المشفّر دونها، ولا تحتفظ سكينة بكلمة المرور. يتضمن الملف بياناتك المحلية المدعومة والتسجيلات، وقد يحتوي موقعك المحفوظ. لا يتضمن كلمات المرور أو رموز الدخول. الاستعادة تضيف العناصر غير الموجودة فقط ولا تستبدل بيانات الجهاز. الحد الأقصى للنسخة 50 ميجابايت لحماية ذاكرة الهاتف والمتصفح.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="backup-password">كلمة مرور النسخة الجديدة</Label>
+            <input
+              id="backup-password"
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              maxLength={1024}
+              value={backupPassword}
+              onChange={(event) => setBackupPassword(event.currentTarget.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              dir="auto"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="backup-password-confirm">تأكيد كلمة المرور</Label>
+            <input
+              id="backup-password-confirm"
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              maxLength={1024}
+              value={backupPasswordConfirm}
+              onChange={(event) => setBackupPasswordConfirm(event.currentTarget.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              dir="auto"
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            disabled={backupBusy || persistenceAvailable === false}
+            onClick={async () => {
+              if (backupPassword.length < 12) {
+                toast.error("كلمة المرور يجب ألا تقل عن 12 حرفًا.");
+                return;
+              }
+              if (backupPassword !== backupPasswordConfirm) {
+                toast.error("كلمتا المرور غير متطابقتين.");
+                return;
+              }
+              setBackupBusy(true);
+              try {
+                const backup = await createSakinaBackup(window.localStorage);
+                const encrypted = await encryptSakinaBackup(backup, backupPassword);
+                const blob = new Blob([encrypted], { type: "application/json;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = `sakina-encrypted-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                toast.success("تم إنشاء نسخة احتياطية مشفّرة على جهازك.");
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "تعذّر إنشاء النسخة الاحتياطية.");
+              } finally {
+                setBackupPassword("");
+                setBackupPasswordConfirm("");
+                setBackupBusy(false);
+              }
+            }}
+          >
+            إنشاء نسخة مشفّرة
+          </Button>
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:max-w-sm">
+            <Label htmlFor="restore-backup-password">كلمة مرور الاستعادة</Label>
+            <input
+              id="restore-backup-password"
+              type="password"
+              autoComplete="current-password"
+              maxLength={1024}
+              value={restorePassword}
+              onChange={(event) => setRestorePassword(event.currentTarget.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              dir="auto"
+            />
+            <Button variant="outline" disabled={backupBusy} onClick={() => backupInputRef.current?.click()}>
+              اختيار ملف واستعادة
+            </Button>
+          </div>
+          <input
+            ref={backupInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            aria-label="اختيار ملف نسخة سكينة الاحتياطية"
+            onChange={async (event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (!file) return;
+              setBackupBusy(true);
+              try {
+                if (file.size > MAX_BACKUP_FILE_BYTES) {
+                  throw new Error("حجم ملف النسخة يتجاوز الحد المدعوم البالغ 50 ميجابايت.");
+                }
+                const raw = await file.text();
+                const encrypted = isEncryptedSakinaBackup(raw);
+                const backup = encrypted
+                  ? await decryptSakinaBackup(raw, restorePassword)
+                  : parseSakinaBackup(raw);
+                const date = new Date(backup.createdAt).toLocaleString("ar-EG");
+                const legacyWarning = encrypted
+                  ? ""
+                  : "\nتنبيه: هذا ملف قديم غير مشفّر. لا تتابع إلا إذا كنت تثق بمصدره.";
+                const accepted = window.confirm(
+                  `النسخة بتاريخ ${date}. تحتوي ${Object.keys(backup.localData).length} مجموعات بيانات و${backup.recordings.length} تسجيلات صوتية. ستُضاف البيانات غير الموجودة فقط، وستُترك بيانات هذا الجهاز كما هي.${legacyWarning} هل تريد المتابعة؟`,
+                );
+                if (!accepted) return;
+                const result = await restoreSakinaBackup(backup, window.localStorage);
+                toast.success(
+                  `استُعيدت ${result.restoredKeys.length} مجموعات بيانات و${result.importedRecordings} تسجيلات. تم تجاوز ${result.skippedKeys.length} مجموعات و${result.skippedRecordings} تسجيلات موجودة مسبقًا.`,
+                );
+                setRestorePassword("");
+                window.setTimeout(() => window.location.reload(), 700);
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "تعذّرت استعادة النسخة الاحتياطية.");
+              } finally {
+                setRestorePassword("");
+                setBackupBusy(false);
+              }
+            }}
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          يمكن استيراد النسخ القديمة غير المشفّرة، لكن سيظهر تحذير قبل الاستعادة. لا تخلط بين كلمة مرور النسخة وكلمة مرور حسابك.
+        </p>
+      </Card>
+
       <Button
         variant="outline"
         onClick={() => {
           reset();
-          toast.success("تمت إعادة الإعدادات الافتراضية");
+          toast.message("أُعيدت الإعدادات الافتراضية؛ وتظهر حالة الحفظ أعلى الصفحة.");
         }}
       >
         إعادة الإعدادات الافتراضية

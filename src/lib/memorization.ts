@@ -26,8 +26,34 @@ export const recordingMetaSchema = z.object({
   createdAt: z.string().min(1),
   durationMs: z.number().nonnegative().nullable().default(null),
   mimeType: z.string().default(""),
+}).refine((recording) => recording.to >= recording.from, {
+  message: "Recording end verse must not precede its start verse",
+  path: ["to"],
 });
 export type RecordingMeta = z.infer<typeof recordingMetaSchema>;
+
+/** Prefer a browser-confirmed audio container; never assume WebM on every platform. */
+const RECORDING_MIME_CANDIDATES = [
+  "audio/webm;codecs=opus",
+  "audio/mp4",
+  "audio/ogg;codecs=opus",
+  "audio/webm",
+  "audio/ogg",
+] as const;
+
+export function preferredRecordingMimeType(
+  isTypeSupported?: (mimeType: string) => boolean,
+): string | undefined {
+  if (!isTypeSupported) return undefined;
+  for (const mimeType of RECORDING_MIME_CANDIDATES) {
+    try {
+      if (isTypeSupported(mimeType)) return mimeType;
+    } catch {
+      // A broken capability probe must not prevent the browser-default path.
+    }
+  }
+  return undefined;
+}
 
 export function defaultRecordingTitle(surahName: string, from: number, to: number): string {
   return `تلاوة ${surahName} (${from}–${to})`;
@@ -56,19 +82,33 @@ export type ReviewItem = z.infer<typeof reviewItemSchema>;
 
 const reviewListSchema = z.array(reviewItemSchema).max(2000);
 
-export function loadReviewList(storage: Pick<Storage, "getItem">): ReviewItem[] {
+export type ReviewListLoadStatus = "missing" | "ok" | "corrupt" | "unavailable";
+export type ReviewListLoadResult = { items: ReviewItem[]; status: ReviewListLoadStatus };
+
+export function readReviewList(storage: Pick<Storage, "getItem">): ReviewListLoadResult {
+  let raw: string | null;
   try {
-    const raw = storage.getItem(REVIEW_STORAGE_KEY);
-    if (!raw) return [];
-    const result = reviewListSchema.safeParse(JSON.parse(raw));
-    return result.success ? result.data : [];
+    raw = storage.getItem(REVIEW_STORAGE_KEY);
   } catch {
-    return [];
+    return { items: [], status: "unavailable" };
+  }
+  if (raw === null) return { items: [], status: "missing" };
+  try {
+    const result = reviewListSchema.safeParse(JSON.parse(raw));
+    return result.success ? { items: result.data, status: "ok" } : { items: [], status: "corrupt" };
+  } catch {
+    return { items: [], status: "corrupt" };
   }
 }
 
-export function saveReviewList(storage: Pick<Storage, "setItem">, items: ReviewItem[]): boolean {
+export function loadReviewList(storage: Pick<Storage, "getItem">): ReviewItem[] {
+  return readReviewList(storage).items;
+}
+
+export function saveReviewList(storage: Pick<Storage, "getItem" | "setItem">, items: ReviewItem[]): boolean {
   try {
+    const existing = readReviewList(storage);
+    if (existing.status !== "missing" && existing.status !== "ok") return false;
     storage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviewListSchema.parse(items)));
     return true;
   } catch {

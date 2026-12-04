@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Bookmark, Copy, Share2, ArrowRight, ArrowLeft, Search, X, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { useSettings } from "@/hooks/use-settings";
 import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validPosition, type QuranData } from "@/lib/quran";
-import { emptyReading, loadReading, saveReading, toggleBookmark, verseKey, type ReadingState, type VersePosition } from "@/lib/quran-storage";
+import { emptyReading, readReading, READING_STORAGE_KEY, saveReading, toggleBookmark, verseKey, type ReadingState, type VersePosition } from "@/lib/quran-storage";
 import { cn } from "@/lib/utils";
 import { SurahRecitation } from "@/components/SurahRecitation";
 
@@ -26,14 +26,18 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   const [canShare, setCanShare] = useState(false);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const [storageWarning, setStorageWarning] = useState(false);
   const [jump, setJump] = useState("1");
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState("1");
   const readingRef = useRef(reading);
 
   useEffect(() => {
-    let saved: ReadingState = emptyReading;
-    try { saved = loadReading(window.localStorage); } catch { setStorageError(true); }
+    let loadResult: ReturnType<typeof readReading> = { state: emptyReading, status: "unavailable" };
+    try { loadResult = readReading(window.localStorage); } catch { /* localStorage access itself may throw */ }
+    let saved: ReadingState = loadResult.state;
+    setStorageError(loadResult.status === "unavailable" || loadResult.status === "corrupt");
+    setStorageWarning(loadResult.status === "recovered");
     saved = { last: saved.last && validPosition(data, saved.last) ? saved.last : null, bookmarks: saved.bookmarks.filter((b) => validPosition(data, b)) };
     readingRef.current = saved;
     setReading(saved);
@@ -45,7 +49,29 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     sync();
     window.addEventListener("online", sync);
     window.addEventListener("offline", sync);
-    return () => { window.removeEventListener("online", sync); window.removeEventListener("offline", sync); };
+    const syncReading = (event: StorageEvent) => {
+      if (event.key !== READING_STORAGE_KEY && event.key !== null) return;
+      try {
+        const result = readReading(window.localStorage);
+        const latest = result.state;
+        const next = {
+          last: latest.last && validPosition(data, latest.last) ? latest.last : null,
+          bookmarks: latest.bookmarks.filter((b) => validPosition(data, b)),
+        };
+        readingRef.current = next;
+        setReading(next);
+        setStorageError(result.status === "unavailable" || result.status === "corrupt");
+        setStorageWarning(result.status === "recovered");
+      } catch {
+        setStorageError(true);
+      }
+    };
+    window.addEventListener("storage", syncReading);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+      window.removeEventListener("storage", syncReading);
+    };
   }, [data]);
 
   useEffect(() => {
@@ -56,15 +82,29 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     return () => cancelAnimationFrame(frame);
   }, [position]);
 
-  const persist = (next: ReadingState) => {
+  const persist = useCallback((next: ReadingState) => {
     let ok = false;
     try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
     setStorageError(!ok);
+    if (ok) setStorageWarning(false);
     if (!ok) toast.error("تعذّر الحفظ على الجهاز؛ التغييرات متاحة لهذه الجلسة فقط");
     readingRef.current = next;
     setReading(next);
     return ok;
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!ready || !focus || !validPosition(data, focus)) return;
+    setPosition(focus);
+    setJump(String(focus.ayah));
+    setSelected([]);
+    setShowBookmarks(false);
+    const current = readingRef.current;
+    if (current.last?.surah !== focus.surah || current.last.ayah !== focus.ayah) {
+      persist({ ...current, last: focus });
+    }
+  }, [focus?.surah, focus?.ayah, data, ready, persist]);
+
   const open = (p: VersePosition) => {
     if (!validPosition(data, p)) return;
     if (p.surah !== position?.surah) { setSelected([]); setFrom("1"); setTo("1"); }
@@ -72,6 +112,41 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     persist({ ...readingRef.current, last: p });
   };
   const surah = position ? data.surahs[position.surah - 1] : undefined;
+
+  // Track the verse crossing a narrow band around the viewport center. This updates
+  // the saved reading position without changing React's selected position or
+  // calling scrollIntoView, so passive scrolling never causes a scroll jump.
+  useEffect(() => {
+    if (!ready || !surah || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.time - a.time);
+      const target = visible[0]?.target;
+      if (!target) return;
+      const match = /^(\d+):(\d+)$/.exec(target.getAttribute("data-verse") ?? "");
+      if (!match) return;
+      const next = { surah: Number(match[1]), ayah: Number(match[2]) };
+      if (next.surah !== surah.id || !validPosition(data, next)) return;
+      const current = readingRef.current;
+      if (current.last?.surah === next.surah && current.last.ayah === next.ayah) return;
+      const updated = { ...current, last: next };
+      let saved = false;
+      try { saved = saveReading(window.localStorage, updated); } catch { /* storage unavailable */ }
+      if (!saved) {
+        setStorageError(true);
+        return;
+      }
+      setStorageError(false);
+      setStorageWarning(false);
+      readingRef.current = updated;
+      setReading(updated);
+    }, { root: null, rootMargin: "-45% 0px -45% 0px", threshold: 0 });
+
+    document.querySelectorAll<HTMLElement>("article[data-verse]").forEach((verse) => observer.observe(verse));
+    return () => observer.disconnect();
+  }, [data, ready, surah?.id, persist]);
+
   const copy = async (ids: number[]) => {
     if (!surah) return;
     try {
@@ -96,13 +171,16 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     }
     setSelected(Array.from({ length: b - a + 1 }, (_, i) => a + i));
   };
+  const bookmarkKeys = useMemo(() => new Set(reading.bookmarks.map(verseKey)), [reading.bookmarks]);
+  const selectedSet = useMemo(() => new Set(selected), [selected]);
   const filtered = searchSurahs(data.surahs, query);
   if (!ready) return <p role="status">جارٍ استعادة موضع القراءة…</p>;
 
   return (
     <div className="space-y-5">
-      {offline && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><WifiOff className="size-4" />أنت غير متصل؛ النص المحمّل متاح في هذه الصفحة.</p>}
-      {storageError && <p role="alert" className="text-sm text-destructive">التخزين غير متاح؛ لن تُحفظ العلامات وموضع القراءة بعد إغلاق الصفحة.</p>}
+      {offline && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><WifiOff className="size-4" />قد لا يتوفر اتصال بالشبكة؛ النص المحمّل متاح في هذه الصفحة.</p>}
+      {storageError && <p role="alert" className="text-sm text-destructive">تعذّر الحفظ الآمن أو قراءة بيانات التخزين؛ حافظنا على البيانات القديمة، وقد لا تُحفظ التغييرات بعد إغلاق الصفحة.</p>}
+      {storageWarning && <p role="status" className="text-sm text-muted-foreground">استعدنا البيانات السليمة وتجاوزنا بعض السجلات التالفة؛ راجع العلامات المحفوظة.</p>}
       <div className="flex flex-wrap gap-2">
         <Button variant={!surah && !showBookmarks ? "default" : "outline"} onClick={() => { setPosition(null); setSelected([]); setShowBookmarks(false); }}><BookOpen />فهرس السور</Button>
         <Button variant={showBookmarks ? "default" : "outline"} onClick={() => setShowBookmarks(!showBookmarks)}><Bookmark />العلامات ({ar(reading.bookmarks.length)})</Button>
@@ -150,10 +228,10 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
         </div>}
         <div className="divide-y divide-border">{surah.verses.map((v) => {
           const p = { surah: surah.id, ayah: v.id };
-          const bookmarked = reading.bookmarks.some((b) => verseKey(b) === verseKey(p));
-          return <article key={v.id} id={`verse-${verseKey(p)}`} data-verse={verseKey(p)} className={cn("scroll-mt-40 px-2 py-5 sm:px-4", selected.includes(v.id) ? "bg-accent/40" : position?.ayah === v.id && "bg-secondary/40")}>
+          const bookmarked = bookmarkKeys.has(verseKey(p));
+          return <article key={v.id} id={`verse-${verseKey(p)}`} data-verse={verseKey(p)} className={cn("scroll-mt-40 px-2 py-5 sm:px-4", selectedSet.has(v.id) ? "bg-accent/40" : position?.ayah === v.id && "bg-secondary/40")}>
             <div className="mb-3 flex items-center gap-3">
-              <Checkbox aria-label={`تحديد الآية ${ar(v.id)}`} checked={selected.includes(v.id)} onCheckedChange={(checked) => setSelected((prev) => checked === true ? [...prev, v.id] : prev.filter((id) => id !== v.id))} />
+              <Checkbox aria-label={`تحديد الآية ${ar(v.id)}`} checked={selectedSet.has(v.id)} onCheckedChange={(checked) => setSelected((prev) => checked === true ? [...prev, v.id] : prev.filter((id) => id !== v.id))} />
               <Button variant="ghost" size="sm" aria-label={`حفظ موضع القراءة عند الآية ${ar(v.id)}`} onClick={() => open(p)}>الآية {ar(v.id)}</Button>
               <div className="ms-auto flex gap-1">
                 <Button variant="ghost" size="icon" aria-label={`نسخ الآية ${ar(v.id)}`} title="نسخ الآية" onClick={() => copy([v.id])}><Copy /></Button>
