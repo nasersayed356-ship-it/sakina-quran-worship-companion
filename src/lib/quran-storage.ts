@@ -73,22 +73,14 @@ export function loadReading(storage: Pick<Storage, "getItem">): ReadingState {
 }
 
 export function saveReading(
-  storage: Pick<Storage, "setItem"> & Partial<Pick<Storage, "getItem">>,
+  storage: Pick<Storage, "getItem" | "setItem">,
   state: ReadingState,
 ): boolean {
   try {
-    // Never overwrite an unreadable or structurally invalid existing value.
-    if (storage.getItem) {
-      const raw = storage.getItem(READING_STORAGE_KEY);
-      if (raw !== null) {
-        const existing: unknown = JSON.parse(raw);
-        if (!existing || typeof existing !== "object" || Array.isArray(existing)) return false;
-        const record = existing as Record<string, unknown>;
-        const hasValidLast = "last" in record && (record.last === null || positionSchema.safeParse(record.last).success);
-        const hasValidBookmarks = "bookmarks" in record && Array.isArray(record.bookmarks);
-        if (!hasValidLast && !hasValidBookmarks) return false;
-      }
-    }
+    // Recovered data may contain a valid part, but overwriting it would silently
+    // discard malformed records. Preserve the original until recovery is explicit.
+    const existing = readReading(storage);
+    if (existing.status !== "missing" && existing.status !== "ok") return false;
     storage.setItem(READING_STORAGE_KEY, JSON.stringify(readingSchema.parse(state)));
     return true;
   } catch {
