@@ -124,13 +124,23 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
         .sort((a, b) => b.time - a.time);
       const target = visible[0]?.target;
       if (!target) return;
-      const match = /^(\\d+):(\\d+)$/.exec(target.getAttribute("data-verse") ?? "");
+      const match = /^(\d+):(\d+)$/.exec(target.getAttribute("data-verse") ?? "");
       if (!match) return;
       const next = { surah: Number(match[1]), ayah: Number(match[2]) };
       if (next.surah !== surah.id || !validPosition(data, next)) return;
       const current = readingRef.current;
       if (current.last?.surah === next.surah && current.last.ayah === next.ayah) return;
-      persist({ ...current, last: next });
+      const updated = { ...current, last: next };
+      let saved = false;
+      try { saved = saveReading(window.localStorage, updated); } catch { /* storage unavailable */ }
+      if (!saved) {
+        setStorageError(true);
+        return;
+      }
+      setStorageError(false);
+      setStorageWarning(false);
+      readingRef.current = updated;
+      setReading(updated);
     }, { root: null, rootMargin: "-45% 0px -45% 0px", threshold: 0 });
 
     document.querySelectorAll<HTMLElement>("article[data-verse]").forEach((verse) => observer.observe(verse));
