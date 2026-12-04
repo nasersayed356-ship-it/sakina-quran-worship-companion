@@ -53,6 +53,8 @@ function SettingsPage() {
   const [backupPassword, setBackupPassword] = useState("");
   const [backupPasswordConfirm, setBackupPasswordConfirm] = useState("");
   const [restorePassword, setRestorePassword] = useState("");
+  const [storagePersistence, setStoragePersistence] = useState<"idle" | "granted" | "denied" | "unsupported">("idle");
+  const [requestingPersistence, setRequestingPersistence] = useState(false);
   const backupInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
@@ -233,6 +235,42 @@ function SettingsPage() {
       </Card>
 
       <Card title="النسخ الاحتياطي والاستعادة">
+        <div className="space-y-2 rounded-xl border border-border p-3">
+          <p className="text-sm text-muted-foreground">
+            قد يحذف المتصفح بعض البيانات المحلية تلقائيًا عند ضغط مساحة الجهاز. يمكنك طلب تخزين دائم لهذا الموقع؛ القرار للمتصفح ولا يمنع حذف البيانات يدويًا أو فقدان الجهاز.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={requestingPersistence || storagePersistence === "granted"}
+              onClick={async () => {
+                if (!navigator.storage?.persist) {
+                  setStoragePersistence("unsupported");
+                  toast.message("هذا المتصفح لا يتيح طلب التخزين الدائم.");
+                  return;
+                }
+                setRequestingPersistence(true);
+                try {
+                  const granted = await navigator.storage.persist();
+                  setStoragePersistence(granted ? "granted" : "denied");
+                  toast.message(granted
+                    ? "وافق المتصفح على التخزين الدائم لهذا الموقع، مع بقاء النسخ الاحتياطي مهمًا."
+                    : "لم يمنح المتصفح التخزين الدائم؛ احتفظ بنسخة احتياطية خارج الجهاز.");
+                } catch {
+                  setStoragePersistence("denied");
+                  toast.error("تعذّر التحقق من طلب التخزين الدائم.");
+                } finally {
+                  setRequestingPersistence(false);
+                }
+              }}
+            >
+              {requestingPersistence ? "جارٍ طلب الحماية…" : storagePersistence === "granted" ? "التخزين الدائم مُفعّل" : "طلب التخزين الدائم"}
+            </Button>
+            {storagePersistence === "denied" && <span role="status" className="text-xs text-muted-foreground">لم يمنح المتصفح الطلب.</span>}
+            {storagePersistence === "unsupported" && <span role="status" className="text-xs text-muted-foreground">غير مدعوم في هذا المتصفح.</span>}
+          </div>
+        </div>
         <p className="text-sm text-muted-foreground">
           أنشئ ملفًا مشفّرًا يحفظ إعداداتك وموضع القراءة والعلامات والختمة والتسبيح ومراجعة الحفظ وتسجيلاتك الصوتية. يجري التشفير على جهازك ولا يُرسل الملف إلى أي خادم.
         </p>
