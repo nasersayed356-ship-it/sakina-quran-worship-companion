@@ -93,6 +93,22 @@ describe("device-local reader persistence", () => {
     expect(saveReading(storage,toggleBookmark(loadReading(storage),p))).toBe(true);
     expect(loadReading(storage).bookmarks).toEqual([]);
   });
+  it("tracks the verse crossing the viewport center without forcing scroll position", () => {
+    const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
+    expect(reader).toContain("new IntersectionObserver((entries) =>");
+    expect(reader).toContain('rootMargin: "-45% 0px -45% 0px"');
+    expect(reader).toContain('document.querySelectorAll<HTMLElement>("article[data-verse]")');
+    expect(reader).toContain("persist({ ...current, last: next });");
+    expect(reader).toContain("return () => observer.disconnect();");
+    expect(reader).not.toContain("setPosition(next)");
+  });
+
+  it("does not overwrite a saved reading position when the observer is unavailable", () => {
+    const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
+    expect(reader).toContain('typeof IntersectionObserver === "undefined"');
+    expect(reader).toContain("if (!ready || !surah || typeof IntersectionObserver === \"undefined\") return;");
+  });
+
   it("updates the saved last-reading position for valid in-route focus changes", () => {
     const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
     expect(reader).toContain("if (!ready || !focus || !validPosition(data, focus)) return;");
