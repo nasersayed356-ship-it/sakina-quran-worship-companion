@@ -12,6 +12,7 @@ import {
 
 export const BACKUP_FORMAT = "sakina-local-backup";
 export const BACKUP_VERSION = 1;
+export const MAX_BACKUP_PLAINTEXT_BYTES = 36 * 1024 * 1024;
 
 const BACKUP_KEYS = [
   "sakina.settings.v1",
@@ -99,6 +100,26 @@ export async function createSakinaBackup(storage: Pick<Storage, "getItem">): Pro
 
   if (!recordingsSupported()) throw new Error("المتصفح لا يدعم مكتبة التسجيلات؛ لا يمكن ضمان نسخة احتياطية كاملة.");
   const recordings = await exportRecordingsForBackup();
+  const createdAt = new Date().toISOString();
+  const encoder = new TextEncoder();
+  const emptyBackupSize = encoder.encode(JSON.stringify({
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    createdAt,
+    localData,
+    recordings: [],
+  })).byteLength;
+  let projectedPlaintextBytes = emptyBackupSize - 2;
+  for (const [index, item] of recordings.entries()) {
+    const metadataEntry = encoder.encode(JSON.stringify({ meta: item.meta, audioBase64: "" })).byteLength;
+    projectedPlaintextBytes += (index === 0 ? 0 : 1) + metadataEntry + Math.ceil(item.audio.size / 3) * 4;
+    if (projectedPlaintextBytes > MAX_BACKUP_PLAINTEXT_BYTES) {
+      throw new Error("حجم النسخة يتجاوز الحد الآمن البالغ 36 ميجابايت قبل التشفير؛ لم يتم تحميل التسجيلات إلى الذاكرة.");
+    }
+  }
+  if (projectedPlaintextBytes > MAX_BACKUP_PLAINTEXT_BYTES) {
+    throw new Error("حجم النسخة يتجاوز الحد الآمن البالغ 36 ميجابايت قبل التشفير.");
+  }
   const encoded = await Promise.all(recordings.map(async ({ meta, audio }) => ({
     meta,
     audioBase64: bytesToBase64(new Uint8Array(await audio.arrayBuffer())),
@@ -106,7 +127,7 @@ export async function createSakinaBackup(storage: Pick<Storage, "getItem">): Pro
   return backupSchema.parse({
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
-    createdAt: new Date().toISOString(),
+    createdAt,
     localData,
     recordings: encoded,
   });
