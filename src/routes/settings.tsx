@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useSettings } from "@/hooks/use-settings";
 import { arabicDigits } from "@/lib/numerals";
 import type { Settings } from "@/lib/settings";
-import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup, serializeSakinaBackup } from "@/lib/backup";
+import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup } from "@/lib/backup";
+import { decryptSakinaBackup, encryptSakinaBackup, isEncryptedSakinaBackup } from "@/lib/backup-crypto";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -49,6 +50,9 @@ function SettingsPage() {
   const { settings, update, reset, persistenceAvailable } = useSettings();
   const [locating, setLocating] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
+  const [backupPassword, setBackupPassword] = useState("");
+  const [backupPasswordConfirm, setBackupPasswordConfirm] = useState("");
+  const [restorePassword, setRestorePassword] = useState("");
   const backupInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
@@ -230,40 +234,94 @@ function SettingsPage() {
 
       <Card title="النسخ الاحتياطي والاستعادة">
         <p className="text-sm text-muted-foreground">
-          أنشئ ملفًا يحفظ إعداداتك وموضع القراءة والعلامات والختمة والتسبيح ومراجعة الحفظ وتسجيلاتك الصوتية على جهازك. لا يُرسل الملف إلى أي خادم؛ احتفظ به في مكان آمن.
+          أنشئ ملفًا مشفّرًا يحفظ إعداداتك وموضع القراءة والعلامات والختمة والتسبيح ومراجعة الحفظ وتسجيلاتك الصوتية. يجري التشفير على جهازك ولا يُرسل الملف إلى أي خادم.
         </p>
         <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-          قد يكبر حجم الملف بسبب التسجيلات الصوتية. الملف غير مشفّر وقد يتضمن موقعك المحفوظ وتسجيلاتك الصوتية؛ لا يتضمن كلمات المرور أو رموز الدخول. احفظه في مكان خاص وآمن. الاستعادة تضيف العناصر غير الموجودة فقط، ولا تستبدل إعدادًا أو تسجيلًا محفوظًا حاليًا.
+          استخدم كلمة مرور قوية واحفظها في مكان آمن؛ لا يمكن استعادة الملف المشفّر دونها، ولا تحتفظ سكينة بكلمة المرور. يتضمن الملف بياناتك المحلية المدعومة والتسجيلات، وقد يحتوي موقعك المحفوظ. لا يتضمن كلمات المرور أو رموز الدخول. الاستعادة تضيف العناصر غير الموجودة فقط ولا تستبدل بيانات الجهاز.
         </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="backup-password">كلمة مرور النسخة الجديدة</Label>
+            <input
+              id="backup-password"
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              maxLength={1024}
+              value={backupPassword}
+              onChange={(event) => setBackupPassword(event.currentTarget.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              dir="auto"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="backup-password-confirm">تأكيد كلمة المرور</Label>
+            <input
+              id="backup-password-confirm"
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              maxLength={1024}
+              value={backupPasswordConfirm}
+              onChange={(event) => setBackupPasswordConfirm(event.currentTarget.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              dir="auto"
+            />
+          </div>
+        </div>
         <div className="flex flex-wrap gap-3">
           <Button
             disabled={backupBusy || persistenceAvailable === false}
             onClick={async () => {
+              if (backupPassword.length < 12) {
+                toast.error("كلمة المرور يجب ألا تقل عن 12 حرفًا.");
+                return;
+              }
+              if (backupPassword !== backupPasswordConfirm) {
+                toast.error("كلمتا المرور غير متطابقتين.");
+                return;
+              }
               setBackupBusy(true);
               try {
                 const backup = await createSakinaBackup(window.localStorage);
-                const blob = new Blob([serializeSakinaBackup(backup)], { type: "application/json;charset=utf-8" });
+                const encrypted = await encryptSakinaBackup(backup, backupPassword);
+                const blob = new Blob([encrypted], { type: "application/json;charset=utf-8" });
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement("a");
                 link.href = url;
-                link.download = `sakina-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                link.download = `sakina-encrypted-backup-${new Date().toISOString().slice(0, 10)}.json`;
                 document.body.appendChild(link);
                 link.click();
                 link.remove();
                 window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-                toast.success("تم تجهيز ملف النسخة الاحتياطية على جهازك.");
+                toast.success("تم إنشاء نسخة احتياطية مشفّرة على جهازك.");
               } catch (error) {
                 toast.error(error instanceof Error ? error.message : "تعذّر إنشاء النسخة الاحتياطية.");
               } finally {
+                setBackupPassword("");
+                setBackupPasswordConfirm("");
                 setBackupBusy(false);
               }
             }}
           >
-            إنشاء نسخة احتياطية
+            إنشاء نسخة مشفّرة
           </Button>
-          <Button variant="outline" disabled={backupBusy} onClick={() => backupInputRef.current?.click()}>
-            استعادة نسخة احتياطية
-          </Button>
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:max-w-sm">
+            <Label htmlFor="restore-backup-password">كلمة مرور الاستعادة</Label>
+            <input
+              id="restore-backup-password"
+              type="password"
+              autoComplete="current-password"
+              maxLength={1024}
+              value={restorePassword}
+              onChange={(event) => setRestorePassword(event.currentTarget.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              dir="auto"
+            />
+            <Button variant="outline" disabled={backupBusy} onClick={() => backupInputRef.current?.click()}>
+              اختيار ملف واستعادة
+            </Button>
+          </div>
           <input
             ref={backupInputRef}
             type="file"
@@ -276,16 +334,24 @@ function SettingsPage() {
               if (!file) return;
               setBackupBusy(true);
               try {
-                const backup = parseSakinaBackup(await file.text());
+                const raw = await file.text();
+                const encrypted = isEncryptedSakinaBackup(raw);
+                const backup = encrypted
+                  ? await decryptSakinaBackup(raw, restorePassword)
+                  : parseSakinaBackup(raw);
                 const date = new Date(backup.createdAt).toLocaleString("ar-EG");
+                const legacyWarning = encrypted
+                  ? ""
+                  : "\\nتنبيه: هذا ملف قديم غير مشفّر. لا تتابع إلا إذا كنت تثق بمصدره.";
                 const accepted = window.confirm(
-                  `النسخة بتاريخ ${date}. تحتوي ${Object.keys(backup.localData).length} مجموعات بيانات و${backup.recordings.length} تسجيلات صوتية. ستُضاف البيانات غير الموجودة فقط، وستُترك بيانات هذا الجهاز كما هي. هل تريد المتابعة؟`,
+                  `النسخة بتاريخ ${date}. تحتوي ${Object.keys(backup.localData).length} مجموعات بيانات و${backup.recordings.length} تسجيلات صوتية. ستُضاف البيانات غير الموجودة فقط، وستُترك بيانات هذا الجهاز كما هي.${legacyWarning} هل تريد المتابعة؟`,
                 );
                 if (!accepted) return;
                 const result = await restoreSakinaBackup(backup, window.localStorage);
                 toast.success(
                   `استُعيدت ${result.restoredKeys.length} مجموعات بيانات و${result.importedRecordings} تسجيلات. تم تجاوز ${result.skippedKeys.length} مجموعات و${result.skippedRecordings} تسجيلات موجودة مسبقًا.`,
                 );
+                setRestorePassword("");
                 window.setTimeout(() => window.location.reload(), 700);
               } catch (error) {
                 toast.error(error instanceof Error ? error.message : "تعذّرت استعادة النسخة الاحتياطية.");
@@ -295,6 +361,9 @@ function SettingsPage() {
             }}
           />
         </div>
+        <p className="text-xs text-muted-foreground">
+          يمكن استيراد النسخ القديمة غير المشفّرة، لكن سيظهر تحذير قبل الاستعادة. لا تخلط بين كلمة مرور النسخة وكلمة مرور حسابك.
+        </p>
       </Card>
 
       <Button
