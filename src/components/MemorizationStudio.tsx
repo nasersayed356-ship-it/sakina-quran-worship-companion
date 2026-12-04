@@ -59,6 +59,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   // Library
   const [storageOk, setStorageOk] = useState(true);
   const [libraryStatus, setLibraryStatus] = useState<"loading" | "ok" | "partial" | "unavailable">("loading");
+  const [invalidLibraryRows, setInvalidLibraryRows] = useState(0);
   const [library, setLibrary] = useState<RecordingMeta[]>([]);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
@@ -106,11 +107,13 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       if (mountedRef.current) {
         setLibrary(result.items);
         setLibraryStatus(result.status);
+        setInvalidLibraryRows(result.invalidRows);
       }
     }).catch(() => {
       if (mountedRef.current) {
         setStorageOk(false);
         setLibraryStatus("unavailable");
+        setInvalidLibraryRows(0);
       }
     });
     try {
@@ -275,6 +278,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       if (mountedRef.current) {
         setLibrary(result.items);
         setLibraryStatus(result.status);
+        setInvalidLibraryRows(result.invalidRows);
         setStorageOk(true);
       }
     } catch {
@@ -592,7 +596,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           <div>
             <h2 className="font-semibold">مكتبة التسجيلات ({ar(library.length)})</h2>
             {libraryStatus === "loading" && <p role="status" className="mt-1 text-xs text-muted-foreground">جارٍ فحص التسجيلات المحفوظة…</p>}
-            {libraryStatus === "partial" && <p role="alert" className="mt-2 text-sm text-destructive">تعذّرت قراءة بعض بيانات التسجيلات (المتضررة)؛ أظهرنا السجلات السليمة فقط ولم نحذف أي ملف.</p>}
+            {libraryStatus === "partial" && <p role="alert" className="mt-2 text-sm text-destructive">تعذّرت قراءة بيانات {ar(invalidLibraryRows)} من التسجيلات؛ أظهرنا السجلات السليمة فقط ولم نحذف أي ملف.</p>}
             {libraryStatus === "unavailable" && <p role="alert" className="mt-2 text-sm text-destructive">تعذّر الوصول إلى مكتبة التسجيلات؛ لم نعرضها كأنها فارغة.</p>}
           </div>
           <label className="space-y-1 text-xs">
@@ -615,7 +619,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         ) : libraryStatus === "unavailable" ? (
           <p role="alert" className="py-6 text-center text-sm text-destructive">تعذّر فحص المكتبة؛ لا يمكن تأكيد خلوّها من التسجيلات.</p>
         ) : !library.length ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">لا توجد تسجيلات سليمة قابلة للعرض حاليًا. التسجيلات تبقى على هذا الجهاز فقط.</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">{libraryStatus === "partial" ? "لم نعثر على تسجيلات سليمة قابلة للعرض؛ توجد بيانات تحتاج إلى استعادة. لم نحذف أي ملف." : "لا توجد تسجيلات بعد. اختر مقطعاً وسجّل تلاوتك لتظهر هنا؛ التسجيلات تبقى على هذا الجهاز فقط."}</p>
         ) : !filteredLibrary.length ? (
           <p role="status" className="py-6 text-center text-sm text-muted-foreground">لا توجد تسجيلات لهذه السورة.</p>
         ) : (
