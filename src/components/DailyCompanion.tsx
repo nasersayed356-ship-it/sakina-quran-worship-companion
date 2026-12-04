@@ -5,7 +5,7 @@ import { khatmaProgress, verseOfTheDay } from "@/lib/daily";
 import { useEffect, useState, type ReactNode } from "react";
 import { useSettings } from "@/hooks/use-settings";
 import { validateQuran } from "@/lib/quran";
-import { emptyReading, loadReading, type ReadingState } from "@/lib/quran-storage";
+import { emptyReading, readReading, type ReadingState, type ReadingLoadStatus } from "@/lib/quran-storage";
 import { loadReviewList, type ReviewItem } from "@/lib/memorization";
 import { formatCountdown, formatTime, khatmaDayIndex, khatmaPortions, loadKhatmaWithStatus, nextPrayer, PRAYER_NAMES, type KhatmaPlan, type KhatmaLoadStatus } from "@/lib/worship";
 
@@ -26,7 +26,7 @@ const linkCls = "font-medium text-primary underline-offset-4 hover:underline";
 export function DailyCompanion() {
   const { settings } = useSettings();
   const [now, setNow] = useState<Date | null>(null);
-  const [local, setLocal] = useState<{ reading: ReadingState; khatma: KhatmaPlan | null; khatmaStatus: KhatmaLoadStatus; review: ReviewItem[] } | null>(null);
+  const [local, setLocal] = useState<{ reading: ReadingState; readingStatus: ReadingLoadStatus; khatma: KhatmaPlan | null; khatmaStatus: KhatmaLoadStatus; review: ReviewItem[] } | null>(null);
   const { data } = useQuery(quranQuery);
 
   useEffect(() => {
@@ -34,9 +34,10 @@ export function DailyCompanion() {
     try {
       const storage = window.localStorage;
       const khatma = loadKhatmaWithStatus(storage);
-      setLocal({ reading: loadReading(storage), khatma: khatma.plan, khatmaStatus: khatma.status, review: loadReviewList(storage) });
+      const reading = readReading(storage);
+      setLocal({ reading: reading.state, readingStatus: reading.status, khatma: khatma.plan, khatmaStatus: khatma.status, review: loadReviewList(storage) });
     } catch {
-      setLocal({ reading: emptyReading, khatma: null, khatmaStatus: "unavailable", review: [] });
+      setLocal({ reading: emptyReading, readingStatus: "unavailable", khatma: null, khatmaStatus: "unavailable", review: [] });
     }
     const id = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(id);
@@ -106,7 +107,11 @@ export function DailyCompanion() {
           )}
         </Tile>
         <Tile icon={BookOpen} title="متابعة القراءة">
-          {local.reading.last ? (
+          {local.readingStatus === "corrupt" || local.readingStatus === "unavailable" ? (
+            <p role="alert">تعذّرت قراءة سجل موضع القراءة والعلامات؛ راجع المصحف دون مسح بيانات المتصفح.</p>
+          ) : local.readingStatus === "recovered" ? (
+            <p role="status">استُعيد جزء من سجل القراءة مع وجود بيانات تالفة؛ راجع المصحف قبل إجراء تغييرات جديدة.</p>
+          ) : local.reading.last ? (
             <Link to="/quran" search={{ surah: local.reading.last.surah, ayah: local.reading.last.ayah }} className={linkCls}>
               {name(local.reading.last.surah)} — الآية {local.reading.last.ayah.toLocaleString("ar-EG-u-nu-arab")}
             </Link>
