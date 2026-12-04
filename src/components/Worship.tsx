@@ -4,8 +4,8 @@ import { MapPin, RotateCcw, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/use-settings";
 import {
-  PRAYER_NAMES, formatCountdown, formatTime, khatmaPortions, loadKhatma, loadTasbih, nextPrayer, nightTimes,
-  prayerTimes, qiblaBearing, loadKhatmaWithStatus, saveKhatma, saveTasbih, type KhatmaPlan, type KhatmaLoadStatus,
+  PRAYER_NAMES, formatCountdown, formatTime, khatmaPortions, loadKhatma, loadTasbihWithStatus, nextPrayer, nightTimes,
+  prayerTimes, qiblaBearing, loadKhatmaWithStatus, saveKhatma, saveTasbih, type KhatmaPlan, type KhatmaLoadStatus, type TasbihLoadStatus,
 } from "@/lib/worship";
 
 import { NumericInput } from "@/components/NumericInput";
@@ -130,10 +130,32 @@ const TASBIH = [
 ];
 export function TasbihView() {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  const [storageStatus, setStorageStatus] = useState<TasbihLoadStatus | "loading">("loading");
   const [error, setError] = useState(false);
-  useEffect(() => setCounts(loadTasbih(window.localStorage)), []);
-  const set = (next: Record<string, number>) => { setCounts(next); setError(!saveTasbih(window.localStorage, next)); };
-  if (!counts) return null;
+  useEffect(() => {
+    try {
+      const result = loadTasbihWithStatus(window.localStorage);
+      setCounts(result.counts);
+      setStorageStatus(result.status);
+    } catch {
+      setCounts({});
+      setStorageStatus("unavailable");
+    }
+  }, []);
+  const set = (next: Record<string, number>) => {
+    try {
+      const saved = saveTasbih(window.localStorage, next);
+      setCounts(next);
+      setError(!saved);
+    } catch {
+      setError(true);
+    }
+  };
+  if (storageStatus === "loading" || !counts) return <p role="status">جارٍ استعادة عدّاد التسبيح…</p>;
+  if (storageStatus === "corrupt" || storageStatus === "unavailable") return <div className={card} role="alert">
+    <p className="font-medium">تعذّر استعادة عدّاد التسبيح المحفوظ.</p>
+    <p className="mt-2 text-sm text-muted-foreground">{storageStatus === "corrupt" ? "حافظنا على البيانات القديمة ولم نستبدلها بعدّادات جديدة. لا تمسح بيانات المتصفح أو تخزين الموقع." : "تعذّر الوصول إلى تخزين الجهاز؛ تحقق من إعدادات المتصفح ثم أعد فتح الصفحة."}</p>
+  </div>;
   return <div className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-3">{TASBIH.map((d) => { const c = counts[d.id] ?? 0; return <div key={d.id} className={card + " text-center space-y-2"}>
       <p className="font-display text-2xl">{d.text}</p>
