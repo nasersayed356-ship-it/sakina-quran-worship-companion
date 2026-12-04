@@ -1,11 +1,10 @@
 import { z } from "zod";
-import { parseSakinaBackup, serializeSakinaBackup, type SakinaBackup } from "@/lib/backup";
+import { MAX_BACKUP_PLAINTEXT_BYTES, parseSakinaBackup, serializeSakinaBackup, type SakinaBackup } from "@/lib/backup";
 
 export const ENCRYPTED_BACKUP_FORMAT = "sakina-encrypted-backup";
 export const ENCRYPTED_BACKUP_VERSION = 1;
 export const BACKUP_KDF_ITERATIONS = 600_000;
 export const BACKUP_PASSWORD_MIN_LENGTH = 12;
-export const MAX_BACKUP_PLAINTEXT_BYTES = 36 * 1024 * 1024;
 export const MAX_BACKUP_FILE_BYTES = 50 * 1024 * 1024;
 
 const aad = new TextEncoder().encode(
