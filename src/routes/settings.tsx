@@ -342,7 +342,7 @@ function SettingsPage() {
                 const date = new Date(backup.createdAt).toLocaleString("ar-EG");
                 const legacyWarning = encrypted
                   ? ""
-                  : "\\nتنبيه: هذا ملف قديم غير مشفّر. لا تتابع إلا إذا كنت تثق بمصدره.";
+                  : "\nتنبيه: هذا ملف قديم غير مشفّر. لا تتابع إلا إذا كنت تثق بمصدره.";
                 const accepted = window.confirm(
                   `النسخة بتاريخ ${date}. تحتوي ${Object.keys(backup.localData).length} مجموعات بيانات و${backup.recordings.length} تسجيلات صوتية. ستُضاف البيانات غير الموجودة فقط، وستُترك بيانات هذا الجهاز كما هي.${legacyWarning} هل تريد المتابعة؟`,
                 );
@@ -356,6 +356,7 @@ function SettingsPage() {
               } catch (error) {
                 toast.error(error instanceof Error ? error.message : "تعذّرت استعادة النسخة الاحتياطية.");
               } finally {
+                setRestorePassword("");
                 setBackupBusy(false);
               }
             }}
