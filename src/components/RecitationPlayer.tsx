@@ -52,17 +52,6 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     });
   };
   useEffect(() => {
-    const audio = ref.current;
-    if (!audio || !track) return;
-    ++playAttemptRef.current;
-    sourceRef.current = null;
-    audio.pause(); setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false);
-    const url = audioUrl(track.reciter, track.surah);
-    if (!url) { setError(true); return; }
-    sourceRef.current = url;
-    audio.src = url; audio.load(); begin();
-  }, [track]);
-  useEffect(() => {
     // Capture the element during setup; object refs may already be cleared by
     // the time a passive-effect cleanup runs during unmount.
     const audio = ref.current;
@@ -75,13 +64,30 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
       audio.load();
     };
   }, []);
+  // Start media directly inside the user's click handler. Deferring play() to
+  // an effect can lose the browser's transient user activation on Android.
+  const startTrack = (next: Track) => {
+    const audio = ref.current;
+    if (!audio) return;
+    const url = audioUrl(next.reciter, next.surah);
+    ++playAttemptRef.current;
+    sourceRef.current = null;
+    audio.pause();
+    setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false);
+    setTrack(next);
+    if (!url) { setError(true); return; }
+    sourceRef.current = url;
+    audio.src = url;
+    begin();
+  };
   const play = (next: Track) => {
-    if (track?.reciter.id === next.reciter.id && track.surah === next.surah) begin(); else setTrack(next);
+    if (track?.reciter.id === next.reciter.id && track.surah === next.surah) begin();
+    else startTrack(next);
   };
   const move = (step: -1 | 1) => {
     if (!track) return;
     const surah = nextAvailableSurah(track.reciter, track.surah, step);
-    if (surah) setTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}` });
+    if (surah) startTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}` });
   };
   return <PlayerContext.Provider value={{ track, play }}>
     <div className={track ? "has-recitation" : undefined}>{children}</div>
