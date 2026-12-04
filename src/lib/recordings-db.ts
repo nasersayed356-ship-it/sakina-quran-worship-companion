@@ -32,13 +32,8 @@ function wrapError(err: unknown): Error {
 
 function req<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    request.onsuccess = () => {
-      const db = request.result;
-      db.onversionchange = () => db.close();
-      resolve(db);
-    };
+    request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(wrapError(request.error));
-    request.onblocked = () => reject(new Error("Database upgrade is blocked by another open tab"));
   });
 }
 
