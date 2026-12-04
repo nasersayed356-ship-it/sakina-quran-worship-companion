@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "@/data/quran/quran.json";
-import { khatmaPortions, loadKhatma, loadKhatmaWithStatus, KHATMA_KEY, nextPrayer, prayerTimes, qiblaBearing, saveKhatma } from "@/lib/worship";
+import { khatmaPortions, loadKhatma, loadKhatmaWithStatus, KHATMA_KEY, loadTasbihWithStatus, TASBIH_KEY, nextPrayer, prayerTimes, qiblaBearing, saveKhatma, saveTasbih } from "@/lib/worship";
 
 const makkah = { latitude: 21.4225, longitude: 39.8262 };
 const cairo = { latitude: 30.0444, longitude: 31.2357 };
@@ -21,6 +21,38 @@ describe("Worship calculations", () => {
     expect(qiblaBearing(cairo)).toBeGreaterThan(134);
     expect(qiblaBearing(cairo)).toBeLessThan(138);
     expect(Number.isFinite(qiblaBearing(makkah))).toBe(true);
+  });
+});
+
+describe("Tasbih persistence", () => {
+  it("distinguishes missing, valid, corrupt, and unavailable counter storage", () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+    };
+    expect(loadTasbihWithStatus(storage)).toEqual({ counts: {}, status: "missing" });
+    expect(saveTasbih(storage, { subhanAllah: 33 })).toBe(true);
+    expect(loadTasbihWithStatus(storage)).toEqual({ counts: { subhanAllah: 33 }, status: "ok" });
+    values.set(TASBIH_KEY, "{bad");
+    expect(loadTasbihWithStatus(storage)).toEqual({ counts: {}, status: "corrupt" });
+    expect(saveTasbih(storage, { subhanAllah: 0 })).toBe(false);
+    expect(values.get(TASBIH_KEY)).toBe("{bad");
+    expect(loadTasbihWithStatus({ getItem: () => { throw new Error("blocked"); } })).toEqual({ counts: {}, status: "unavailable" });
+  });
+
+  it("does not overwrite invalid counter values or negative counts", () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+    };
+    expect(saveTasbih(storage, { subhanAllah: -1 })).toBe(false);
+    expect(values.has(TASBIH_KEY)).toBe(false);
+    values.set(TASBIH_KEY, JSON.stringify({ subhanAllah: "33" }));
+    const original = values.get(TASBIH_KEY);
+    expect(saveTasbih(storage, { subhanAllah: 34 })).toBe(false);
+    expect(values.get(TASBIH_KEY)).toBe(original);
   });
 });
 
