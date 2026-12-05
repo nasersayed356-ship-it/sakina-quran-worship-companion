@@ -256,7 +256,13 @@ describe("personal Arabic audio lifecycle", () => {
     expect(player).toContain("const playAttemptRef = useRef(0);");
     expect(player).toContain("++playAttemptRef.current;\n    setError(false);");
     expect(player).toContain("if (playAttemptRef.current === attempt) setError(true);");
-    expect(player).toContain("onPause={(e) => { if (!isCurrentSource(e.currentTarget)) return; ++playAttemptRef.current; setPlaying(false); }}");
+    expect(player).toContain("onPause={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.paused) return; ++playAttemptRef.current; setPlaying(false); }}");
+  });
+
+  it("ignores delayed pause and ended events after a new personal audio source starts", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain('onPause={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.paused) return;');
+    expect(player).toContain('onEnded={(e) => { const audio = e.currentTarget; if (isCurrentSource(audio) && audio.ended) setPlaying(false); }}');
   });
 
   it("ignores a delayed media error for a source that is no longer selected", () => {
