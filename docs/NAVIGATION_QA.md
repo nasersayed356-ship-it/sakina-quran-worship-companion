@@ -48,3 +48,29 @@
 ## Verification status
 
 The source-level regression tests assert router scroll restoration, normal router links, absence of a global popstate redirect, and accessible navigation landmarks. The manual device matrix above is a required test plan, not a report of tests already executed.
+
+
+## Recitation and audio continuity regression checks
+
+| Scenario | Expected behavior |
+| --- | --- |
+| Start a recitation, then disable network before enough audio is buffered | The player shows a recoverable error and pauses a stalled stream; it does not pretend the track completed |
+| Restore network connectivity | The error remains available for a deliberate retry; no audio starts automatically |
+| Tap retry after connectivity returns | The selected source is loaded again only after the user's action |
+| Switch reciter/surah while the previous source is waiting | Events from the previous source must not change the new track's state |
+| Pause the player, then deliver a delayed play rejection | The stale rejection must not replace the current paused state with an error |
+| Move the app/browser to the background and return | Do not force playback to resume; if the browser/OS paused media, show the paused state and wait for a user tap |
+| Finish the current surah | Stop at the end; do not advance or autoplay the next surah |
+| Start a personal recording while a recitation is playing, or vice versa | The shared audio coordinator pauses the other player; no overlapping app audio |
+| Repeat the scenarios on Android Chrome and desktop browsers | Verify the same manual-recovery behavior; record browser/device versions |
+
+### Offline detection caveat
+
+- `navigator.onLine` and the `online`/`offline` events are advisory hints, not proof that a specific audio host is reachable.
+- Media readiness is checked separately through `HTMLMediaElement.readyState`; a source without future buffered data is treated as unable to continue during a reported offline transition.
+- A retry remains available even when the browser reports offline, because network-status heuristics can be inaccurate.
+- Reconnection never invokes `play()`; the user must press Play or Retry.
+
+### Verification status
+
+These are manual regression steps for real desktop and Android devices. Source-level assertions cover the offline guard and the absence of automatic replay, but do not replace network-throttling, background/foreground, or real-device testing.
