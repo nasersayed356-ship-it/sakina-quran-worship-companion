@@ -257,6 +257,22 @@ describe("global recitation player lifecycle", () => {
 });
 
 describe("personal Arabic audio lifecycle", () => {
+  it("shows a retryable offline error for personal audio without enough buffered data", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain("const isOffline = !navigator.onLine;");
+    expect(player).toContain("audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA");
+    expect(player).toContain("setError(true);");
+    expect(player).toContain('window.addEventListener("online", update)');
+    expect(player).toContain('window.addEventListener("offline", update)');
+  });
+
+  it("does not call play automatically when personal audio connectivity returns", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    const connectivity = player.split("useEffect(() => {")[1]?.split("}, []);")[0] ?? "";
+    expect(connectivity).toContain("setOffline(isOffline)");
+    expect(connectivity).not.toContain("audio.play()");
+  });
+
   it("does not preload every personal recording before the user chooses to play it", () => {
     const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
     expect(player).toContain('preload="none"');
