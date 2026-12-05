@@ -196,6 +196,9 @@ describe("global recitation player lifecycle", () => {
     expect(player).toContain("audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA");
     expect(player).toContain("setError(true);");
     expect(player).toContain("setLoading(false);");
+    expect(player).toContain("audio.pause();");
+    expect(player).toContain("setPlaying(false);");
+    expect(player).not.toContain("disabled={offline} onClick={() => { ref.current?.load(); begin(); }}");
     expect(player).toContain('window.addEventListener("online", update)');
     expect(player).toContain('window.addEventListener("offline", update)');
     expect(player).not.toContain('window.addEventListener("online", () => begin())');
@@ -262,6 +265,8 @@ describe("personal Arabic audio lifecycle", () => {
     expect(player).toContain("const isOffline = !navigator.onLine;");
     expect(player).toContain("audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA");
     expect(player).toContain("setError(true);");
+    expect(player).toContain("audio.pause();");
+    expect(player).toContain("setPlaying(false);");
     expect(player).toContain('window.addEventListener("online", update)');
     expect(player).toContain('window.addEventListener("offline", update)');
   });
