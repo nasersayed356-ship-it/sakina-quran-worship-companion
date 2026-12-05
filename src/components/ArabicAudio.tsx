@@ -23,7 +23,15 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
   const [error, setError] = useState(false);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
-    const update = () => setOffline(!navigator.onLine);
+    const update = () => {
+      const isOffline = !navigator.onLine;
+      setOffline(isOffline);
+      const audio = ref.current;
+      // Reconnection only enables the user's retry; it never starts audio.
+      if (isOffline && audio && isCurrentSource(audio) && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+        setError(true);
+      }
+    };
     update();
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
