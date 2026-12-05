@@ -42,6 +42,8 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
       if (isOffline && audio && isCurrentSource(audio) && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
         setError(true);
         setLoading(false);
+        audio.pause();
+        setPlaying(false);
       }
     };
     update();
@@ -122,7 +124,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
           }} /></div>}
         </div>
         {loading && !error && <p role="status" className="text-xs text-muted-foreground">جارٍ تحميل التلاوة…</p>}
-        {error && <div role="alert" className="flex items-center gap-2 text-xs text-destructive"><span className="flex-1">{offline ? "الجهاز غير متصل بالشبكة. أعد الاتصال ثم اختر إعادة المحاولة." : "تعذّر تحميل التلاوة؛ يمكنك إعادة المحاولة أو اختيار قارئ آخر."}</span><Button variant="ghost" size="icon" aria-label="إعادة تحميل التلاوة" title="إعادة المحاولة" disabled={offline} onClick={() => { ref.current?.load(); begin(); }}><RotateCcw /></Button></div>}
+        {error && <div role="alert" className="flex items-center gap-2 text-xs text-destructive"><span className="flex-1">{offline ? "الجهاز غير متصل بالشبكة. أعد الاتصال ثم اختر إعادة المحاولة." : "تعذّر تحميل التلاوة؛ يمكنك إعادة المحاولة أو اختيار قارئ آخر."}</span><Button variant="ghost" size="icon" aria-label="إعادة تحميل التلاوة" title="إعادة المحاولة" onClick={() => { ref.current?.load(); begin(); }}><RotateCcw /></Button></div>}
       </div>
     </section>}
   </PlayerContext.Provider>;
