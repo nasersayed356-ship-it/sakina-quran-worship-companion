@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Pause, Play, SkipBack, SkipForward, X, RotateCcw, Volume2 } from "lucide-react";
+import { Pause, Play, SkipBack, SkipForward, X, RotateCcw, Volume2, Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { audioTime, audioUrl, nextAvailableSurah, type Reciter } from "@/lib/recitations";
@@ -22,6 +22,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [repeatSurah, setRepeatSurah] = useState(false);
   const [volume, setVolume] = useState(1);
   const [volumeSupported, setVolumeSupported] = useState(true);
   const names = useRef<string[]>([]);
@@ -50,7 +51,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   };
   return <PlayerContext.Provider value={{ track, play }}>
     <div className={track ? "has-recitation" : undefined}>{children}</div>
-    <audio ref={ref} preload="none" data-recitation-audio onPlay={(e) => { pauseOtherAudio(e.currentTarget); setPlaying(true); }} onPlaying={() => setLoading(false)} onWaiting={() => setLoading(true)} onPause={() => { setPlaying(false); setLoading(false); }} onEnded={() => { setPlaying(false); setLoading(false); }} onError={() => { setError(true); setLoading(false); setPlaying(false); }} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} />
+    <audio ref={ref} preload="none" data-recitation-audio onPlay={(e) => { pauseOtherAudio(e.currentTarget); setPlaying(true); }} onPlaying={() => setLoading(false)} onWaiting={() => setLoading(true)} onPause={() => { setPlaying(false); setLoading(false); }} onEnded={() => { if (!ref.current?.loop) setPlaying(false); setLoading(false); }} loop={repeatSurah} onError={() => { setError(true); setLoading(false); setPlaying(false); }} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} />
     {track && <section className="recitation-dock border-t border-border bg-card text-card-foreground" aria-label="مشغل التلاوات">
       <div className="mx-auto grid max-w-5xl gap-2 px-4 py-3">
         <div className="flex items-center gap-2">
@@ -58,6 +59,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
           <Button variant="ghost" size="icon" aria-label="السورة السابقة" title="السورة السابقة" disabled={!nextAvailableSurah(track.reciter, track.surah, -1)} onClick={() => move(-1)}><SkipForward /></Button>
           <Button size="icon" aria-label={playing ? "إيقاف التلاوة مؤقتًا" : "تشغيل التلاوة"} title={playing ? "إيقاف مؤقت" : "تشغيل"} onClick={() => { if (playing) ref.current?.pause(); else begin(); }}>{playing ? <Pause /> : <Play />}</Button>
           <Button variant="ghost" size="icon" aria-label="السورة التالية" title="السورة التالية" disabled={!nextAvailableSurah(track.reciter, track.surah, 1)} onClick={() => move(1)}><SkipBack /></Button>
+          <Button variant={repeatSurah ? "secondary" : "ghost"} size="icon" aria-label={repeatSurah ? "إيقاف تكرار السورة" : "تكرار السورة"} aria-pressed={repeatSurah} title={repeatSurah ? "تكرار السورة مفعّل" : "تكرار السورة"} onClick={() => setRepeatSurah((value) => !value)}><Repeat /></Button>
           <Button variant="ghost" size="icon" aria-label="إغلاق المشغل" title="إيقاف وإغلاق" onClick={() => { ref.current?.pause(); ref.current?.removeAttribute("src"); ref.current?.load(); setTrack(null); }}><X /></Button>
         </div>
         <div className="flex items-center gap-3">

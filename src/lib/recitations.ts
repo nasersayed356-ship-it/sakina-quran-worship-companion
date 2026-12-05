@@ -20,6 +20,14 @@ export const RECITERS = [
   { id: "saad-ghamdi", name: "سعد الغامدي", path: "saad-ghamdi/r1" },
   { id: "qatami", name: "ناصر القطامي", path: "nasser-qatami/r1" },
   { id: "yasser-dosari", name: "ياسر الدوسري", path: "yasser-dosari/r1" },
+  // Additional Ayat-listed reciters; audio paths checked against the public MP3Quran catalog.
+  { id: "ali-hudhaifi", name: "علي الحذيفي", path: "ali-hudhaifi/r1" },
+  { id: "abdullah-basfar", name: "عبد الله بصفر", path: "abdullah-basfar/r1" },
+  { id: "muhammad-ayyub", name: "محمد أيوب", path: "muhammad-ayyub/r1" },
+  { id: "hani-rifai", name: "هاني الرفاعي", path: "hani-rifai/r1" },
+  { id: "abdulmohsen-qasim", name: "عبد المحسن القاسم", path: "abdulmohsen-qasim/r1" },
+  { id: "khalifa-tunaiji", name: "خليفة الطنيجي", path: "khalifa-tunaiji/r1" },
+  { id: "yasser-salama", name: "ياسر سلامة", path: "yasser-salama/r1" },
   { id: "hazza", name: "هزاع البلوشي", path: "hazza-balushi/r1", list: "1,6,8,12,13,14,15,17,18,19,20,21,22,25,29,30,31,32,34,35,36,37,38,39,40,41,42,43,44,45,46,47,49,50,51,52,53,54,55,56,57,61,63,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114" },
 ].map(({ list, ...r }: { id: string; name: string; path: string; list?: string }) => ({ ...r, surahs: list ? list.split(",").map(Number) : Array.from({ length: 114 }, (_, i) => i + 1) }));
 export type Reciter = (typeof RECITERS)[number];
