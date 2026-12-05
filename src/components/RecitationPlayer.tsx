@@ -33,7 +33,17 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     return source !== null && audio.currentSrc === new URL(source, document.baseURI).href;
   };
   useEffect(() => {
-    const update = () => setOffline(!navigator.onLine);
+    const update = () => {
+      const isOffline = !navigator.onLine;
+      setOffline(isOffline);
+      const audio = ref.current;
+      // Do not restart playback on reconnect. Surface a retryable error only
+      // when the selected source has not buffered enough data to continue.
+      if (isOffline && audio && isCurrentSource(audio) && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+        setError(true);
+        setLoading(false);
+      }
+    };
     update();
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
