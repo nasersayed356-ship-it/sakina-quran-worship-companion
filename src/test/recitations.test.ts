@@ -190,6 +190,25 @@ describe("global recitation player lifecycle", () => {
     expect(player).toContain("if (playAttemptRef.current !== attempt) return;");
   });
 
+  it("surfaces an offline failure only when the selected source lacks buffered future data", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(player).toContain("const isOffline = !navigator.onLine;");
+    expect(player).toContain("audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA");
+    expect(player).toContain("setError(true);");
+    expect(player).toContain("setLoading(false);");
+    expect(player).toContain('window.addEventListener("online", update)');
+    expect(player).toContain('window.addEventListener("offline", update)');
+    expect(player).not.toContain('window.addEventListener("online", () => begin())');
+  });
+
+  it("does not autoplay a recitation when connectivity returns", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    const connectivity = player.split("useEffect(() => {")[1]?.split("}, []);")[0] ?? "";
+    expect(connectivity).toContain("setOffline(isOffline)");
+    expect(connectivity).not.toContain("begin()");
+    expect(connectivity).not.toContain("audio.play()");
+  });
+
   it("ignores delayed media events from a previously selected recitation source", () => {
     const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
     expect(player).toContain("const sourceRef = useRef<string | null>(null);");
