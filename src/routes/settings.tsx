@@ -10,7 +10,11 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSettings } from "@/hooks/use-settings";
 import { arabicDigits } from "@/lib/numerals";
-import type { Settings } from "@/lib/settings";
+import { SETTINGS_STORAGE_KEY, type Settings } from "@/lib/settings";
+import { READING_STORAGE_KEY } from "@/lib/quran-storage";
+import { KHATMA_KEY, TASBIH_KEY } from "@/lib/worship";
+import { REVIEW_STORAGE_KEY } from "@/lib/memorization";
+import type { BackupRestoreResult } from "@/lib/backup";
 import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup } from "@/lib/backup";
 import { decryptSakinaBackup, encryptSakinaBackup, isEncryptedSakinaBackup, MAX_BACKUP_FILE_BYTES } from "@/lib/backup-crypto";
 
@@ -46,10 +50,19 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const BACKUP_KEY_LABELS: Record<string, string> = {
+  [SETTINGS_STORAGE_KEY]: "الإعدادات والتفضيلات",
+  [READING_STORAGE_KEY]: "موضع القراءة والعلامات",
+  [KHATMA_KEY]: "خطة الختمة",
+  [TASBIH_KEY]: "عدادات التسبيح",
+  [REVIEW_STORAGE_KEY]: "قائمة مراجعة الحفظ",
+};
+
 function SettingsPage() {
   const { settings, update, reset, persistenceAvailable } = useSettings();
   const [locating, setLocating] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
+  const [restoreReport, setRestoreReport] = useState<BackupRestoreResult | null>(null);
   const [backupPassword, setBackupPassword] = useState("");
   const [backupPasswordConfirm, setBackupPasswordConfirm] = useState("");
   const [restorePassword, setRestorePassword] = useState("");
@@ -389,11 +402,9 @@ function SettingsPage() {
                 );
                 if (!accepted) return;
                 const result = await restoreSakinaBackup(backup, window.localStorage);
-                toast.success(
-                  `استُعيدت ${result.restoredKeys.length} مجموعات بيانات و${result.importedRecordings} تسجيلات. تم تجاوز ${result.skippedKeys.length} مجموعات و${result.skippedRecordings} تسجيلات موجودة مسبقًا.`,
-                );
+                setRestoreReport(result);
+                toast.message("اكتملت محاولة الاستعادة. راجع التقرير أسفل أدوات النسخ الاحتياطي، ثم حدّث الصفحة لتحميل البيانات المستعادة.");
                 setRestorePassword("");
-                window.setTimeout(() => window.location.reload(), 700);
               } catch (error) {
                 toast.error(error instanceof Error ? error.message : "تعذّرت استعادة النسخة الاحتياطية.");
               } finally {
@@ -403,6 +414,43 @@ function SettingsPage() {
             }}
           />
         </div>
+        {restoreReport && (
+          <section className="space-y-3 rounded-xl border border-border bg-muted/40 p-4" role="status" aria-live="polite">
+            <div>
+              <h3 className="font-semibold text-foreground">تقرير الاستعادة</h3>
+              <p className="mt-1 text-sm text-muted-foreground">أُضيفت العناصر غير الموجودة فقط، ولم تُستبدل أي بيانات كانت موجودة على هذا الجهاز.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg bg-background p-3">
+                <p className="text-sm font-medium">بيانات التطبيق</p>
+                <p className="mt-1 text-sm text-muted-foreground">أُضيفت: {restoreReport.restoredKeys.length} مجموعات</p>
+                <p className="text-sm text-muted-foreground">تُركت كما هي: {restoreReport.skippedKeys.length} مجموعات</p>
+                {restoreReport.restoredKeys.length > 0 && (
+                  <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
+                    {restoreReport.restoredKeys.map((key) => <li key={key}>{BACKUP_KEY_LABELS[key] ?? key}</li>)}
+                  </ul>
+                )}
+                {restoreReport.skippedKeys.length > 0 && (
+                  <div className="mt-2 text-sm">
+                    <p className="font-medium">لم تُستبدل (موجودة مسبقًا):</p>
+                    <ul className="list-disc space-y-1 ps-5">
+                      {restoreReport.skippedKeys.map((key) => <li key={key}>{BACKUP_KEY_LABELS[key] ?? key}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
+              <div className="rounded-lg bg-background p-3">
+                <p className="text-sm font-medium">التسجيلات الصوتية</p>
+                <p className="mt-1 text-sm text-muted-foreground">تم استيراد: {restoreReport.importedRecordings} تسجيلات</p>
+                <p className="text-sm text-muted-foreground">تم تجاوز: {restoreReport.skippedRecordings} تسجيلات بسبب وجود معرّف مسبقًا</p>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">قد تحتاج إلى تحديث الصفحة حتى تظهر مواضع القراءة والختمة والتسجيلات المستعادة في أقسامها.</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => window.location.reload()}>
+              تحديث سكينة بعد الاستعادة
+            </Button>
+          </section>
+        )}
         <p className="text-xs text-muted-foreground">
           يمكن استيراد النسخ القديمة غير المشفّرة، لكن سيظهر تحذير قبل الاستعادة. لا تخلط بين كلمة مرور النسخة وكلمة مرور حسابك.
         </p>
