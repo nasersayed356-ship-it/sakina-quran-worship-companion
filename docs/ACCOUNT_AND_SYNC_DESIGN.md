@@ -93,3 +93,29 @@ For each exposed table:
 - No automatic recording upload.
 - No change to Quran text, audio catalogue, local storage keys, authentication settings, remote Supabase configuration, or RLS until the implementation is separately reviewed and explicitly approved.
 - No cloud-sync completion claim until real multi-user and multi-device tests pass.
+
+
+## Application route and account-entry architecture review
+
+**Reviewed at branch HEAD:** `8ad2a8f7aad5c53ccb3ca9ae808debe4e12eb93b`.
+
+- The generated route tree currently contains the home page and feature routes for Quran, recitation, memorization, adhkar, prayer times, Qibla, khatma, calendar, favorites, and settings. It contains no account, sign-in, sign-up, or profile route.
+- `src/routes/__root.tsx` owns the shared document shell and wraps all child routes with `SettingsProvider`, `RecitationProvider`, and `AppShell`. This is the common application boundary, not a suitable place to require authentication for all users.
+- `src/components/AppShell.tsx` renders the desktop sidebar, mobile drawer, and mobile quick-navigation bar from `NAV_ITEMS`. Adding an account item there would make it a first-class navigation destination; that is not necessary for an optional account and would increase navigation clutter.
+- `src/routes/settings.tsx` already explains local persistence, location privacy, and encrypted local backup. It is the best initial entry point for a compact **الحساب والمزامنة الاختيارية** section, with a separate account route only after the user chooses to manage an account.
+- The home page quick-access cards are derived from `NAV_ITEMS`; do not add account sign-in there as a mandatory onboarding step.
+- `src/start.ts` registers `attachSupabaseAuth` as function middleware. The client middleware forwards the current access token when one exists; this does not authenticate an anonymous user or authorize private data access.
+- `src/integrations/supabase/auth-middleware.ts` contains `requireSupabaseAuth`, which verifies a bearer token with `supabase.auth.getClaims(token)` and provides the verified `userId` and claims in middleware context. However, this middleware is not registered globally and no account route or application sync server function currently applies it in the reviewed route tree.
+- Do not register `requireSupabaseAuth` globally: doing so would risk making the anonymous/offline application depend on a signed-in session. Apply verified authentication only to the future account/sync server functions and any explicitly protected account route group.
+- The settings provider reads and writes its own local settings state through `localStorage`. Account/session state should be a separate provider or isolated account feature; it must not gate `SettingsProvider`, the Quran reader, or worship routes.
+
+### Recommended staged UI and route design
+
+1. Add a small account/sync card inside Settings with three honest states: **غير مسجّل — البيانات على هذا الجهاز**, **مسجّل — المزامنة متوقفة**, and **المزامنة مفعّلة للفئات التي وافقت عليها**. Show only states that the server/client can actually verify.
+2. Keep the default action as **إنشاء حساب أو تسجيل الدخول (اختياري)**. The user must be able to dismiss the card and continue using every existing feature anonymously.
+3. Add a dedicated account-management route only for sign-in, sign-up, session status, consent categories, sync pause, export/delete cloud data, and sign-out. It must not replace or move the existing local backup controls.
+4. Keep authentication UI and session lifecycle separate from local reading/worship storage. Sign-out must never clear local progress or recordings.
+5. Protect each future server function that accesses private data by applying `requireSupabaseAuth` (or an equivalent verified-claims check) inside that server function. A protected route or client-side check alone is insufficient.
+6. Keep all current routes public and offline-capable. Only cloud actions should show a sign-in/network requirement; they must fail gracefully without blocking local reading and worship.
+
+This is an architecture recommendation only. No route, component, authentication middleware registration, storage key, Supabase schema, RLS policy, or remote setting was changed by this review.
