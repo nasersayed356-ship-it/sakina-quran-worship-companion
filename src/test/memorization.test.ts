@@ -285,6 +285,16 @@ describe("review list persistence", () => {
     expect(storage.getItem(REVIEW_STORAGE_KEY)).toBe(original);
   });
 
+  it("rejects duplicate review IDs and preserves the original stored list", () => {
+    const storage = memoryStorage();
+    const duplicateList = JSON.stringify([item, { ...item, note: "نسخة مكررة" }]);
+    storage.setItem(REVIEW_STORAGE_KEY, duplicateList);
+
+    expect(readReviewList(storage).status).toBe("corrupt");
+    expect(saveReviewList(storage, [item])).toBe(false);
+    expect(storage.getItem(REVIEW_STORAGE_KEY)).toBe(duplicateList);
+  });
+
   it("returns empty list for missing or corrupt data", () => {
     const storage = memoryStorage();
     expect(loadReviewList(storage)).toEqual([]);
