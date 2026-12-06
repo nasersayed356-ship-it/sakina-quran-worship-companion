@@ -80,7 +80,19 @@ export const reviewItemSchema = z.object({
 });
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 
-const reviewListSchema = z.array(reviewItemSchema).max(2000);
+const reviewListSchema = z.array(reviewItemSchema).max(2000).superRefine((items, context) => {
+  const seen = new Set<string>();
+  items.forEach((item, index) => {
+    if (seen.has(item.id)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Review list contains duplicate item IDs",
+        path: [index, "id"],
+      });
+    }
+    seen.add(item.id);
+  });
+});
 
 export type ReviewListLoadStatus = "missing" | "ok" | "corrupt" | "unavailable";
 export type ReviewListLoadResult = { items: ReviewItem[]; status: ReviewListLoadStatus };
