@@ -14,8 +14,7 @@ import { SETTINGS_STORAGE_KEY, type Settings } from "@/lib/settings";
 import { READING_STORAGE_KEY } from "@/lib/quran-storage";
 import { KHATMA_KEY, TASBIH_KEY } from "@/lib/worship";
 import { REVIEW_STORAGE_KEY } from "@/lib/memorization";
-import type { BackupRestoreResult } from "@/lib/backup";
-import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup } from "@/lib/backup";
+import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup, type BackupRestoreResult } from "@/lib/backup";
 import { decryptSakinaBackup, encryptSakinaBackup, isEncryptedSakinaBackup, MAX_BACKUP_FILE_BYTES } from "@/lib/backup-crypto";
 
 export const Route = createFileRoute("/settings")({
