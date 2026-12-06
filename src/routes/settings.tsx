@@ -383,6 +383,7 @@ function SettingsPage() {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = "";
               if (!file) return;
+              setRestoreReport(null);
               setBackupBusy(true);
               try {
                 if (file.size > MAX_BACKUP_FILE_BYTES) {
