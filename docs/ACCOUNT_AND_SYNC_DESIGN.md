@@ -195,3 +195,41 @@ This review adds no account UI, auth code, storage migration, server function, S
 - Test the same cases with two independent accounts and devices, including offline queue replay and sign-out. Do not claim cross-device sync until these tests and a deployed server-backed flow are verified.
 
 The current implementation remains a local encrypted backup and local-only data store. This section records design constraints only; it does not add cloud sync, alter local data, change backup format, or upload recordings.
+
+
+## Backup and restore test-coverage audit
+
+**Reviewed source files:** `src/lib/backup.ts`, `src/lib/backup-crypto.ts`, `src/lib/quran-storage.ts`, `src/lib/recordings-db.ts`, `src/routes/settings.tsx`, `src/test/backup.test.ts`, `src/test/backup-crypto.test.ts`, `src/test/memorization.test.ts`, and `src/test/worship.test.ts`. Source inspection only; test execution was not available in this review.
+
+### Existing test coverage confirmed in source
+
+- Backup tests cover validated export, rejection of corrupt supported local data, unsupported backup versions, malformed Base64 audio, merge-only local key restore, preserving an existing recording with the same ID, and importing a recording absent from the destination.
+- Encryption tests cover encrypt/decrypt round-trip, wrong password, tampered ciphertext, minimum password length, and rejection of downgraded KDF parameters.
+- Recording tests cover save/list/read/rename/delete, empty audio, ID collision refusal, transaction abort when an audio value cannot be structured-cloned, malformed/zero-byte audio, corrupt metadata reporting, and refusal to overwrite corrupt metadata.
+- Reading and worship tests cover corrupt/unavailable storage protection, duplicate bookmark filtering in the reader, invalid tasbih values, and khatma date/day validation.
+
+### Gaps that must be tested before calling restore production-hardened
+
+1. **Backup duplicate recording IDs:** `backupSchema` validates each recording but does not enforce unique IDs across the incoming array. The lower-level IndexedDB importer rejects duplicates later; add a parser-level test and preferably reject before any localStorage writes.
+2. **Restore rollback after partial progress:** no test currently forces a later localStorage write to fail after an earlier key was restored, or forces IndexedDB import to abort after local keys were added. Assert the original local keys and recording stores remain unchanged after each failure.
+3. **Existing corrupt destination keys:** current merge-only behavior skips any non-null destination key without validating it. This is non-destructive, but the UI must not imply that the corresponding backup data repaired that key. Add an explicit test and consider a per-key warning in the restore result.
+4. **Verse-to-surah validation:** the generic reading position schema allows ayah values up to 286 for every surah. The reviewed backup validation uses that generic schema and does not check the verified Quran dataset's actual ayah count for the selected surah. Add dataset-aware validation at backup import/export boundaries, without rewriting or silently dropping existing data.
+5. **Review record identity:** the review-list schema caps list size but does not enforce unique item IDs. Add duplicate-ID validation before future merge/sync logic; retain a safe recovery path for existing malformed local data.
+6. **Unencrypted legacy file path:** the settings UI accepts a non-encrypted legacy JSON backup after a warning. Add tests that the confirmation is required, cancellation performs no writes, and malformed/oversized legacy files are rejected before restore.
+7. **File and memory limits:** test the exact 50 MiB boundary, a file just over it, and the 36 MiB plaintext boundary. Include a large recording backup on a constrained mobile browser profile; the UI limit alone does not prove peak memory use is safe.
+8. **Browser storage failure:** test blocked localStorage reads/writes, IndexedDB open errors, quota exhaustion, blocked database upgrades, and browser shutdown/transaction abort during restore. Report partial/failed state honestly; never show a success toast on a failed restore.
+9. **Round-trip completeness:** add a fixture with all five local keys plus multiple recordings, and verify values, metadata, and audio bytes after encrypt/export/import. Include zero recordings and no local keys.
+10. **No silent overwrite:** test that a destination's existing settings, bookmarks, khatma, tasbih, review list, recording metadata, and audio remain byte-for-byte unchanged when IDs collide or a category already exists.
+
+### Technical interpretation
+
+IndexedDB read-write transactions provide an atomic boundary for the metadata/audio stores in the recording importer; an abort rolls back the changes made in that transaction. That guarantee does not extend to the separate localStorage writes performed by the outer backup restore. The current compensation loop is therefore best-effort across storage systems, not a global atomic restore. See the IndexedDB transaction references in the official platform documentation.
+
+The current settings screen also supports importing legacy unencrypted JSON after a confirmation warning. Keep this compatibility path explicit and tested; do not silently treat an unencrypted file as protected.
+
+### Next implementation order
+
+- First add parser-level unique-ID checks and the missing regression tests above.
+- Then add Quran-dataset-aware verse validation that refuses invalid imported references without mutating existing local data.
+- Only after those tests pass should restore UX be refined to report skipped, corrupt, and unavailable categories separately.
+- Do not change the existing backup format, remove legacy import, migrate local keys, or add cloud sync as part of this audit.
