@@ -137,6 +137,28 @@ describe("SAKINA local backup", () => {
     expect(await (await getRecordingAudio(recording.id))?.text()).toBe("device-audio");
   });
 
+  it("rolls back local additions when a later localStorage write fails", async () => {
+    const sourceStorage = memoryStorage();
+    sourceStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(defaultSettings));
+    sourceStorage.setItem(READING_STORAGE_KEY, JSON.stringify({
+      last: { surah: 1, ayah: 1 },
+      bookmarks: [],
+    }));
+    const backup = await createSakinaBackup(sourceStorage);
+
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const targetStorage = memoryStorage();
+    const originalSetItem = targetStorage.setItem.bind(targetStorage);
+    targetStorage.setItem = (key: string, value: string) => {
+      if (key === READING_STORAGE_KEY) throw new Error("Storage quota exceeded");
+      originalSetItem(key, value);
+    };
+
+    await expect(restoreSakinaBackup(backup, targetStorage)).rejects.toThrow("تعذّرت كتابة البيانات المحلية");
+    expect(targetStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+    expect(targetStorage.getItem(READING_STORAGE_KEY)).toBeNull();
+  });
+
   it("restores recording blobs when the destination has no matching ID", async () => {
     const sourceStorage = memoryStorage();
     await saveRecording(recording, new Blob(["portable-audio"], { type: "audio/webm" }));
