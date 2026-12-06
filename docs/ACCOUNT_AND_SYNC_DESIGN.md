@@ -119,3 +119,38 @@ For each exposed table:
 6. Keep all current routes public and offline-capable. Only cloud actions should show a sign-in/network requirement; they must fail gracefully without blocking local reading and worship.
 
 This is an architecture recommendation only. No route, component, authentication middleware registration, storage key, Supabase schema, RLS policy, or remote setting was changed by this review.
+
+
+## Authentication session lifecycle and offline-isolation review
+
+**Reviewed at branch HEAD:** `53c11a355d112576c1fe7552636ef05d6aabbd7b`.
+
+### Current implementation observations
+
+- `src/integrations/supabase/client.ts` creates a browser Supabase client with `persistSession: true` and `autoRefreshToken: true`. It uses `brokeredPreviewStorage()` as its auth storage.
+- `src/integrations/supabase/previewAuthStorage.ts` returns browser `localStorage` outside its recognized embedded preview zones. The brokered postMessage path is limited to those preview zones; it is not a general cross-device session mechanism.
+- The auth storage adapter directly accesses browser storage in several operations. A future optional account UI must treat storage access failures as an account/session availability problem, not as a reason to stop rendering the app. Do not initialize or read auth state as a prerequisite for `SettingsProvider`, Quran, worship, or offline routes.
+- `src/integrations/supabase/auth-attacher.ts` calls `supabase.auth.getSession()` in client middleware to forward an access token when present. Forwarding a locally stored token is transport behavior, not proof of identity or authorization.
+- `src/start.ts` registers this token-attacher globally for every server function. The lazy Supabase client factory throws when its required URL or publishable key is unavailable. Therefore, any future server function that inherits this global middleware may fail before its handler runs if the Supabase environment is not configured, even if that function is unrelated to accounts. This is a coupling to resolve deliberately before adding general-purpose server functions; do not solve it by removing CSRF protection.
+- `requireSupabaseAuth` validates the supplied bearer token with `getClaims(token)` and derives `userId` from the verified subject. It should be composed only into server functions that access private account/sync data, not installed as a global requirement for anonymous app functionality.
+- The repository snapshot contains no application account route or app-owned server function using Supabase. Session lifecycle, email verification, password reset, sign-out behavior, expired-session UX, and multi-device revocation are therefore not verified as product behavior.
+
+### Required account lifecycle behavior
+
+1. **Anonymous / local-only:** The app starts without waiting for Supabase, a network request, or browser auth storage. Quran and worship state continue to load from their existing local stores.
+2. **Sign-in requested:** Initialize the auth client only inside the account feature. If configuration, storage, or network is unavailable, show a clear account-only error and preserve the anonymous app.
+3. **Session restored:** Treat `getSession()` as a way to obtain the session/token for client behavior, not as server-side proof of identity. The server must validate the bearer token with `getClaims()` (or use `getUser()` when a fresh server-confirmed user record is required).
+4. **Session refresh:** Allow the Supabase client to refresh its session when online. A failed refresh must transition the account UI to an expired/re-authentication-needed state; it must not clear local reading or worship data.
+5. **Offline:** Keep the last known account display state clearly marked as not currently verified, and disable cloud operations with a retry path. Do not claim a sync or account status that could not be confirmed online.
+6. **Sign-out:** Call Supabase sign-out and confirm the resulting auth state. Clear only auth session state and any explicitly account-scoped in-memory cache. Never clear localStorage keys for reading, worship, settings, or IndexedDB recordings.
+7. **Account deletion:** Keep separate from sign-out and separate from local-data deletion. Require re-authentication/confirmation, delete server-owned data through an authorized server path, and explain that local data remains unless the user separately chooses to remove it.
+8. **Storage unavailable:** Account sign-in may be unavailable or require a separately designed supported storage strategy. The rest of SAKINA must remain usable; do not silently downgrade to insecure or ephemeral behavior while displaying a persistent-session promise.
+
+### Pre-implementation blockers and tests
+
+- Decouple global token attachment from mandatory Supabase client construction, or make its no-configuration/no-storage behavior explicitly safe and tested. Preserve the existing global CSRF middleware in `src/start.ts`.
+- Avoid accessing auth state from the root component or global settings provider. Keep account/session state in an isolated feature boundary.
+- Add tests for missing environment variables, blocked localStorage, offline startup, expired/invalid access tokens, refresh failure, sign-out without local-data loss, and direct invocation of protected server functions without a valid bearer token.
+- Verify two independent browser profiles/users, Android browser/PWA session restoration, and account sign-out while offline/online before making cross-device or session-revocation claims.
+
+This review adds no account UI, auth code, storage migration, server function, Supabase schema, RLS policy, or remote configuration. These findings are design constraints for the next implementation stage.
