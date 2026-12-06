@@ -154,3 +154,44 @@ This is an architecture recommendation only. No route, component, authentication
 - Verify two independent browser profiles/users, Android browser/PWA session restoration, and account sign-out while offline/online before making cross-device or session-revocation claims.
 
 This review adds no account UI, auth code, storage migration, server function, Supabase schema, RLS policy, or remote configuration. These findings are design constraints for the next implementation stage.
+
+
+## Local backup restore and future sync conflict review
+
+**Source review:** `src/lib/backup.ts`, `src/lib/backup-crypto.ts`, `src/lib/quran-storage.ts`, `src/lib/worship.ts`, `src/lib/memorization.ts`, and `src/lib/recordings-db.ts`. This is a source review, not a runtime test.
+
+### What the current local backup actually does
+
+- Backup format version 1 contains a fixed allowlist of five localStorage keys: settings, Quran reading/bookmarks, one khatma plan, tasbih totals, and memorization review items. It also exports personal recording metadata and audio blobs from IndexedDB.
+- Export validates the supported local values and refuses to produce a purportedly complete backup when localStorage cannot be read, a supported value is corrupt, IndexedDB is unavailable, or recording metadata/audio is missing, invalid, orphaned, or duplicated.
+- The encrypted envelope uses PBKDF2-SHA-256 with 600,000 iterations and AES-256-GCM. The backup password is used locally; this format is a user-controlled file, not a cloud-sync payload.
+- Restore is merge-only for localStorage: a key is written only when the destination key is absent. Existing keys are skipped, not overwritten—even if the existing value is corrupt. This protects existing data but means restore does not merge individual bookmarks, khatma progress, tasbih counts, or review entries into an already-present key.
+- If a localStorage write fails, restore attempts to remove keys it added. If the later IndexedDB recording import fails, it again attempts to remove those newly added keys. This is compensating rollback, not a single atomic transaction spanning localStorage and IndexedDB; rollback itself is best-effort.
+- Recording import is stronger within its own boundary: metadata and audio are inserted with `add()` in one IndexedDB read-write transaction across both stores. Existing IDs are skipped and duplicate IDs inside the incoming backup are rejected. A transaction failure aborts the recording writes together.
+- Reading bookmarks are identified by the stable verse pair `surah:ayah`; the reader rejects duplicate bookmark keys during validated load. The reading-position schema bounds surah and ayah independently, but this reviewed schema alone does not prove that an ayah number exists in that particular surah.
+- Khatma storage currently represents one plan with `days`, `start`, and completed day indexes. It has no plan ID or event history, so blindly combining two devices' `done` arrays cannot distinguish the same completion replayed twice from distinct activity.
+- Tasbih storage is a map of counter names to integer totals. It has no operation/event IDs or per-device sequence. Adding device totals together would double-count a counter after retries or repeated imports.
+- Memorization review entries have IDs and can be treated as individually addressable records, but the reviewed list schema does not enforce uniqueness of IDs or include an edit revision/deletion marker. Notes and status edits therefore need explicit conflict semantics before sync.
+- Personal recordings have stable IDs, but they remain device-local. Matching IDs are treated as the same recording and skipped during restore; different IDs are distinct records even if the audio sounds similar. Do not deduplicate recordings by title, surah range, or audio similarity.
+
+### Safe future sync rules — not implemented
+
+1. **Separate the three flows:** retain the current encrypted local backup as file export/import; design cloud sync as a distinct authenticated, consent-gated service; do not silently upload a backup file or its password.
+2. **Bookmark set:** use a unique key scoped to the authenticated user and verse identity (surah, ayah). Use idempotent insert semantics so replay cannot create a second bookmark. Deletion requires a tombstone or explicit remove event so an offline device cannot resurrect a removed bookmark.
+3. **Reading position:** keep a single logical current position per user (or explicitly per device if that is the selected product behavior). Attach a server revision and update time; if two devices advance concurrently, use a documented deterministic rule or ask the user to choose. Do not use untrusted client wall-clock time as the only conflict authority.
+4. **Khatma:** introduce a stable plan ID and separate completion event IDs before cross-device merging. Preserve multiple plans/history. Treat each completion as an idempotent event keyed by its ID; never union day indexes from unrelated plans.
+5. **Tasbih:** replace raw-total addition with uniquely identified increment operations (or a server-atomic increment with an idempotency key). A retry of one tap must have the same operation ID and must not count twice. Do not sum snapshots from devices.
+6. **Memorization review:** enforce unique item IDs; track record revision and updated/deleted state. Preserve distinct review events; resolve concurrent note/status edits by revision with a visible conflict path rather than silently merging free text.
+7. **Recording library:** exclude audio blobs and recording metadata from the first cloud-sync release. Any later upload needs a separate explicit user action, storage/retention limits, deletion behavior, and rights/privacy review. Keep existing local recordings intact on sign-out.
+8. **Sync queue:** persist each opted-in operation with a stable operation ID, category, schema version, base server revision, and retry state. The server must deduplicate operation IDs and return the authoritative revision. Never mark an operation synced until the server confirms it.
+9. **Deletion and consent:** represent cloud deletions with tombstones until all supported devices have observed them or a safe retention policy expires. Turning off a category must stop new uploads and explain whether existing cloud copies are retained or deleted.
+10. **Server boundary:** validate the authenticated user on every sync operation, derive ownership from verified claims, enforce RLS and unique constraints, and commit related changes in a database transaction. A unique conflict key plus idempotent insert/upsert can protect retries, but generic upsert alone is not a conflict-resolution policy.
+
+### Implementation gates
+
+- Do not change backup format v1 or current local storage keys as part of the sync design.
+- Before sync implementation, define IDs/revisions/tombstones and migration rules for the existing ID-less khatma plan and aggregate tasbih totals. A one-time initial snapshot may be offered with an explicit user-confirmed baseline; do not fabricate historical increment events.
+- Add tests for repeated import, partial localStorage failure, IndexedDB transaction abort, duplicate/missing recording IDs, repeated sync operation IDs, concurrent bookmark add/remove, two-device reading-position conflicts, khatma plan separation, tasbih retry deduplication, review-note conflicts, and deletion tombstones.
+- Test the same cases with two independent accounts and devices, including offline queue replay and sign-out. Do not claim cross-device sync until these tests and a deployed server-backed flow are verified.
+
+The current implementation remains a local encrypted backup and local-only data store. This section records design constraints only; it does not add cloud sync, alter local data, change backup format, or upload recordings.
