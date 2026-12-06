@@ -38,7 +38,19 @@ const backupSchema = z.object({
   recordings: z.array(z.object({
     meta: recordingMetaSchema,
     audioBase64: z.string().min(1).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
-  })),
+  })).superRefine((items, context) => {
+    const seen = new Set<string>();
+    items.forEach((item, index) => {
+      if (seen.has(item.meta.id)) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Backup contains duplicate recording IDs",
+          path: [index, "meta", "id"],
+        });
+      }
+      seen.add(item.meta.id);
+    });
+  }),
 }).strict();
 
 export type SakinaBackup = z.infer<typeof backupSchema>;
