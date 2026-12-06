@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup, serializeSakinaBackup } from "@/lib/backup";
 import { defaultSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
+import { READING_STORAGE_KEY } from "@/lib/quran-storage";
 import { saveRecording, getRecordingAudio } from "@/lib/recordings-db";
 import type { RecordingMeta } from "@/lib/memorization";
 
@@ -84,6 +85,21 @@ describe("SAKINA local backup", () => {
       recordings: [{ meta: recording, audioBase64: "not-base64!" }],
     });
     expect(() => parseSakinaBackup(malformed)).toThrow("صيغة النسخة الاحتياطية");
+  });
+
+  it.each([
+    ["last reading position", { last: { surah: 1, ayah: 8 }, bookmarks: [] }],
+    ["bookmark position", { last: null, bookmarks: [{ surah: 1, ayah: 8 }] }],
+  ])("rejects an impossible Quran verse in backup %s", (_label, reading) => {
+    const invalidReading = JSON.stringify({
+      format: "sakina-local-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      localData: { [READING_STORAGE_KEY]: JSON.stringify(reading) },
+      recordings: [],
+    });
+
+    expect(() => parseSakinaBackup(invalidReading)).toThrow("بيانات محلية تالفة");
   });
 
   it("rejects duplicate recording IDs before restore can begin", () => {
