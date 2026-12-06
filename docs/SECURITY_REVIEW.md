@@ -488,3 +488,43 @@ Supabase publishable keys are designed for client use, but environment files sho
 - Resolve Artifact Registry access before enabling CI.
 - Review the tracked .env hygiene issue without exposing values or rewriting repository history.
 - No hosting, environment, authentication, RLS, or production configuration was changed in this review.
+
+## Follow-up review — Supabase authentication wiring and database policy inventory
+
+**Reviewed branch head:** `b6992c39ff5aaab557ca9d7816ed0ca900288ac3`  
+**Scope:** Supabase integration modules, `src/start.ts`, route modules, repository tree, Supabase configuration, and Drizzle migration metadata.
+
+### 1. Authentication attachment is registered; server-side authorization is not demonstrated
+
+- `src/start.ts` registers `attachSupabaseAuth` as global function middleware. The browser middleware reads the current Supabase session and forwards its access token in the Authorization header.
+- `src/integrations/supabase/auth-middleware.ts` exports `requireSupabaseAuth`. It requires a Bearer JWT, validates its claims with Supabase Auth, and exposes the verified user ID and claims in the downstream function context.
+- The server-side `requireSupabaseAuth` middleware is not registered in `src/start.ts`, and no import/use of it was found in the route modules inspected. The tree contains no `*.functions.ts` or API route modules that demonstrate protected database operations.
+- Therefore, the presence of the client token-attacher must not be described as proof that server operations are authenticated or authorized. It transports credentials; it does not itself enforce per-user access.
+
+### 2. No database schema or RLS policy definitions are present in the repository snapshot
+
+- `supabase/config.toml` contains only the project identifier.
+- The repository tree contains no `supabase/migrations/`, `supabase/seed.sql`, or `supabase/tests/` files.
+- `drizzle/schema.ts` is intentionally blank, and `drizzle/migrations/meta/_journal.json` has an empty entries array.
+- No application table queries were found in the route modules inspected. This source snapshot therefore does not provide a reproducible database schema, grants, RLS policies, or SQL policy tests to review.
+- This does not prove that the remote Supabase project has no tables or policies: dashboard state and remote database configuration are outside this repository inspection.
+
+### 3. Elevated server client requires strict isolation
+
+- `src/integrations/supabase/client.server.ts` creates a server-side client using `SUPABASE_SERVICE_ROLE_KEY`. Its own comments correctly state that this key bypasses RLS and must never enter client bundles.
+- No import/use of `supabaseAdmin` was found in the route modules inspected. Keep this module isolated to trusted server-only handlers, and require explicit authorization before any administrative operation. Never import it from browser-facing route/component code.
+
+### 4. Required implementation gates before cloud accounts or sync are enabled
+
+1. Decide which data is truly cloud-backed; keep local-only Quran reading, bookmarks, khatma, tasbih, and recordings local unless the user explicitly enables account sync.
+2. For every cloud table, add versioned SQL migrations that create the table, enable RLS, revoke unnecessary grants, and add least-privilege policies tied to `auth.uid()`.
+3. Add SQL tests for anonymous and authenticated SELECT/INSERT/UPDATE/DELETE allow/deny cases, and run `supabase test db` against a disposable test project.
+4. Apply `requireSupabaseAuth` to every protected server function before it reads or mutates user data; derive ownership from the verified claims, never from a client-supplied user ID.
+5. Keep administrative/service-role operations separate, narrowly scoped, and independently authorized. Do not use an admin client as a shortcut around user RLS.
+6. Verify the remote project's actual schema, grants, policies, Storage buckets, and Auth settings before claiming the cloud account or synchronization feature is secure or complete.
+
+Supabase's current guidance requires RLS and least-privilege grants for exposed tables, and treats secret/service-role keys as privileged because they bypass RLS. See the official RLS and API-key guidance.
+
+### Decision and verification limits
+
+This is a repository-source inventory, not a live Supabase database audit. No remote SQL, Auth settings, user records, Storage policies, or keys were read or changed. No authentication, RLS, database migration, or production configuration was modified. No build, lint, unit test, browser test, SQL policy test, Android test, or deployment was run.
