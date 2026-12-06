@@ -86,6 +86,21 @@ describe("SAKINA local backup", () => {
     expect(() => parseSakinaBackup(malformed)).toThrow("صيغة النسخة الاحتياطية");
   });
 
+  it("rejects duplicate recording IDs before restore can begin", () => {
+    const duplicateIds = JSON.stringify({
+      format: "sakina-local-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      localData: {},
+      recordings: [
+        { meta: recording, audioBase64: "YQ==" },
+        { meta: recording, audioBase64: "Yg==" },
+      ],
+    });
+
+    expect(() => parseSakinaBackup(duplicateIds)).toThrow("صيغة النسخة الاحتياطية");
+  });
+
   it("restores only missing local keys and preserves existing recording IDs", async () => {
     const sourceStorage = memoryStorage();
     sourceStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(defaultSettings));
