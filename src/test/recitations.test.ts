@@ -456,3 +456,36 @@ describe("MP3Quran live recitation catalog", () => {
     expect(nextAvailableSurah(hafs, 3, 1)).toBeNull();
   });
 });
+
+describe("audio player accessibility", () => {
+  it("keeps technical media elements out of the screen-reader and keyboard flow", () => {
+    const recitations = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    const personal = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(recitations).toContain('aria-hidden="true" tabIndex={-1}');
+    expect(personal).toContain('aria-hidden="true" tabIndex={-1}');
+  });
+
+  it("gives personal audio controls a named group and announces loading without announcing every time update", () => {
+    const personal = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(personal).toContain('role="group" aria-label={label}');
+    expect(personal).toContain('role="status"');
+    expect(personal).toContain("جارٍ تحميل التسجيل");
+    expect(personal).toContain('onWaiting=');
+    expect(personal).toContain('onStalled=');
+    expect(personal).toContain("setLoading(false)");
+    expect(personal).not.toContain('aria-live="assertive"');
+  });
+
+  it("preserves large touch targets and named controls for audio playback and seeking", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    const personal = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    const button = readFileSync("src/components/ui/button.tsx", "utf8");
+    const slider = readFileSync("src/components/ui/slider.tsx", "utf8");
+    expect(player).toContain('aria-label="موضع التلاوة"');
+    expect(personal).toContain('aria-label="موضع التسجيل"');
+    expect(player).toContain('aria-label="تشغيل التلاوة"');
+    expect(personal).toContain('aria-label={playing ? "إيقاف التسجيل مؤقتًا" : "تشغيل التسجيل"}');
+    expect(button).toContain('icon: "h-11 w-11 shrink-0"');
+    expect(slider).toContain('relative flex h-11 w-full');
+  });
+});
