@@ -528,3 +528,12 @@ Supabase's current guidance requires RLS and least-privilege grants for exposed 
 ### Decision and verification limits
 
 This is a repository-source inventory, not a live Supabase database audit. No remote SQL, Auth settings, user records, Storage policies, or keys were read or changed. No authentication, RLS, database migration, or production configuration was modified. No build, lint, unit test, browser test, SQL policy test, Android test, or deployment was run.
+
+## Follow-up review — local data inventory and optional cross-device sync boundary
+
+- `src/hooks/use-settings.tsx` and `src/lib/settings.ts` confirm that preferences are loaded from and saved to browser `localStorage`; the settings schema includes optional location coordinates.
+- Quran reading position/bookmarks, khatma, tasbih, and memorization review state use versioned local storage keys. Personal voice recordings are held in IndexedDB.
+- `src/routes/settings.tsx` explicitly describes local settings and on-device prayer calculations. Its backup flow creates an encrypted file locally; the documented backup includes local state and recordings and may contain the saved location. It does not upload the backup to a server.
+- Supabase client/auth modules exist, but the reviewed branch has no demonstrated account UI, cloud-sync function, app data table, migration, RLS policy, or SQL policy test. The current experience must therefore be described as local storage plus user-controlled backup, not cross-device cloud sync.
+- Added `docs/ACCOUNT_AND_SYNC_DESIGN.md` as a design-only specification: category-by-category consent, local-first behavior, location and recordings excluded by default, ownership-bound RLS, server-side token verification, conflict handling, and a staged release plan.
+- No application runtime code, local storage format, Auth setting, remote database, RLS policy, or user data was changed. No build, lint, unit, SQL, browser, Android, or deployment test was run.
