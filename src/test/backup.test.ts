@@ -1,0 +1,174 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { IDBFactory } from "fake-indexeddb";
+import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup, serializeSakinaBackup } from "@/lib/backup";
+import { defaultSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
+import { READING_STORAGE_KEY } from "@/lib/quran-storage";
+import { saveRecording, getRecordingAudio } from "@/lib/recordings-db";
+import type { RecordingMeta } from "@/lib/memorization";
+
+function memoryStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => void map.set(key, value),
+    removeItem: (key: string) => void map.delete(key),
+    clear: () => map.clear(),
+    key: (index: number) => [...map.keys()][index] ?? null,
+    get length() { return map.size; },
+  } as Storage;
+}
+
+const recording: RecordingMeta = {
+  id: "backup-rec-1",
+  title: "تلاوة الفاتحة",
+  surah: 1,
+  surahName: "الفاتحة",
+  from: 1,
+  to: 7,
+  createdAt: "2026-12-01T10:00:00.000Z",
+  durationMs: 12000,
+  mimeType: "audio/webm",
+};
+
+beforeEach(() => vi.stubGlobal("indexedDB", new IDBFactory()));
+afterEach(() => vi.unstubAllGlobals());
+
+describe("SAKINA local backup", () => {
+  it("exports validated local state and complete recording audio", async () => {
+    const storage = memoryStorage();
+    storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(defaultSettings));
+    await saveRecording(recording, new Blob(["voice-data"], { type: "audio/webm" }));
+
+    const backup = await createSakinaBackup(storage);
+    const serialized = serializeSakinaBackup(backup);
+    const parsed = parseSakinaBackup(serialized);
+
+    expect(parsed.localData[SETTINGS_STORAGE_KEY]).toBe(JSON.stringify(defaultSettings));
+    expect(parsed.recordings).toHaveLength(1);
+    expect(parsed.recordings[0]?.meta.id).toBe(recording.id);
+    expect(parsed.recordings[0]?.audioBase64.length).toBeGreaterThan(0);
+  });
+
+  it("refuses to create a backup when a supported local data set is corrupt", async () => {
+    const storage = memoryStorage();
+    storage.setItem(SETTINGS_STORAGE_KEY, "{bad json");
+    await expect(createSakinaBackup(storage)).rejects.toThrow("بيانات محلية تالفة");
+  });
+
+  it("rejects unknown backup versions and malformed local data", () => {
+    const unknownVersion = JSON.stringify({
+      format: "sakina-local-backup",
+      version: 99,
+      createdAt: new Date().toISOString(),
+      localData: {},
+      recordings: [],
+    });
+    expect(() => parseSakinaBackup(unknownVersion)).toThrow("صيغة النسخة الاحتياطية");
+
+    const invalidData = JSON.stringify({
+      format: "sakina-local-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      localData: { [SETTINGS_STORAGE_KEY]: "{bad json" },
+      recordings: [],
+    });
+    expect(() => parseSakinaBackup(invalidData)).toThrow("بيانات محلية تالفة");
+  });
+
+  it("rejects malformed encoded audio before attempting restore", () => {
+    const malformed = JSON.stringify({
+      format: "sakina-local-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      localData: {},
+      recordings: [{ meta: recording, audioBase64: "not-base64!" }],
+    });
+    expect(() => parseSakinaBackup(malformed)).toThrow("صيغة النسخة الاحتياطية");
+  });
+
+  it.each([
+    ["last reading position", { last: { surah: 1, ayah: 8 }, bookmarks: [] }],
+    ["bookmark position", { last: null, bookmarks: [{ surah: 1, ayah: 8 }] }],
+  ])("rejects an impossible Quran verse in backup %s", (_label, reading) => {
+    const invalidReading = JSON.stringify({
+      format: "sakina-local-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      localData: { [READING_STORAGE_KEY]: JSON.stringify(reading) },
+      recordings: [],
+    });
+
+    expect(() => parseSakinaBackup(invalidReading)).toThrow("بيانات محلية تالفة");
+  });
+
+  it("rejects duplicate recording IDs before restore can begin", () => {
+    const duplicateIds = JSON.stringify({
+      format: "sakina-local-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      localData: {},
+      recordings: [
+        { meta: recording, audioBase64: "YQ==" },
+        { meta: recording, audioBase64: "Yg==" },
+      ],
+    });
+
+    expect(() => parseSakinaBackup(duplicateIds)).toThrow("صيغة النسخة الاحتياطية");
+  });
+
+  it("restores only missing local keys and preserves existing recording IDs", async () => {
+    const sourceStorage = memoryStorage();
+    sourceStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(defaultSettings));
+    await saveRecording(recording, new Blob(["backup-audio"], { type: "audio/webm" }));
+    const backup = await createSakinaBackup(sourceStorage);
+
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const targetStorage = memoryStorage();
+    targetStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ ...defaultSettings, theme: "dark" }));
+    await saveRecording({ ...recording, title: "تسجيل الجهاز" }, new Blob(["device-audio"], { type: "audio/webm" }));
+
+    const result = await restoreSakinaBackup(backup, targetStorage);
+    expect(result.skippedKeys).toContain(SETTINGS_STORAGE_KEY);
+    expect(result.restoredKeys).not.toContain(SETTINGS_STORAGE_KEY);
+    expect(targetStorage.getItem(SETTINGS_STORAGE_KEY)).toContain('"theme":"dark"');
+    expect(result.skippedRecordings).toBe(1);
+    expect(result.importedRecordings).toBe(0);
+    expect(await (await getRecordingAudio(recording.id))?.text()).toBe("device-audio");
+  });
+
+  it("rolls back local additions when a later localStorage write fails", async () => {
+    const sourceStorage = memoryStorage();
+    sourceStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(defaultSettings));
+    sourceStorage.setItem(READING_STORAGE_KEY, JSON.stringify({
+      last: { surah: 1, ayah: 1 },
+      bookmarks: [],
+    }));
+    const backup = await createSakinaBackup(sourceStorage);
+
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const targetStorage = memoryStorage();
+    const originalSetItem = targetStorage.setItem.bind(targetStorage);
+    targetStorage.setItem = (key: string, value: string) => {
+      if (key === READING_STORAGE_KEY) throw new Error("Storage quota exceeded");
+      originalSetItem(key, value);
+    };
+
+    await expect(restoreSakinaBackup(backup, targetStorage)).rejects.toThrow("تعذّرت كتابة البيانات المحلية");
+    expect(targetStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+    expect(targetStorage.getItem(READING_STORAGE_KEY)).toBeNull();
+  });
+
+  it("restores recording blobs when the destination has no matching ID", async () => {
+    const sourceStorage = memoryStorage();
+    await saveRecording(recording, new Blob(["portable-audio"], { type: "audio/webm" }));
+    const backup = await createSakinaBackup(sourceStorage);
+
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const targetStorage = memoryStorage();
+    const result = await restoreSakinaBackup(backup, targetStorage);
+
+    expect(result.importedRecordings).toBe(1);
+    expect(await (await getRecordingAudio(recording.id))?.text()).toBe("portable-audio");
+  });
+});

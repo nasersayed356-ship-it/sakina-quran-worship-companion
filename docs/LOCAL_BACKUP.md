@@ -1,0 +1,45 @@
+# SAKINA local backup format
+
+## Encrypted export (current settings flow)
+
+New exports are wrapped in `sakina-encrypted-backup` version 1. The browser encrypts the complete versioned backup locally before download:
+
+- AES-256-GCM authenticated encryption with a 96-bit random IV and 128-bit authentication tag.
+- PBKDF2-HMAC-SHA-256 with 600,000 iterations and a fresh 128-bit random salt derives the encryption key.
+- The envelope authenticates its format/version/algorithm parameters as AES-GCM additional authenticated data. Unsupported or downgraded parameters are rejected.
+- The user-supplied passphrase is not stored by SAKINA and is cleared from the settings form after the operation. A passphrase of at least 12 characters is required.
+- A wrong passphrase or modified ciphertext fails authentication before any restore operation starts.
+
+Users must keep the passphrase separately. It cannot be recovered by SAKINA. The browser must provide Web Crypto in a secure context; if unavailable, export fails closed and does not fall back to an unencrypted export. To reduce memory-exhaustion risk on phones, plaintext is limited to 36 MiB before encryption and the encrypted JSON file is limited to 50 MiB on import.
+
+## Inner backup format (version 1)
+
+The encrypted payload contains the versioned JSON backup described below. The parser continues to accept legacy unencrypted version-1 JSON files for portability, but the UI warns before restoring one. New exports must always be encrypted.
+
+The versioned JSON backup includes only the app-owned local keys below:
+
+- `sakina.settings.v1` (including the saved prayer-location coordinates, if present)
+- `sakina.quran.reading.v1`
+- `sakina.khatma.v1`
+- `sakina.tasbih.v1`
+- `sakina.memorization.review.v1`
+- Memorization recordings: validated metadata plus the original audio Blob encoded as Base64
+
+Authentication credentials, session tokens, server-side records, Quran source files, cached application assets, and browser history are not exported.
+
+## Safety rules
+
+- Export stops if any supported local dataset or recording metadata/audio pair is corrupt or incomplete. It must not silently create a partial backup.
+- The import parser validates the format version, every supported local dataset, recording metadata, and Base64 syntax before changing storage.
+- Restore is merge-only: an existing local-storage key is skipped; an existing recording ID in either IndexedDB store is skipped. Existing values are never overwritten.
+- Recording metadata and audio are imported together in one IndexedDB read/write transaction. A failed request aborts that transaction.
+- Newly added local-storage keys are rolled back on a later restore failure where the browser permits removal. This is best-effort because localStorage and IndexedDB cannot share one atomic transaction.
+- The restore flow asks for confirmation and reloads the app after a successful import so in-memory settings are reloaded.
+
+## User guidance
+
+The encrypted file can still be large because audio is Base64-encoded before encryption, and files above the documented size limits are rejected. It may contain personal settings, including a saved location, and personal voice recordings. Keep both the file and passphrase private, and store a second copy outside the device. A backup is a user-controlled portability copy; it does not replace a separate cloud backup or guarantee browser storage cannot be evicted.
+
+## Browser storage durability
+
+The app may offer a user-triggered `navigator.storage.persist()` request where supported. A granted request reduces automatic eviction risk but does not prevent the user or operating system from deleting site data, device loss, or storage corruption. Users should keep encrypted backup files in a separate trusted location. The browser decides whether to grant persistence.

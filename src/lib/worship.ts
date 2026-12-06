@@ -57,23 +57,74 @@ export function khatmaPortions(counts: number[], days: number): { from: VerseRef
 }
 
 export const KHATMA_KEY = "sakina.khatma.v1";
-const khatmaSchema = z.object({ days: z.number().int().min(1).max(365), start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), done: z.array(z.number().int().min(0)) });
+const khatmaSchema = z.object({
+  days: z.number().int().min(1).max(365),
+  start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(year!, month! - 1, day!);
+    return date.getFullYear() === year && date.getMonth() === month! - 1 && date.getDate() === day;
+  }, "Invalid calendar date"),
+  done: z.array(z.number().int().min(0)).max(365).superRefine((days, ctx) => {
+    if (new Set(days).size !== days.length) ctx.addIssue({ code: "custom", message: "Duplicate completed day" });
+  }),
+}).superRefine((plan, ctx) => {
+  if (plan.done.some((day) => day >= plan.days)) ctx.addIssue({ code: "custom", message: "Completed day exceeds plan" });
+});
 export type KhatmaPlan = z.infer<typeof khatmaSchema>;
-export function loadKhatma(storage: Pick<Storage, "getItem">): KhatmaPlan | null {
-  try { const r = khatmaSchema.safeParse(JSON.parse(storage.getItem(KHATMA_KEY) ?? "null")); return r.success ? r.data : null; } catch { return null; }
+export type KhatmaLoadStatus = "missing" | "ok" | "corrupt" | "unavailable";
+export type KhatmaLoadResult = { plan: KhatmaPlan | null; status: KhatmaLoadStatus };
+
+export function loadKhatmaWithStatus(storage: Pick<Storage, "getItem">): KhatmaLoadResult {
+  let raw: string | null;
+  try { raw = storage.getItem(KHATMA_KEY); } catch { return { plan: null, status: "unavailable" }; }
+  if (raw === null) return { plan: null, status: "missing" };
+  try {
+    const result = khatmaSchema.safeParse(JSON.parse(raw));
+    return result.success ? { plan: result.data, status: "ok" } : { plan: null, status: "corrupt" };
+  } catch {
+    return { plan: null, status: "corrupt" };
+  }
 }
-export function saveKhatma(storage: Pick<Storage, "setItem" | "removeItem">, plan: KhatmaPlan | null) {
-  try { if (plan) storage.setItem(KHATMA_KEY, JSON.stringify(khatmaSchema.parse(plan))); else storage.removeItem(KHATMA_KEY); return true; } catch { return false; }
+
+export function loadKhatma(storage: Pick<Storage, "getItem">): KhatmaPlan | null {
+  return loadKhatmaWithStatus(storage).plan;
+}
+
+export function saveKhatma(storage: Pick<Storage, "getItem" | "setItem" | "removeItem">, plan: KhatmaPlan | null) {
+  try {
+    // Do not replace or delete an existing plan that cannot be read and validated.
+    const raw = storage.getItem(KHATMA_KEY);
+    if (raw !== null && !khatmaSchema.safeParse(JSON.parse(raw)).success) return false;
+    if (plan) storage.setItem(KHATMA_KEY, JSON.stringify(khatmaSchema.parse(plan)));
+    else storage.removeItem(KHATMA_KEY);
+    return true;
+  } catch { return false; }
 }
 
 // ---- Tasbih counters ----
 export const TASBIH_KEY = "sakina.tasbih.v1";
 const tasbihSchema = z.record(z.string(), z.number().int().min(0));
-export function loadTasbih(storage: Pick<Storage, "getItem">): Record<string, number> {
-  try { const r = tasbihSchema.safeParse(JSON.parse(storage.getItem(TASBIH_KEY) ?? "{}")); return r.success ? r.data : {}; } catch { return {}; }
+export type TasbihLoadStatus = "missing" | "ok" | "corrupt" | "unavailable";
+export type TasbihLoadResult = { counts: Record<string, number>; status: TasbihLoadStatus };
+export function loadTasbihWithStatus(storage: Pick<Storage, "getItem">): TasbihLoadResult {
+  let raw: string | null;
+  try { raw = storage.getItem(TASBIH_KEY); } catch { return { counts: {}, status: "unavailable" }; }
+  if (raw === null) return { counts: {}, status: "missing" };
+  try {
+    const result = tasbihSchema.safeParse(JSON.parse(raw));
+    return result.success ? { counts: result.data, status: "ok" } : { counts: {}, status: "corrupt" };
+  } catch { return { counts: {}, status: "corrupt" }; }
 }
-export function saveTasbih(storage: Pick<Storage, "setItem">, counts: Record<string, number>) {
-  try { storage.setItem(TASBIH_KEY, JSON.stringify(counts)); return true; } catch { return false; }
+export function loadTasbih(storage: Pick<Storage, "getItem">): Record<string, number> {
+  return loadTasbihWithStatus(storage).counts;
+}
+export function saveTasbih(storage: Pick<Storage, "getItem" | "setItem">, counts: Record<string, number>) {
+  try {
+    const existing = loadTasbihWithStatus(storage);
+    if (existing.status !== "missing" && existing.status !== "ok") return false;
+    storage.setItem(TASBIH_KEY, JSON.stringify(tasbihSchema.parse(counts)));
+    return true;
+  } catch { return false; }
 }
 
 /** Day index of a khatma plan for `today` (local dates), or null if not started / finished period. */

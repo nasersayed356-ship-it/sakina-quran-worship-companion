@@ -58,3 +58,12 @@ export const STATUS_LABEL: Record<FeatureStatus, string> = {
   partial: "جزئي",
   planned: "قيد التطوير",
 };
+
+/**
+ * Matches a navigation item only on its exact route or a true nested route.
+ * The root item is intentionally exact-only.
+ */
+export function isNavItemActive(pathname: string, to: NavItem["to"]): boolean {
+  if (to === "/") return pathname === "/";
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
