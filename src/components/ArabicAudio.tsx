@@ -18,6 +18,7 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
     return audio.currentSrc === expectedSrc;
   };
   const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState(false);
@@ -41,7 +42,7 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
   }, []);
   useEffect(() => {
     ++playAttemptRef.current;
-    setError(false); setTime(0); setDuration(0); setPlaying(false);
+    setError(false); setLoading(false); setTime(0); setDuration(0); setPlaying(false);
   }, [src]);
   useEffect(() => {
     const audio = ref.current;
@@ -53,8 +54,8 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
       audio.load();
     };
   }, []);
-  return <div className="space-y-2" aria-label={label}>
-    <audio ref={ref} src={src} preload="none" onPlay={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio)) return; pauseOtherAudio(audio); setPlaying(true); }} onPause={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.paused) return; ++playAttemptRef.current; setPlaying(false); }} onEnded={(e) => { const audio = e.currentTarget; if (isCurrentSource(audio) && audio.ended) setPlaying(false); }} onTimeUpdate={(e) => { if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime); }} onLoadedMetadata={(e) => { if (isCurrentSource(e.currentTarget)) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }} onError={(e) => { if (isCurrentSource(e.currentTarget)) setError(true); }} />
+  return <div className="space-y-2" role="group" aria-label={label}>
+    <audio ref={ref} src={src} aria-hidden="true" tabIndex={-1} preload="none" onPlay={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio)) return; pauseOtherAudio(audio); setLoading(false); setPlaying(true); }} onWaiting={(e) => { if (isCurrentSource(e.currentTarget)) setLoading(true); }} onStalled={(e) => { if (isCurrentSource(e.currentTarget)) setLoading(true); }} onPause={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.paused) return; ++playAttemptRef.current; setLoading(false); setPlaying(false); }} onEnded={(e) => { const audio = e.currentTarget; if (isCurrentSource(audio) && audio.ended) { setLoading(false); setPlaying(false); } }} onTimeUpdate={(e) => { if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime); }} onLoadedMetadata={(e) => { if (isCurrentSource(e.currentTarget)) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }} onError={(e) => { if (isCurrentSource(e.currentTarget)) { setLoading(false); setError(true); } }} />
     <div className="flex items-center gap-3">
       <Button variant="outline" size="icon" title={playing ? "إيقاف مؤقت" : "تشغيل"} aria-label={playing ? "إيقاف التسجيل مؤقتًا" : "تشغيل التسجيل"} onClick={() => {
         const audio = ref.current;
@@ -65,14 +66,16 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
         } else {
           const attempt = ++playAttemptRef.current;
           setError(false);
+          setLoading(true);
           void audio.play().catch(() => {
-            if (playAttemptRef.current === attempt) setError(true);
+            if (playAttemptRef.current === attempt) { setLoading(false); setError(true); }
           });
         }
       }}>{playing ? <Pause /> : <Play />}</Button>
       <Slider dir="ltr" className="flex-1" aria-label="موضع التسجيل" min={0} max={duration || 1} step={0.1} value={[Math.min(time, duration || 1)]} disabled={!duration} onValueChange={([v]) => { if (ref.current && v !== undefined) ref.current.currentTime = v; }} />
       <span className="text-xs tabular-nums">{audioTime(time)} / {audioTime(duration)}</span>
     </div>
+    {loading && !error && <p role="status" className="text-sm text-muted-foreground">جارٍ تحميل التسجيل…</p>}
     {error && <p role="alert" className="text-sm text-destructive">{offline ? "الجهاز غير متصل بالشبكة. أعد الاتصال ثم اضغط تشغيل للمحاولة مجددًا." : "تعذّر تشغيل التسجيل؛ اضغط تشغيل لإعادة المحاولة أو تحقق من دعم صيغة الصوت."}</p>}
   </div>;
 }
