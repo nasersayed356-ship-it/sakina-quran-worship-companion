@@ -74,3 +74,20 @@ The source-level regression tests assert router scroll restoration, normal route
 ### Verification status
 
 These are manual regression steps for real desktop and Android devices. Source-level assertions cover the offline guard and the absence of automatic replay, but do not replace network-throttling, background/foreground, or real-device testing.
+
+## Audio player accessibility regression checks
+
+- Navigate to the global recitation player and personal recording controls using only Tab and Shift+Tab; the technical audio elements must not receive focus or appear as duplicate unlabeled controls.
+- Confirm every icon-only playback, previous/next, retry, and close control has a meaningful Arabic accessible name.
+- With a screen reader enabled, start a personal recording on a throttled connection; confirm the loading message is announced as a polite status and disappears when playback starts, pauses, ends, or fails.
+- Confirm buffering does not generate repeated assertive announcements and playback time updates are not exposed as a live region.
+- Confirm the personal recording controls are announced as a named group using their supplied recording label.
+- On touch devices, verify icon buttons and seek sliders remain at least 44 CSS pixels high; test at 320 CSS-pixel width and with senior mode enabled.
+- Confirm keyboard users can focus and operate the seek and volume sliders, and that visible focus indicators remain clear in both light and dark themes.
+
+### Source-level accessibility implementation
+
+- Technical audio elements are hidden from assistive technology and keyboard focus; visible React controls provide the accessible interaction.
+- Personal audio controls expose a named group and a polite loading status. The status is not tied to the continuously changing playback clock.
+- The 44px button and slider interaction areas are defined in the shared UI primitives.
+- These source-level checks do not replace manual screen-reader and device testing.
