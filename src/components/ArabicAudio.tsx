@@ -31,6 +31,7 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
       // Reconnection only enables the user's retry; it never starts audio.
       if (isOffline && audio && isCurrentSource(audio) && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
         setError(true);
+        setLoading(false);
         audio.pause();
         setPlaying(false);
       }
