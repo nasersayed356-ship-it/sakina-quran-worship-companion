@@ -449,3 +449,42 @@ The source review found no additional deterministic defect in these inspected pa
 Do not mark this behavior fully verified until the Vitest suite runs and a browser/device test exercises: permission denial, rapid repeated start, error followed by final data/stop, retry while the prior stop event is pending, navigation away during permission prompt, and save/delete/rename under storage quota pressure.
 
 No build, lint, unit test, browser automation, physical Android test, or deployment test was run during this source-review pass.
+
+## Follow-up review — deployment compatibility and repository hygiene
+
+**Reviewed branch head:** source review performed against the current feature branch after the audio accessibility changes.
+
+### 1. GitHub Pages compatibility — blocking architecture mismatch
+
+The repository currently uses TanStack Start, not a plain Vite client-only static entry:
+
+- src/start.ts registers server request and function middleware, including CSRF and Supabase auth attachment.
+- src/server.ts dynamically loads @tanstack/react-start/server-entry and exposes a server fetch handler.
+- src/integrations/supabase/auth-attacher.ts attaches the active Supabase session to server-function requests.
+
+GitHub Pages is a static hosting target. The current source tree does not establish a static export or an alternative server runtime for these server features. A successful Vite asset build alone would therefore not prove that the full application can run on Pages. Hosting must be selected to support the actual TanStack Start server output, or the app must undergo a separately reviewed static/client-only architecture change with explicit handling for server functions and authentication.
+
+### 2. Project-site base path — confirmed mismatch in current source
+
+The intended project URL is under the repository subpath /sakina-quran-worship-companion/. The current Vite configuration does not set base, so Vite uses / by default. The PWA manifest also sets start_url and scope to /. The root route registers /sw.js with scope /, and the service worker's icon, offline fallback, and asset allowlists use root-absolute paths.
+
+For a Vite project site under https://<owner>.github.io/<repository>/, Vite documents setting base to /<repository>/. All related manifest links, service-worker registration/scope, cache keys, navigation fallback, icon URLs, and router history base must be reviewed together; changing only vite.config.ts would be incomplete. See the Vite static deployment and base-path documentation.
+
+### 3. Deployment workflow — absent by design
+
+The current feature branch has no .github/workflows/ files and no deployment configuration. docs/AI_TOOLING_AND_CI.md explains that CI is intentionally withheld until secure, read-only Artifact Registry access is configured for the lockfile's package tarballs. Do not add a workflow that cannot install dependencies reliably, and do not deploy from this branch without explicit approval.
+
+### 4. Tracked environment file — hygiene issue, no secret key name observed
+
+A root .env file is tracked in the current branch even though .gitignore excludes local environment files. Its variable names are limited to Supabase project identifiers, URLs, and publishable-key variables; no service-role, private-key, password, or token variable name was observed in the file's key names. Values are intentionally not reproduced in this review.
+
+Supabase publishable keys are designed for client use, but environment files should still not be committed as a normal workflow. Keep .env local, maintain a sanitized .env.example, and verify repository history and key types before deciding whether any rotation is required. Do not remove or rewrite history as part of this source-only audit.
+
+### Decision and required gates
+
+- Do not treat the current project as GitHub Pages-ready.
+- First resolve the hosting architecture for TanStack Start server routes/functions and Supabase auth.
+- Then define one consistent base-path strategy for the chosen host and validate direct route loads, manifest installation, service-worker scope, cache paths, and offline navigation.
+- Resolve Artifact Registry access before enabling CI.
+- Review the tracked .env hygiene issue without exposing values or rewriting repository history.
+- No hosting, environment, authentication, RLS, or production configuration was changed in this review.
