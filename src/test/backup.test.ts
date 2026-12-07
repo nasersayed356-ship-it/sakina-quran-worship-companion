@@ -4,7 +4,7 @@ import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
 import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup, serializeSakinaBackup } from "@/lib/backup";
 import { defaultSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
 import { READING_STORAGE_KEY } from "@/lib/quran-storage";
-import { saveRecording, getRecordingAudio } from "@/lib/recordings-db";
+import { saveRecording, getRecordingAudio, listRecordings } from "@/lib/recordings-db";
 import type { RecordingMeta } from "@/lib/memorization";
 
 function memoryStorage(): Storage {
@@ -260,6 +260,7 @@ describe("SAKINA local backup", () => {
 
     const targetDbFactory = new IDBFactory();
     vi.stubGlobal("indexedDB", targetDbFactory);
+    await listRecordings(targetDbFactory);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = targetDbFactory.open("sakina.memorization.v1", 1);
       request.onsuccess = () => resolve(request.result);
