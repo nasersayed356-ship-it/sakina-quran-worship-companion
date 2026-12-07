@@ -187,7 +187,7 @@ describe("global recitation player lifecycle", () => {
     const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
     expect(player).toContain("const playAttemptRef = useRef(0);");
     expect(player).toContain("const attempt = ++playAttemptRef.current;");
-    expect(player).toContain("if (playAttemptRef.current !== attempt) return;");
+    expect(player).toContain("if (!mountedRef.current || playAttemptRef.current !== attempt) return;");
   });
 
   it("surfaces an offline failure only when the selected source lacks buffered future data", () => {
@@ -245,7 +245,8 @@ describe("global recitation player lifecycle", () => {
     expect(player).toContain("audio.load();");
     expect(player).toContain("const audio = ref.current;");
     expect(player).toContain("return () => {");
-    expect(player).toContain("++playAttemptRef.current;");
+    expect(player).toContain("mountedRef.current = false;");
+    expect(player).toContain("sourceRef.current = null;");
     expect(player).toContain("setTrack(null);");
     expect(player).toContain("ref.current?.pause();");
     expect(player).toContain("ref.current?.removeAttribute(\"src\");");
@@ -291,13 +292,14 @@ describe("personal Arabic audio lifecycle", () => {
     const recitations = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
     expect(personal).toContain("pauseOtherAudio(audio)");
     expect(recitations).toContain("pauseOtherAudio(audio)");
+    expect(recitations).toContain('from "@/lib/audio-playback"');
   });
 
   it("ignores stale play rejections after the source changes or playback is paused", () => {
     const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
     expect(player).toContain("const playAttemptRef = useRef(0);");
     expect(player).toContain("++playAttemptRef.current;\n    setError(false);");
-    expect(player).toContain("if (playAttemptRef.current === attempt) { setLoading(false); setError(true); }");
+    expect(player).toContain("if (mountedRef.current && playAttemptRef.current === attempt) { setLoading(false); setError(true); }");
     expect(player).toContain("onPause={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.paused) return; ++playAttemptRef.current; setLoading(false); setPlaying(false); }}");
   });
 
