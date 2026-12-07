@@ -58,6 +58,7 @@ describe("Sourced morning supplication", () => {
     expect(MORNING_DUA.sourceUrl).toBe("https://sunnah.com/muslim:2723b");
     expect(MORNING_DUA.countSpecified).toBe(false);
     expect(MORNING_DUA.text).toContain("أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ");
+    expect(MORNING_DUA.text).toContain("خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ");
     expect(MORNING_DUA.note).toContain("شكّ الراوي");
   });
 });
