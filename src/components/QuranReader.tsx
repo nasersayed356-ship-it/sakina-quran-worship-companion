@@ -31,6 +31,9 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState("1");
   const readingRef = useRef(reading);
+  const initialFocusRef = useRef(focus);
+  const focusSurah = focus?.surah;
+  const focusAyah = focus?.ayah;
 
   useEffect(() => {
     let loadResult: ReturnType<typeof readReading> = { state: emptyReading, status: "unavailable" };
@@ -41,7 +44,8 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     saved = { last: saved.last && validPosition(data, saved.last) ? saved.last : null, bookmarks: saved.bookmarks.filter((b) => validPosition(data, b)) };
     readingRef.current = saved;
     setReading(saved);
-    const start = focus && validPosition(data, focus) ? focus : saved.last;
+    const initialFocus = initialFocusRef.current;
+    const start = initialFocus && validPosition(data, initialFocus) ? initialFocus : saved.last;
     if (start) { setPosition(start); setJump(String(start.ayah)); }
     setReady(true);
     setCanShare(typeof navigator.share === "function");
@@ -94,16 +98,18 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   }, []);
 
   useEffect(() => {
-    if (!ready || !focus || !validPosition(data, focus)) return;
-    setPosition(focus);
-    setJump(String(focus.ayah));
+    if (!ready || !focusSurah || !focusAyah) return;
+    const nextFocus = { surah: focusSurah, ayah: focusAyah };
+    if (!validPosition(data, nextFocus)) return;
+    setPosition(nextFocus);
+    setJump(String(nextFocus.ayah));
     setSelected([]);
     setShowBookmarks(false);
     const current = readingRef.current;
-    if (current.last?.surah !== focus.surah || current.last.ayah !== focus.ayah) {
-      persist({ ...current, last: focus });
+    if (current.last?.surah !== nextFocus.surah || current.last.ayah !== nextFocus.ayah) {
+      persist({ ...current, last: nextFocus });
     }
-  }, [focus?.surah, focus?.ayah, data, ready, persist]);
+  }, [focusSurah, focusAyah, data, ready, persist]);
 
   const open = (p: VersePosition) => {
     if (!validPosition(data, p)) return;
@@ -112,12 +118,13 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     persist({ ...readingRef.current, last: p });
   };
   const surah = position ? data.surahs[position.surah - 1] : undefined;
+  const surahId = surah?.id;
 
   // Track the verse crossing a narrow band around the viewport center. This updates
   // the saved reading position without changing React's selected position or
   // calling scrollIntoView, so passive scrolling never causes a scroll jump.
   useEffect(() => {
-    if (!ready || !surah || typeof IntersectionObserver === "undefined") return;
+    if (!ready || !surahId || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver((entries) => {
       const visible = entries
         .filter((entry) => entry.isIntersecting)
@@ -127,7 +134,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
       const match = /^(\d+):(\d+)$/.exec(target.getAttribute("data-verse") ?? "");
       if (!match) return;
       const next = { surah: Number(match[1]), ayah: Number(match[2]) };
-      if (next.surah !== surah.id || !validPosition(data, next)) return;
+      if (next.surah !== surahId || !validPosition(data, next)) return;
       const current = readingRef.current;
       if (current.last?.surah === next.surah && current.last.ayah === next.ayah) return;
       const updated = { ...current, last: next };
@@ -145,7 +152,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
 
     document.querySelectorAll<HTMLElement>("article[data-verse]").forEach((verse) => observer.observe(verse));
     return () => observer.disconnect();
-  }, [data, ready, surah?.id, persist]);
+  }, [data, ready, surahId, persist]);
 
   const copy = async (ids: number[]) => {
     if (!surah) return;
