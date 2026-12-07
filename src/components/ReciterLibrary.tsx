@@ -50,7 +50,7 @@ export function ReciterDetail({ reciter, data }: { reciter: Reciter; data: Quran
       }
     }).finally(() => { if (!cancelled) setCatalogLoading(false); });
     return () => { cancelled = true; };
-  }, [reciter.id]);
+  }, [reciter]);
 
   const selected = useMemo(() => recordings.find((item) => item.id === selectedId) ?? recordings[0], [recordings, selectedId]);
   const surahs = searchSurahs(data.surahs, query).filter((s) => selected?.surahs.includes(s.id));
