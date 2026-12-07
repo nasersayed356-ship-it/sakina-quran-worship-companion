@@ -15,7 +15,7 @@ import {
   type RecordingMeta,
   type ReviewItem,
 } from "@/lib/memorization";
-import { deleteRecording, getRecordingAudio, listRecordings, listRecordingsWithStatus, saveRecording, updateRecordingMeta } from "@/lib/recordings-db";
+import { deleteRecording, exportRecordingsForBackup, getRecordingAudio, importRecordingsWithoutOverwrite, listRecordings, listRecordingsWithStatus, saveRecording, updateRecordingMeta } from "@/lib/recordings-db";
 import { validateQuran } from "@/lib/quran";
 import quranJson from "@/data/quran/quran.json";
 
@@ -224,6 +224,81 @@ describe("IndexedDB recordings store", () => {
     });
     check.close();
     expect(saved).toEqual(original);
+  });
+
+  it("exports a complete metadata/audio pair and imports it without overwriting", async () => {
+    const source = new IDBFactory();
+    const target = new IDBFactory();
+    const originalAudio = new Blob(["backup-audio"], { type: "audio/webm" });
+    await saveRecording(meta(), originalAudio, source);
+
+    const backup = await exportRecordingsForBackup(source);
+    expect(backup).toHaveLength(1);
+    expect(backup[0]?.meta.id).toBe("r1");
+    expect(await backup[0]!.audio.text()).toBe("backup-audio");
+
+    await expect(importRecordingsWithoutOverwrite(backup, target)).resolves.toEqual({ imported: 1, skipped: 0 });
+    await expect(importRecordingsWithoutOverwrite(backup, target)).resolves.toEqual({ imported: 0, skipped: 1 });
+    expect((await listRecordings(target)).map((item) => item.id)).toEqual(["r1"]);
+    expect(await (await getRecordingAudio("r1", target))?.text()).toBe("backup-audio");
+  });
+
+  it("refuses to export when metadata has no matching audio blob", async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open("sakina.memorization.v1", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("meta", "readwrite");
+      tx.objectStore("meta").put(meta());
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    await expect(exportRecordingsForBackup(factory)).rejects.toThrow("ملف صوتي مفقود أو تالف");
+  });
+
+  it("refuses to export an orphan audio blob without metadata", async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open("sakina.memorization.v1", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("audio", "readwrite");
+      tx.objectStore("audio").put(new Blob(["orphan"]), "orphan-id");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    await expect(exportRecordingsForBackup(factory)).rejects.toThrow("ملفات صوتية يتيمة");
+  });
+
+  it("skips an audio-only ID collision during import without replacing or completing it", async () => {
+    const existingAudio = new Blob(["device-audio"], { type: "audio/webm" });
+    const incomingAudio = new Blob(["backup-audio"], { type: "audio/webm" });
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open("sakina.memorization.v1", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("audio", "readwrite");
+      tx.objectStore("audio").put(existingAudio, "r1");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    await expect(importRecordingsWithoutOverwrite([{ meta: meta(), audio: incomingAudio }], factory))
+      .resolves.toEqual({ imported: 0, skipped: 1 });
+    expect(await getRecordingAudio("r1", factory)).not.toBeNull();
+    expect(await (await getRecordingAudio("r1", factory))?.text()).toBe("device-audio");
+    expect(await listRecordings(factory)).toHaveLength(0);
+    await expect(exportRecordingsForBackup(factory)).rejects.toThrow("ملفات صوتية يتيمة");
   });
 
   it("skips corrupt metadata rows instead of failing the whole list", async () => {
