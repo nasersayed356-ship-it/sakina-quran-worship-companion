@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { DAILY_ADHKAR, loadDailyAdhkar, saveDailyAdhkar, type AdhkarPeriod } from "@/lib/adhkar";
+import { DAILY_ADHKAR, EVENING_DUA, loadDailyAdhkar, saveDailyAdhkar, type AdhkarPeriod } from "@/lib/adhkar";
 
 const card = "rounded-lg border border-border bg-card p-4 space-y-3";
 
@@ -56,8 +56,8 @@ export function DailyAdhkarView() {
     {period === "evening" && <article className={card}>
       <h3 className="font-semibold">ذكر المساء</h3>
       <p className="text-sm leading-7 text-muted-foreground">من دعاء النبي ﷺ إذا أمسى، دون عدد محدد في هذا الحديث.</p>
-      <p className="py-2 text-xl leading-[2.2] font-display" lang="ar" dir="rtl">أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ. اللَّهُمَّ أَسْأَلُكَ خَيْرَ هَذِهِ اللَّيْلَةِ وَأَعُوذُ بِكَ مِنْ شَرِّ هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا. اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ. اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ.</p>
-      <p className="text-xs text-muted-foreground">صحيح مسلم 2723أ · <a className="underline" href="https://sunnah.com/muslim:2723a" target="_blank" rel="noreferrer">عرض الحديث</a></p>
+      <p className="py-2 text-xl leading-[2.2] font-display" lang="ar" dir="rtl">{EVENING_DUA.text}</p>
+      <p className="text-xs text-muted-foreground">{EVENING_DUA.source} · <a className="underline" href={EVENING_DUA.sourceUrl} target="_blank" rel="noreferrer">عرض الحديث</a></p>
     </article>}
     {error && <p role="alert" className="text-sm text-destructive">تعذّر حفظ التقدّم على هذا الجهاز.</p>}
     <p className="text-xs leading-6 text-muted-foreground">هذه مجموعة أولية من الأذكار التي تم توثيق نصها ومصدرها. يُضاف المزيد بعد مراجعة الروايات والألفاظ والأعداد، ولا تُنسب صيغة أو فضيلة إلى السنة دون مصدر.</p>
