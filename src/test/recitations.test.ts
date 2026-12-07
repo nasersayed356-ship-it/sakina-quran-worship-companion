@@ -42,7 +42,7 @@ describe("Verified recitation catalog", () => {
       { code: "mahmoud-husary/r4", style: "muallim", coverage: { surahs: [1] }, audio: { base: "https://evil.example/audio/", files: { original: "{surah:03d}.mp3" } } },
     ] }, reciter);
     expect(parsed).toHaveLength(3);
-    expect(parsed.map((item) => item.id)).toEqual(["mahmoud-husary/r1", "mahmoud-husary/r2"]);
+    expect(parsed.map((item) => item.id)).toEqual(["mahmoud-husary/r1", "mahmoud-husary/r2", "mahmoud-husary/r4"]);
     expect(parsed[0]).toMatchObject({ riwayah: "hafs_an_asim", style: "murattal", surahs: [1, 2, 3], sourceCatalog: "mp3quran-v4" });
     expect(parsed[1]).toMatchObject({ style: "muallim", surahs: [1, 2] });
     expect(parsed[2]).not.toHaveProperty("audioBase");
