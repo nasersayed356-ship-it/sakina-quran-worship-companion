@@ -77,7 +77,7 @@ export function parseMp3QuranV4Recitations(payload: unknown, reciter: Reciter): 
       try {
         const base = new URL(audioBase);
         if (base.protocol !== "https:" || base.hostname !== "cdn.mp3quran.net" || !base.pathname.endsWith("/")) return {};
-        if (!/^[A-Za-z0-9._{}-]+$/.test(audioPattern) || audioPattern.includes("..")) return {};
+        if (!/^[A-Za-z0-9._{}:-]+$/.test(audioPattern) || audioPattern.includes("..")) return {};
         return { audioBase: base.toString(), audioPattern };
       } catch { return {}; }
     })();
@@ -108,7 +108,7 @@ export function audioUrlForRecitation(recitation: Recitation, surah: number): st
   try {
     const base = new URL(recitation.audioBase);
     if (base.protocol !== "https:" || base.hostname !== "cdn.mp3quran.net" || !base.pathname.endsWith("/")) return null;
-    if (!recitation.audioPattern.includes("{surah:03d}") || !/^[A-Za-z0-9._{}-]+$/.test(recitation.audioPattern) || recitation.audioPattern.includes("..")) return null;
+    if (!recitation.audioPattern.includes("{surah:03d}") || !/^[A-Za-z0-9._{}:-]+$/.test(recitation.audioPattern) || recitation.audioPattern.includes("..")) return null;
     const filename = recitation.audioPattern.replace("{surah:03d}", String(surah).padStart(3, "0"));
     const resolved = new URL(filename, base);
     if (resolved.origin !== base.origin || !resolved.pathname.startsWith(base.pathname)) return null;
