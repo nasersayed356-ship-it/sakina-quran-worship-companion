@@ -150,6 +150,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   }, [recorder]);
 
   const startRecording = async () => {
+    if (!storageOk) {
+      toast.error("التخزين المحلي غير متاح؛ لن نطلب الميكروفون لأن التسجيل لن يمكن حفظه على هذا الجهاز.");
+      return;
+    }
     // React state updates are asynchronous; this ref closes the same-tick
     // double-click window before a second permission prompt can be opened.
     if (startInProgressRef.current || recorder === "requesting" || recorder === "recording") return;
@@ -543,6 +547,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         <p className="text-sm text-muted-foreground">
           يطلب المتصفح إذن الميكروفون لتسجيل تلاوتك فقط. التسجيلات تُحفظ على جهازك ولا تُرفع إلى أي خادم.
         </p>
+        {!storageOk && (
+          <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+            لن نبدأ التسجيل حتى يصبح التخزين المحلي متاحًا؛ حتى لا تسجّل تلاوتك ثم تكتشف أنه لا يمكن حفظها. أعد تحميل الصفحة أو استخدم متصفحًا يدعم التخزين المحلي.
+          </p>
+        )}
         {recorder === "denied" && (
           <div role="alert" className="space-y-2 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
             <p className="font-medium">رُفض إذن الميكروفون، لذا لا يمكن التسجيل.</p>
@@ -551,7 +560,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         )}
         <div className="flex flex-wrap items-center gap-3">
           {recorder !== "recording" ? (
-            <Button onClick={startRecording} disabled={recorder === "requesting" || recorder === "unsupported" || !rangeOk}>
+            <Button onClick={startRecording} disabled={recorder === "requesting" || recorder === "unsupported" || !rangeOk || !storageOk}>
               <Mic />
               {recorder === "requesting" ? "جارٍ طلب الإذن…" : pending ? "تسجيل مرة أخرى" : "بدء التسجيل"}
             </Button>
