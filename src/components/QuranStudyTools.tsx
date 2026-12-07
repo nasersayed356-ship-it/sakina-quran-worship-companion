@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { loadQuranNotes, quranNoteKey, saveQuranNote } from "@/lib/quran-study";
-import type { VersePosition } from "@/lib/quran-storage";
 
 type StudyVerse = { id: number; text: string };
 
