@@ -4,16 +4,29 @@ import { Button } from "@/components/ui/button";
 import { DAILY_ADHKAR, EVENING_DUA, MORNING_DUA, loadDailyAdhkar, saveDailyAdhkar, type AdhkarPeriod } from "@/lib/adhkar";
 
 const card = "rounded-lg border border-border bg-card p-4 space-y-3";
+const localDayKey = () => {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
 
 export function DailyAdhkarView() {
   const [period, setPeriod] = useState<AdhkarPeriod>("morning");
+  const [today, setToday] = useState(localDayKey);
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
+    const timer = window.setInterval(() => {
+      const nextDay = localDayKey();
+      setToday((current) => current === nextDay ? current : nextDay);
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     setCounts(loadDailyAdhkar(window.localStorage, period));
     setError(false);
-  }, [period]);
+  }, [period, today]);
 
   const update = (id: string, value: number) => {
     if (!counts) return;
