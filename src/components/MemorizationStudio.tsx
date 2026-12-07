@@ -63,6 +63,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [library, setLibrary] = useState<RecordingMeta[]>([]);
   const [libraryFilter, setLibraryFilter] = useState("all");
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+  const [unavailableAudioIds, setUnavailableAudioIds] = useState<Record<string, boolean>>({});
   const audioUrlsRef = useRef(new Map<string, string>());
   // Tokens invalidate an IndexedDB read that finishes after delete or unmount.
   const audioReadTokensRef = useRef(new Map<string, object>());
@@ -329,9 +330,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       if (!mountedRef.current || audioReadTokensRef.current.get(id) !== requestToken) return;
       audioReadTokensRef.current.delete(id);
       if (!blob) {
-        toast.error("تعذّر العثور على ملف التسجيل");
+        setUnavailableAudioIds((prev) => ({ ...prev, [id]: true }));
         return;
       }
+      setUnavailableAudioIds((prev) => {
+        if (!prev[id]) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
       if (audioUrlsRef.current.has(id)) return;
       const url = URL.createObjectURL(blob);
       audioUrlsRef.current.set(id, url);
@@ -353,6 +360,12 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       const url = audioUrlsRef.current.get(meta.id);
       if (url) URL.revokeObjectURL(url);
       audioUrlsRef.current.delete(meta.id);
+      setUnavailableAudioIds((prev) => {
+        if (!prev[meta.id]) return prev;
+        const next = { ...prev };
+        delete next[meta.id];
+        return next;
+      });
       setAudioUrls((prev) => {
         const next = { ...prev };
         delete next[meta.id];
@@ -655,10 +668,29 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                 {audioUrls[meta.id] ? (
                   <ArabicAudio src={audioUrls[meta.id] ?? ""} label={`تشغيل ${meta.title}`} />
                 ) : (
-                  <Button variant="outline" size="sm" onClick={() => playRecording(meta.id)}>
-                    <Play />
-                    تشغيل
-                  </Button>
+                  <div className="space-y-2">
+                    {unavailableAudioIds[meta.id] && (
+                      <p role="alert" className="text-sm text-destructive">
+                        ملف الصوت غير موجود أو تالف. احتفظنا ببيانات التسجيل ولم نحذفها؛ يمكنك استعادة الملف من نسخة احتياطية.
+                      </p>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setUnavailableAudioIds((prev) => {
+                          if (!prev[meta.id]) return prev;
+                          const next = { ...prev };
+                          delete next[meta.id];
+                          return next;
+                        });
+                        void playRecording(meta.id);
+                      }}
+                    >
+                      <Play />
+                      {unavailableAudioIds[meta.id] ? "إعادة فحص الملف" : "تشغيل"}
+                    </Button>
+                  </div>
                 )}
               </li>
             ))}
