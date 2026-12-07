@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAILY_ADHKAR, EVENING_DUA, loadDailyAdhkar, saveDailyAdhkar } from "@/lib/adhkar";
+import { DAILY_ADHKAR, EVENING_DUA, MORNING_DUA, loadDailyAdhkar, saveDailyAdhkar } from "@/lib/adhkar";
 
 describe("Verified daily adhkar", () => {
   it("includes the three Quls with the reported morning/evening count and source", () => {
@@ -48,5 +48,16 @@ describe("Sourced evening supplication", () => {
     expect(EVENING_DUA.countSpecified).toBe(false);
     expect(EVENING_DUA.text).toContain("أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ");
     expect(EVENING_DUA.text).toContain("وَعَذَابٍ فِي الْقَبْرِ");
+  });
+});
+
+
+describe("Sourced morning supplication", () => {
+  it("uses the morning opening and preserves the narrator qualification in Muslim 2723b", () => {
+    expect(MORNING_DUA.source).toBe("صحيح مسلم 2723ب");
+    expect(MORNING_DUA.sourceUrl).toBe("https://sunnah.com/muslim:2723b");
+    expect(MORNING_DUA.countSpecified).toBe(false);
+    expect(MORNING_DUA.text).toContain("أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ");
+    expect(MORNING_DUA.note).toContain("شكّ الراوي");
   });
 });
