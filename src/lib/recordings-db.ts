@@ -151,7 +151,7 @@ export async function saveRecording(meta: RecordingMeta, audio: Blob, factory?: 
 }
 
 export type RecordingBackupItem = { meta: RecordingMeta; audio: Blob };
-export type RecordingBackupImportResult = { imported: number; skipped: number };
+export type RecordingBackupImportResult = { imported: number; skipped: number; incompleteSkipped: number };
 
 export async function exportRecordingsForBackup(factory?: IDBFactory): Promise<RecordingBackupItem[]> {
   const db = await openDb(factory);
@@ -229,13 +229,17 @@ export async function importRecordingsWithoutOverwrite(
       try { await done; } catch { /* consume transaction failure */ }
       throw error;
     }
-    const existing = new Set([...existingMeta, ...existingAudio].filter((key): key is string => typeof key === "string"));
+    const existingMetaIds = new Set(existingMeta.filter((key): key is string => typeof key === "string"));
+    const existingAudioIds = new Set(existingAudio.filter((key): key is string => typeof key === "string"));
+    const existing = new Set([...existingMetaIds, ...existingAudioIds]);
     let imported = 0;
     let skipped = 0;
+    let incompleteSkipped = 0;
     try {
       for (const item of validated) {
         if (existing.has(item.meta.id)) {
           skipped += 1;
+          if (!existingMetaIds.has(item.meta.id) || !existingAudioIds.has(item.meta.id)) incompleteSkipped += 1;
           continue;
         }
         metaStore.add(item.meta);
@@ -243,7 +247,7 @@ export async function importRecordingsWithoutOverwrite(
         imported += 1;
       }
       await done;
-      return { imported, skipped };
+      return { imported, skipped, incompleteSkipped };
     } catch (error) {
       try { tx.abort(); } catch { /* transaction already settled */ }
       try { await done; } catch { /* preserve original failure */ }
