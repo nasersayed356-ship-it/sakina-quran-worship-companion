@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import raw from "@/data/quran/quran.json";
-import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validateQuran, validPosition } from "@/lib/quran";
+import { adjacentVerse, copyVerseText, formatVerses, QURAN_VERSE_COUNTS, searchSurahs, validateQuran, validPosition, validPositionByCounts } from "@/lib/quran";
 import { emptyReading, loadReading, readReading, READING_STORAGE_KEY, saveReading, toggleBookmark } from "@/lib/quran-storage";
 
 const data = validateQuran(raw);
@@ -14,6 +14,14 @@ describe("official Quran source integrity", () => {
   it("pins the original source downloads to audited SHA256 fingerprints", () => {
     expect(createHash("sha256").update(xmlText).digest("hex")).toBe("8c5aeae20363a98f6963720d29fce040ca8b56a8e75f8b564c257fce7f6d0417");
     expect(createHash("sha256").update(readFileSync("src/data/quran/quran-data.xml")).digest("hex")).toBe("8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a");
+  });
+  it("keeps lightweight verse counts aligned with the verified Quran dataset", () => {
+    expect(QURAN_VERSE_COUNTS).toHaveLength(114);
+    expect(QURAN_VERSE_COUNTS.reduce((total, count) => total + count, 0)).toBe(6236);
+    expect(QURAN_VERSE_COUNTS).toEqual(data.surahs.map((surah) => surah.count));
+    expect(validPositionByCounts({ surah: 1, ayah: 7 })).toBe(true);
+    expect(validPositionByCounts({ surah: 1, ayah: 8 })).toBe(false);
+    expect(validPositionByCounts({ surah: 115, ayah: 1 })).toBe(false);
   });
   it("has exactly 114 surahs and 6236 correctly ordered verse identifiers", () => {
     expect(data.surahs).toHaveLength(114);
