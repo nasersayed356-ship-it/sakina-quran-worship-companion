@@ -98,6 +98,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   useEffect(() => {
     mountedRef.current = true;
+    const audioUrlsOnMount = audioUrlsRef.current;
+    const audioReadTokensOnMount = audioReadTokensRef.current;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setRecorder("unsupported");
     }
@@ -136,11 +138,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         activeRecorder.stream.getTracks().forEach((track) => track.stop());
         mediaRef.current = null;
       }
-      for (const url of audioUrlsRef.current.values()) URL.revokeObjectURL(url);
-      audioUrlsRef.current.clear();
-      audioReadTokensRef.current.clear();
+      for (const url of audioUrlsOnMount.values()) URL.revokeObjectURL(url);
+      audioUrlsOnMount.clear();
+      audioReadTokensOnMount.clear();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
