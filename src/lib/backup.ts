@@ -1,6 +1,5 @@
 import { z } from "zod";
-import quranJson from "@/data/quran/quran.json";
-import { validPosition, validateQuran } from "@/lib/quran";
+import { validPositionByCounts } from "@/lib/quran";
 import { settingsSchema } from "@/lib/settings";
 import { readReading, READING_STORAGE_KEY } from "@/lib/quran-storage";
 import { readReviewList, recordingMetaSchema, REVIEW_STORAGE_KEY } from "@/lib/memorization";
@@ -11,8 +10,6 @@ import {
   type RecordingBackupItem,
   recordingsSupported,
 } from "@/lib/recordings-db";
-
-export const VERIFIED_QURAN = validateQuran(quranJson);
 
 const BACKUP_FORMAT = "sakina-local-backup";
 export const BACKUP_VERSION = 1;
@@ -79,7 +76,7 @@ function parseStoredValue(key: typeof BACKUP_KEYS[number], raw: string): boolean
         ...(reading.state.last ? [reading.state.last] : []),
         ...reading.state.bookmarks,
       ];
-      return positions.every((position) => validPosition(VERIFIED_QURAN, position));
+      return positions.every(validPositionByCounts);
     }
     case KHATMA_KEY:
       return loadKhatmaWithStatus(storage).status === "ok";
