@@ -45,6 +45,21 @@ References:
 - https://developers.cloudflare.com/workers/configuration/environment-variables/
 - https://nitro.build/deploy/providers/cloudflare
 
+## Authentication and data-layer audit (repository inspection)
+
+The current source has a browser-side Supabase client and a server-side auth middleware:
+
+- `src/start.ts` registers `attachSupabaseAuth` as global function middleware and enables CSRF middleware for server functions.
+- `src/integrations/supabase/auth-attacher.ts` attaches the current access token to server-function requests when a session exists.
+- `src/integrations/supabase/auth-middleware.ts` validates a supplied bearer token using Supabase `auth.getClaims` and returns the verified subject/claims in middleware context.
+- The auth-verification middleware is not registered globally in `src/start.ts`; any future protected server function must explicitly apply it or another reviewed authorization layer. A token being attached by the client is not proof that a server operation is protected.
+- The inspected repository tree contains no Supabase SQL migrations or Edge Function source, and `src/integrations/supabase/types.ts` currently declares no public tables, views, or functions. Consequently, actual RLS policies, ownership rules, and data-sync behavior cannot be audited or claimed as verified from this repository snapshot.
+- `src/integrations/supabase/client.server.ts` exposes a service-role client through a server-only module. It bypasses RLS and must remain limited to explicitly authorized administrative operations; do not import it from route components, client modules, or unprotected server functions.
+- `src/integrations/supabase/cron-auth.ts` expects `LOVABLE_CRON_SECRET` and optionally `LOVABLE_CRON_SECRET_PREVIOUS`; configure these only if a deployed cron endpoint actually requires them. Do not create placeholder secrets or expose them to the client.
+- The generated preview auth storage contains preview-host-specific postMessage logic and falls back to localStorage. The production domain should be verified to use only the expected browser storage path; do not rely on editor/preview session brokering in production.
+
+Before any user-data or admin operation is enabled in preview, inventory every server function and its middleware, confirm JWT validation and per-user authorization, inspect the actual Supabase schema and RLS policies in the intended project, and test cross-user access denial. No production database schema or RLS policy has been changed by this audit.
+
 ## Release gates
 
 Do not deploy until all of the following are verified:
