@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { IDBFactory } from "fake-indexeddb";
+import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
 import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup, serializeSakinaBackup } from "@/lib/backup";
 import { defaultSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
 import { READING_STORAGE_KEY } from "@/lib/quran-storage";
@@ -175,6 +175,59 @@ describe("SAKINA local backup", () => {
     const targetStorage = memoryStorage();
     await expect(restoreSakinaBackup(backup, targetStorage)).rejects.toThrow("IndexedDB is unavailable");
     expect(targetStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("rolls back imported recordings and local additions when an IndexedDB write aborts", async () => {
+    const sourceStorage = memoryStorage();
+    sourceStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(defaultSettings));
+    await saveRecording(recording, new Blob(["backup-audio"], { type: "audio/webm" }));
+    const backup = await createSakinaBackup(sourceStorage);
+
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const originalAdd = IDBObjectStore.prototype.add;
+    const addSpy = vi.spyOn(IDBObjectStore.prototype, "add").mockImplementation(function (
+      this: IDBObjectStore,
+      value: unknown,
+      key?: IDBValidKey,
+    ) {
+      if (this.name === "audio") throw new Error("Simulated audio write failure");
+      return originalAdd.call(this, value, key);
+    });
+
+    const targetStorage = memoryStorage();
+    try {
+      await expect(restoreSakinaBackup(backup, targetStorage)).rejects.toThrow("Simulated audio write failure");
+      expect(targetStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("sakina.memorization.v1", 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const tx = db.transaction(["meta", "audio"], "readonly");
+      const [metadata, audio] = await Promise.all([
+        new Promise<unknown[]>((resolve, reject) => {
+          const request = tx.objectStore("meta").getAll();
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        }),
+        new Promise<unknown[]>((resolve, reject) => {
+          const request = tx.objectStore("audio").getAll();
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        }),
+      ]);
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+      db.close();
+      expect(metadata).toHaveLength(0);
+      expect(audio).toHaveLength(0);
+    } finally {
+      addSpy.mockRestore();
+    }
   });
 
   it("reports incomplete recording collisions through the full restore flow", async () => {
