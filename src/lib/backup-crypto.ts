@@ -109,7 +109,7 @@ export async function encryptSakinaBackup(backup: SakinaBackup, password: string
     iv: toBase64(iv),
     ciphertext: toBase64(new Uint8Array(encrypted)),
   };
-  return JSON.stringify(encryptedEnvelope);
+  return JSON.stringify(envelope);
 }
 
 export async function decryptSakinaBackup(raw: string, password: string): Promise<SakinaBackup> {
