@@ -236,7 +236,7 @@ describe("SAKINA service worker safety boundary", () => {
     expect(rootRoute).toContain("setIsUpdating(false)");
     expect(rootRoute).toContain("setUpdateFailed(true)");
     expect(rootRoute).toContain("تعذر إكمال تحديث سكينة");
-    expect(rootRoute).toContain("onClick={updateFailed ? () => window.location.reload() : applyServiceWorkerUpdate}");
+    expect(rootRoute).toContain("onClick={chunkLoadFailed || updateFailed ? () => window.location.reload() : applyServiceWorkerUpdate}");
   });
 
   it("offers a deliberate recovery action for recognized lazy-chunk loading failures", () => {
