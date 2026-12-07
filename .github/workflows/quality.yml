@@ -41,6 +41,7 @@ jobs:
           bun run lint -- --rule '{"prettier/prettier":"off"}'
 
       - name: Build production application
+        id: build
         if: ${{ always() && steps.install.outcome == 'success' }}
         run: bun run build
 
