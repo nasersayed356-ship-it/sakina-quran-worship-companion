@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Pause, Play, SkipBack, SkipForward, X, RotateCcw, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { audioTime, nextAvailableRecitationSurah, recitationLabel, resolveAudioUrl, type Reciter, type Recitation } from "@/lib/recitations";
+import { audioTime, audioUrlForRecitation, nextAvailableRecitationSurah, recitationLabel, type Reciter, type Recitation } from "@/lib/recitations";
 import { pauseOtherAudio } from "@/components/ArabicAudio";
 
 export type Track = { reciter: Reciter; recitation: Recitation; surah: number; name: string };
@@ -26,37 +26,45 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const [volumeSupported, setVolumeSupported] = useState(true);
   const names = useRef<string[]>([]);
   useEffect(() => { if (track && !names.current.length) void import("@/data/quran/quran.json").then((d) => { names.current = d.default.surahs.map((s) => s.name); }); }, [track]);
+
   const begin = () => {
     const audio = ref.current;
     if (!audio) return;
-    setError(false); setLoading(true);
+    if (audio.ended) audio.currentTime = 0;
+    setError(false);
+    setLoading(true);
     void audio.play().catch(() => { setLoading(false); setError(true); });
   };
-  useEffect(() => {
+
+  // Assign the bundled, reviewed URL and call play in the actual user gesture.
+  const startTrack = (next: Track) => {
     const audio = ref.current;
-    if (!audio || !track) return;
-    let cancelled = false;
-    audio.pause(); audio.removeAttribute("src"); audio.load();
-    setPlaying(false); setTime(0); setDuration(0); setError(false); setLoading(true);
-    void resolveAudioUrl(track.recitation, track.surah).then((url) => {
-      if (cancelled) return;
-      if (!url) { setLoading(false); setError(true); return; }
-      audio.src = url;
-      audio.load();
-      void audio.play().catch(() => { if (!cancelled) { setLoading(false); setError(true); } });
-    }).catch(() => {
-      if (!cancelled) { setLoading(false); setError(true); setPlaying(false); }
-    });
-    return () => { cancelled = true; };
-  }, [track]);
+    const url = audioUrlForRecitation(next.recitation, next.surah);
+    setTrack(next);
+    setTime(0);
+    setDuration(0);
+    setPlaying(false);
+    setError(false);
+    if (!audio || !url) {
+      setLoading(false);
+      setError(true);
+      return;
+    }
+    audio.pause();
+    audio.src = url;
+    audio.load();
+    setLoading(true);
+    void audio.play().catch(() => { setLoading(false); setError(true); });
+  };
+
   const play = (next: Track) => {
     if (track?.recitation.id === next.recitation.id && track.surah === next.surah) begin();
-    else setTrack(next);
+    else startTrack(next);
   };
   const move = (step: -1 | 1) => {
     if (!track) return;
     const surah = nextAvailableRecitationSurah(track.recitation, track.surah, step);
-    if (surah) setTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}` });
+    if (surah) startTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}` });
   };
   return <PlayerContext.Provider value={{ track, play }}>
     <div className={track ? "has-recitation" : undefined}>{children}</div>
@@ -81,7 +89,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
           }} /></div>}
         </div>
         {loading && !error && <p role="status" className="text-xs text-muted-foreground">جارٍ تحميل التلاوة…</p>}
-        {error && <div role="alert" className="flex items-center gap-2 text-xs text-destructive"><span className="flex-1">تعذّر تحميل التلاوة؛ تحقق من الاتصال أو جرّب تسجيلًا آخر.</span><Button variant="ghost" size="icon" aria-label="إعادة تحميل التلاوة" title="إعادة المحاولة" onClick={() => { if (track) setTrack({ ...track }); }}><RotateCcw /></Button></div>}
+        {error && <div role="alert" className="flex items-center gap-2 text-xs text-destructive"><span className="flex-1">تعذّر تحميل التلاوة؛ تحقق من الاتصال أو جرّب تسجيلًا آخر.</span><Button variant="ghost" size="icon" aria-label="إعادة تحميل التلاوة" title="إعادة المحاولة" onClick={begin}><RotateCcw /></Button></div>}
       </div>
     </section>}
   </PlayerContext.Provider>;
