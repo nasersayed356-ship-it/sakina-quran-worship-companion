@@ -44,6 +44,8 @@ describe("Verified recitation catalog", () => {
     expect(parsed.map((item) => item.id)).toEqual(["mahmoud-husary/r1", "mahmoud-husary/r2"]);
     expect(parsed[0]).toMatchObject({ riwayah: "hafs_an_asim", style: "murattal", surahs: [1, 2, 3], sourceCatalog: "mp3quran-v4" });
     expect(parsed[1]).toMatchObject({ style: "muallim", surahs: [1, 2] });
+    // A parsed API response is not playable until reviewed audio metadata is bundled in an app release.
+    expect(audioUrlForRecitation(parsed[0]!, 1)).toBeNull();
   });
   it("navigates within the selected recording coverage", () => {
     const reciter = reciterById("husary");
