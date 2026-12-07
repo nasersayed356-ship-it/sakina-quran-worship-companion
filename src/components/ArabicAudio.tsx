@@ -4,10 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { audioTime } from "@/lib/recitations";
 
-// All audio, including personal recordings, pauses sibling players before playing.
-export function pauseOtherAudio(current: HTMLAudioElement) {
-  document.querySelectorAll("audio").forEach((audio) => { if (audio !== current) audio.pause(); });
-}
 export function ArabicAudio({ src, label }: { src: string; label: string }) {
   const ref = useRef<HTMLAudioElement>(null);
   const playAttemptRef = useRef(0);
