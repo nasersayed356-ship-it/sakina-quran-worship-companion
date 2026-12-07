@@ -84,3 +84,12 @@ export function khatmaDayIndex(plan: Pick<KhatmaPlan, "start" | "days">, today: 
   const idx = Math.round((t.getTime() - start.getTime()) / 86400000);
   return idx >= 0 && idx < plan.days ? idx : null;
 }
+
+
+// Authenticated post-prayer sequence in Sahih Muslim 597a: 99 repetitions + the completion dhikr.
+export const POST_PRAYER_ADHKAR = [
+  { id: "subhan", text: "سُبْحَانَ اللَّهِ", target: 33 },
+  { id: "hamd", text: "الْحَمْدُ لِلَّهِ", target: 33 },
+  { id: "akbar", text: "اللَّهُ أَكْبَرُ", target: 33 },
+  { id: "tahlil", text: "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ", target: 1 },
+] as const;
