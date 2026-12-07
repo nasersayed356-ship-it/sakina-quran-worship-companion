@@ -48,7 +48,7 @@ export function DailyAdhkarView() {
           <span className="text-xs text-muted-foreground">{item.source} · <a className="underline" href={item.sourceUrl} target="_blank" rel="noreferrer">المصدر</a></span>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" onClick={() => update(item.id, 0)}>إعادة</Button>
-            <Button size="sm" onClick={() => update(item.id, Math.min(item.target, count + 1))} disabled={done}>{done ? "اكتمل ✓" : "تمت القراءة"}</Button>
+            <Button size="sm" onClick={() => update(item.id, Math.min(item.target, count + 1))} disabled={done}>{done ? "اكتمل ✓" : item.id === "three-quls" ? "أتممت السور الثلاث مرة" : "تمت مرة"}</Button>
           </div>
         </div>
       </article>;
