@@ -11,6 +11,7 @@ import { emptyReading, loadReading, saveReading, toggleBookmark, verseKey, type 
 import { cn } from "@/lib/utils";
 import { SurahRecitation } from "@/components/SurahRecitation";
 import { QuranStudyTools } from "@/components/QuranStudyTools";
+import { QuranNotesLibrary } from "@/components/QuranNotesLibrary";
 
 import { NumericInput } from "@/components/NumericInput";
 
@@ -120,6 +121,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
         </li>)}</ul>}
       </section>}
 
+      {!surah && <QuranNotesLibrary data={data} onOpen={(p) => open(p)} />}
       {!surah ? <section aria-label="فهرس السور">
         <div className="relative mb-4"><Search className="absolute start-3 top-2.5 size-4 text-muted-foreground" /><Input className="ps-9" aria-label="البحث عن سورة" placeholder="اسم السورة أو رقمها" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
         <p className="mb-3 text-sm text-muted-foreground">{ar(filtered.length)} سورة</p>
