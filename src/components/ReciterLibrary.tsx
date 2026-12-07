@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/PageHeader";
 import { useRecitations } from "@/components/RecitationPlayer";
-import { recitationsForReciter, recitationLabel, searchReciters, type Reciter, type Recitation } from "@/lib/recitations";
+import { recitationsForReciter, recitationLabel, searchReciters, type Reciter } from "@/lib/recitations";
 import { searchSurahs, type QuranData } from "@/lib/quran";
 
 export function AudioSourceNote() {
