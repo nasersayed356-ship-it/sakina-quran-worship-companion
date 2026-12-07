@@ -9,14 +9,14 @@ export const Route = createFileRoute("/adhkar")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { title: "الأذكار | سكينة" },
-      { name: "description", content: "أذكار الصباح والمساء وغيرها مع عدّاد." },
+      { name: "description", content: "ذكر ما بعد الصلاة بصيغة موثقة مع عدّاد محفوظ محليًا." },
       { property: "og:title", content: "الأذكار | سكينة" },
-      { property: "og:description", content: "أذكار الصباح والمساء وغيرها مع عدّاد." },
+      { property: "og:description", content: "ذكر ما بعد الصلاة بصيغة موثقة مع عدّاد محفوظ محليًا." },
     ],
   }),
   component: AdhkarPage,
 });
 
 function AdhkarPage() {
-  return <div className="space-y-6"><PageHeader title="الأذكار" icon={Sparkles} status="partial" description="السبحة متوفرة الآن؛ أذكار الصباح والمساء تنتظر مصدرًا موثقًا مثل حصن المسلم." /><TasbihView /></div>;
+  return <div className="space-y-6"><PageHeader title="الأذكار" icon={Sparkles} status="partial" description="ذكر ما بعد الصلاة متاح بصيغته الموثقة؛ أذكار الصباح والمساء تنتظر مراجعة نصوصها ومصادرها." /><TasbihView /></div>;
 }
