@@ -116,20 +116,20 @@ describe("device-local reader persistence", () => {
   it("does not overwrite a saved reading position when the observer is unavailable", () => {
     const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
     expect(reader).toContain('typeof IntersectionObserver === "undefined"');
-    expect(reader).toContain("if (!ready || !surah || typeof IntersectionObserver === \"undefined\") return;");
+    expect(reader).toContain("if (!ready || !surahId || typeof IntersectionObserver === \"undefined\") return;");
   });
 
   it("updates the saved last-reading position for valid in-route focus changes", () => {
     const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
-    expect(reader).toContain("if (!ready || !focus || !validPosition(data, focus)) return;");
-    expect(reader).toContain("setPosition(focus);");
-    expect(reader).toContain("persist({ ...current, last: focus });");
-    expect(reader).toContain("[focus?.surah, focus?.ayah, data, ready, persist]");
+    expect(reader).toContain("if (!ready || !focusSurah || !focusAyah) return;");
+    expect(reader).toContain("setPosition(nextFocus);");
+    expect(reader).toContain("persist({ ...current, last: nextFocus });");
+    expect(reader).toContain("[focusSurah, focusAyah, data, ready, persist]");
   });
 
   it("declares the persistence callback before the focus effect uses it", () => {
     const reader = readFileSync("src/components/QuranReader.tsx", "utf8");
-    expect(reader.indexOf("const persist = useCallback")).toBeLessThan(reader.indexOf("if (!ready || !focus || !validPosition(data, focus)) return;"));
+    expect(reader.indexOf("const persist = useCallback")).toBeLessThan(reader.indexOf("const nextFocus = { surah: focusSurah, ayah: focusAyah };"));
   });
 
   it("tracks connectivity changes and removes the listeners on unmount", () => {
