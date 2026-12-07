@@ -11,6 +11,7 @@ export function pauseOtherAudio(current: HTMLAudioElement) {
 export function ArabicAudio({ src, label }: { src: string; label: string }) {
   const ref = useRef<HTMLAudioElement>(null);
   const playAttemptRef = useRef(0);
+  const mountedRef = useRef(true);
   const sourceRef = useRef(src);
   sourceRef.current = src;
   const isCurrentSource = (audio: HTMLAudioElement) => {
@@ -46,9 +47,10 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
     setError(false); setLoading(false); setTime(0); setDuration(0); setPlaying(false);
   }, [src]);
   useEffect(() => {
+    mountedRef.current = true;
     const audio = ref.current;
     return () => {
-      ++playAttemptRef.current;
+      mountedRef.current = false;
       if (!audio) return;
       audio.pause();
       audio.removeAttribute("src");
@@ -69,7 +71,7 @@ export function ArabicAudio({ src, label }: { src: string; label: string }) {
           setError(false);
           setLoading(true);
           void audio.play().catch(() => {
-            if (playAttemptRef.current === attempt) { setLoading(false); setError(true); }
+            if (mountedRef.current && playAttemptRef.current === attempt) { setLoading(false); setError(true); }
           });
         }
       }}>{playing ? <Pause /> : <Play />}</Button>
