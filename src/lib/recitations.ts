@@ -1,6 +1,6 @@
 import { normalizeSearch } from "@/lib/quran";
 
-// Existing, reviewed MP3Quran v3 catalogue. Dynamic v4 records are preferred when reachable.
+// Existing, reviewed MP3Quran v3 catalogue. New v4 records must be verified and bundled before use.
 export const RECITERS = [
   { id: "sudais", name: "عبدالرحمن السديس", path: "abdulrahman-sudais/r1" },
   { id: "shuraim", name: "سعود الشريم", path: "saud-shuraim/r1" },
@@ -36,7 +36,7 @@ export type Recitation = {
   style?: RecitationStyle;
 };
 
-// Static entries preserve playback if the live catalogue is unavailable.
+// Bundled v3 entries preserve playback without a runtime catalogue request.
 export const RECITATIONS: Recitation[] = RECITERS.map((reciter) => ({
   id: `${reciter.id}-catalog-entry`,
   reciterId: reciter.id,
