@@ -237,8 +237,8 @@ describe("IndexedDB recordings store", () => {
     expect(backup[0]?.meta.id).toBe("r1");
     expect(await backup[0]!.audio.text()).toBe("backup-audio");
 
-    await expect(importRecordingsWithoutOverwrite(backup, target)).resolves.toEqual({ imported: 1, skipped: 0 });
-    await expect(importRecordingsWithoutOverwrite(backup, target)).resolves.toEqual({ imported: 0, skipped: 1 });
+    await expect(importRecordingsWithoutOverwrite(backup, target)).resolves.toEqual({ imported: 1, skipped: 0, incompleteSkipped: 0 });
+    await expect(importRecordingsWithoutOverwrite(backup, target)).resolves.toEqual({ imported: 0, skipped: 1, incompleteSkipped: 0 });
     expect((await listRecordings(target)).map((item) => item.id)).toEqual(["r1"]);
     expect(await (await getRecordingAudio("r1", target))?.text()).toBe("backup-audio");
   });
@@ -275,6 +275,29 @@ describe("IndexedDB recordings store", () => {
     db.close();
 
     await expect(exportRecordingsForBackup(factory)).rejects.toThrow("ملفات صوتية يتيمة");
+  });
+
+  it("reports a metadata-only ID collision as incomplete and preserves the metadata", async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open("sakina.memorization.v1", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("meta", "readwrite");
+      tx.objectStore("meta").put(meta({ title: "بيانات الجهاز دون صوت" }));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    const result = await importRecordingsWithoutOverwrite([
+      { meta: meta(), audio: new Blob(["backup-audio"], { type: "audio/webm" }) },
+    ], factory);
+
+    expect(result).toEqual({ imported: 0, skipped: 1, incompleteSkipped: 1 });
+    expect((await listRecordings(factory)).map((item) => item.title)).toEqual(["بيانات الجهاز دون صوت"]);
+    expect(await getRecordingAudio("r1", factory)).toBeNull();
   });
 
   it("skips an audio-only ID collision during import without replacing or completing it", async () => {
