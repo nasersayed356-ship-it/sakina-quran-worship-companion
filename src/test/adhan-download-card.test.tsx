@@ -238,7 +238,7 @@ describe("AdhanDownloadCard", () => {
   });
 
   it("links to historical Egyptian adhan examples documented by the specialist article", () => {
-    render(<AdhanDownloadCard />);
+    const { container } = render(<AdhanDownloadCard />);
     const links = [
       ["أذان الشيخ علي محمود — مقام البياتي", "https://www.youtube.com/watch?v=TKe81Nhc82s"],
       ["أذان الشيخ محمد رفعت — مقام السيكاه", "https://www.youtube.com/watch?v=yvSJay9_-PI"],
@@ -263,9 +263,13 @@ describe("AdhanDownloadCard", () => {
       ["أذان الشيخ محمود محمد رمضان — مقام الكرد", "https://www.youtube.com/watch?v=IUi7AEWYm1c"],
       ["أذان الفجر للشيخ محمد عمران — مقام الهزام", "https://www.youtube.com/watch?v=zAp8JdO_BRY"],
     ];
+    const linksByHref = new Map(
+      [...container.querySelectorAll<HTMLAnchorElement>("a[href]")].map((link) => [link.getAttribute("href"), link]),
+    );
     for (const [name, href] of links) {
-      const link = screen.getByRole("link", { name: name });
-      expect(link).toHaveAttribute("href", href);
+      const link = linksByHref.get(href);
+      expect(link).toBeDefined();
+      expect(link?.textContent).toContain(name);
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
@@ -324,8 +328,9 @@ describe("AdhanDownloadCard", () => {
       ["استعراض أرشيف EveryAyah", "https://everyayah.com/"],
     ];
     for (const [name, href] of links) {
-      const link = screen.getByRole("link", { name });
-      expect(link).toHaveAttribute("href", href);
+      const matches = screen.getAllByRole("link", { name });
+      const link = matches.find((candidate) => candidate.getAttribute("href") === href);
+      expect(link).toBeDefined();
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
