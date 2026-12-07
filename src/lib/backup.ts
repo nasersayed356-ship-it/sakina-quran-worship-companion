@@ -11,7 +11,7 @@ import {
   recordingsSupported,
 } from "@/lib/recordings-db";
 
-const BACKUP_FORMAT = "sakina-local-backup";
+export const BACKUP_FORMAT = "sakina-local-backup";
 export const BACKUP_VERSION = 1;
 export const MAX_BACKUP_PLAINTEXT_BYTES = 36 * 1024 * 1024;
 
