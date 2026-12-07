@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "@/data/quran/quran.json";
-import { khatmaPortions, loadKhatma, nextPrayer, prayerTimes, qiblaBearing, saveKhatma } from "@/lib/worship";
+import { khatmaPortions, loadKhatma, nextPrayer, prayerTimes, qiblaBearing, saveKhatma, POST_PRAYER_ADHKAR, loadTasbih, saveTasbih } from "@/lib/worship";
 
 const makkah = { latitude: 21.4225, longitude: 39.8262 };
 const cairo = { latitude: 30.0444, longitude: 31.2357 };
@@ -54,5 +54,27 @@ describe("khatmaDayIndex", () => {
     expect(khatmaDayIndex(plan, new Date(2026, 10, 5))).toBe(4);
     expect(khatmaDayIndex(plan, new Date(2026, 9, 31))).toBeNull();
     expect(khatmaDayIndex(plan, new Date(2026, 11, 1))).toBeNull();
+  });
+});
+
+
+describe("Verified post-prayer adhkar", () => {
+  it("contains the full 99 + 1 sequence from Sahih Muslim 597a", () => {
+    expect(POST_PRAYER_ADHKAR.map((item) => item.target)).toEqual([33, 33, 33, 1]);
+    expect(POST_PRAYER_ADHKAR.reduce((sum, item) => sum + item.target, 0)).toBe(100);
+    expect(POST_PRAYER_ADHKAR[3]?.text).toContain("لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ");
+    expect(POST_PRAYER_ADHKAR[3]?.text).toContain("وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ");
+  });
+  it("saves the four counters locally and safely ignores invalid values", () => {
+    const m = new Map<string, string>();
+    const st = {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+    };
+    const counts = { subhan: 33, hamd: 33, akbar: 33, tahlil: 1 };
+    expect(saveTasbih(st, counts)).toBe(true);
+    expect(loadTasbih(st)).toEqual(counts);
+    m.set("sakina.tasbih.v1", JSON.stringify({ subhan: -1 }));
+    expect(loadTasbih(st)).toEqual({});
   });
 });
