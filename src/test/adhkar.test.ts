@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAILY_ADHKAR, loadDailyAdhkar, saveDailyAdhkar } from "@/lib/adhkar";
+import { DAILY_ADHKAR, EVENING_DUA, loadDailyAdhkar, saveDailyAdhkar } from "@/lib/adhkar";
 
 describe("Verified daily adhkar", () => {
   it("includes the three Quls with the reported morning/evening count and source", () => {
@@ -37,5 +37,16 @@ describe("Verified daily adhkar", () => {
     expect(saveDailyAdhkar(storage, "morning", { "three-quls": 4 }, today)).toBe(false);
     values.set("sakina.daily-adhkar.v1.2026-12-07.morning", JSON.stringify({ "three-quls": -1 }));
     expect(loadDailyAdhkar(storage, "morning", today)).toEqual({});
+  });
+});
+
+
+describe("Sourced evening supplication", () => {
+  it("keeps the full Muslim 2723a text and does not invent a repetition count", () => {
+    expect(EVENING_DUA.source).toBe("صحيح مسلم 2723أ");
+    expect(EVENING_DUA.sourceUrl).toBe("https://sunnah.com/muslim:2723a");
+    expect(EVENING_DUA.countSpecified).toBe(false);
+    expect(EVENING_DUA.text).toContain("أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ");
+    expect(EVENING_DUA.text).toContain("وَعَذَابٍ فِي الْقَبْرِ");
   });
 });
