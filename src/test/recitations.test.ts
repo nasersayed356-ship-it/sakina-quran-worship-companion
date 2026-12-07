@@ -4,6 +4,8 @@ import {
   RECITATIONS,
   audioUrl,
   audioUrlForRecitation,
+  nextAvailableRecitationSurah,
+  parseMp3QuranV4Recitations,
   nextAvailableSurah,
   recitationById,
   recitationsForReciter,
@@ -28,6 +30,30 @@ describe("Verified recitation catalog", () => {
     expect(recording).not.toHaveProperty("riwayah");
     expect(recording).not.toHaveProperty("style");
     expect(audioUrlForRecitation(recording!, 1)).toBe("https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/001.mp3");
+  });
+  it("parses multiple independently catalogued v4 recordings with verified metadata", () => {
+    const reciter = reciterById("husary");
+    if (!reciter) throw new Error("Missing reciter");
+    const parsed = parseMp3QuranV4Recitations({ data: [
+      { code: "mahmoud-husary/r1", riwayahs: [{ code: "hafs_an_asim" }], style: "murattal", coverage: { surahs: [1, 2, 3] } },
+      { code: "mahmoud-husary/r2", riwayahs: [{ code: "hafs_an_asim" }], style: "muallim", coverage: { surahs: [1, 2] } },
+      { code: "unrelated-reciter/r1", style: "murattal", coverage: { surahs: [1] } },
+      { code: "mahmoud-husary/r3", style: "unknown-style", coverage: { surahs: [0, 115] } },
+    ] }, reciter);
+    expect(parsed).toHaveLength(2);
+    expect(parsed.map((item) => item.id)).toEqual(["mahmoud-husary/r1", "mahmoud-husary/r2"]);
+    expect(parsed[0]).toMatchObject({ riwayah: "hafs_an_asim", style: "murattal", surahs: [1, 2, 3], sourceCatalog: "mp3quran-v4" });
+    expect(parsed[1]).toMatchObject({ style: "muallim", surahs: [1, 2] });
+  });
+  it("navigates within the selected recording coverage", () => {
+    const reciter = reciterById("husary");
+    if (!reciter) throw new Error("Missing reciter");
+    const [recording] = parseMp3QuranV4Recitations({ data: [
+      { code: "mahmoud-husary/r2", style: "muallim", coverage: { surahs: [1, 2, 5] } },
+    ] }, reciter);
+    expect(recording).toBeDefined();
+    expect(nextAvailableRecitationSurah(recording!, 2, 1)).toBe(5);
+    expect(nextAvailableRecitationSurah(recording!, 5, 1)).toBeNull();
   });
   it("never substitutes audio when a surah is unavailable", () => {
     const r = RECITERS[0];
