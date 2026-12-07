@@ -47,7 +47,7 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/الشيخ علي حزين — ٢:٤١/)).toBeInTheDocument();
     expect(screen.getByText(/الشيخ فتحي قنديل — ٢:٥١/)).toBeInTheDocument();
     expect(screen.getByText(/الشيخ محمود إسماعيل الشريف — ٣:٥٤/)).toBeInTheDocument();
-    expect(screen.getByText(/نصر الدين طوبار/)).toBeInTheDocument();
+    expect(screen.getAllByText(/نصر الدين طوبار/).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/لا تنسخ سكينة التسجيلات/)).toBeInTheDocument();
     expect(screen.getByText(/نموذج الإيداع الأصلي يسمي المؤدي الشيخ شعبان محمد شعبان شحاتة/)).toBeInTheDocument();
     expect(screen.getByText(/بينما يذكر الوصف المختصر للعنصر «Sheikh Said»/)).toBeInTheDocument();
@@ -266,7 +266,7 @@ describe("AdhanDownloadCard", () => {
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
     expect(screen.getByRole("link", { name: /قراءة المقال المرجعي وأوصاف التسجيلات/ }))
-      .toHaveAttribute("href", "https://aswatonline.com/2020/05/04/أذان-الصلاة-فن-تألق-ثم-خبا-2/");
+      .toHaveAttribute("href", "https://aswatonline.com/2020/05/04/%D8%A3%D8%B0%D8%A7%D9%86-%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9-%D9%81%D9%86-%D8%AA%D8%A3%D9%84%D9%82-%D8%AB%D9%85-%D8%AE%D8%A8%D8%A7-2/");
     expect(screen.getByText(/يعرض مدخلين فقط لطه الفشني/)).toBeInTheDocument();
     const officialChannelLinks = [
       ["أذان بمقام رصد — القناة الرسمية للشيخ طه الفشني", "https://www.youtube.com/watch?v=jAvKChVqIE4"],
