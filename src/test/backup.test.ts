@@ -76,6 +76,29 @@ describe("SAKINA local backup", () => {
     expect(() => parseSakinaBackup(invalidData)).toThrow("بيانات محلية تالفة");
   });
 
+  it("rejects backup review and recording ranges beyond the verified surah verse count", () => {
+    const invalidReview = JSON.stringify({
+      format: "sakina-local-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      localData: {
+        ["sakina.memorization.review.v1"]: JSON.stringify([{
+          id: "review-invalid-range", surah: 1, surahName: "الفاتحة",
+          from: 1, to: 8, note: "", createdAt: "2026-12-01T10:00:00.000Z",
+          status: "needs-review",
+        }]),
+      },
+      recordings: [],
+    });
+    expect(() => parseSakinaBackup(invalidReview)).toThrow("بيانات محلية تالفة");
+    const invalidRecording = JSON.stringify({
+      format: "sakina-local-backup", version: 1,
+      createdAt: new Date().toISOString(), localData: {},
+      recordings: [{ meta: { ...recording, to: 8 }, audioBase64: "dm9pY2U=" }],
+    });
+    expect(() => parseSakinaBackup(invalidRecording)).toThrow("صيغة النسخة الاحتياطية");
+  });
+
   it("rejects malformed encoded audio before attempting restore", () => {
     const malformed = JSON.stringify({
       format: "sakina-local-backup",
