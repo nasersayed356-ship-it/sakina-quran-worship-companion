@@ -41,8 +41,8 @@ describe("AdhanDownloadCard", () => {
     expect(radio).toHaveAttribute("href", "https://misrquran.gov.eg/");
     expect(radio).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText(/٣٥ مدخلًا/)).toBeInTheDocument();
-    expect(screen.getByText(/١٩٤ تسجيلًا إجمالًا/)).toBeInTheDocument();
-    expect(screen.getByText(/١٤٦ في تصنيف/)).toBeInTheDocument();
+    expect(screen.getAllByText(/١٩٤ تسجيلًا إجمالًا/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/١٤٦ في تصنيف/).length).toBeGreaterThan(0);
     expect(screen.getByText(/الأصوات التسعة/)).toBeInTheDocument();
     expect(screen.getByText(/الشيخ علي حزين — ٢:٤١/)).toBeInTheDocument();
     expect(screen.getByText(/الشيخ فتحي قنديل — ٢:٥١/)).toBeInTheDocument();
@@ -107,10 +107,10 @@ describe("AdhanDownloadCard", () => {
   it("documents newly surfaced Egyptian muezzin names without inventing individual download links", () => {
     render(<AdhanDownloadCard />);
 
-    expect(screen.getByText(/الشيخ علي حزين — تسجيل واحد/)).toBeInTheDocument();
-    expect(screen.getByText(/الشيخ فتحي قنديل — تسجيل واحد/)).toBeInTheDocument();
-    expect(screen.getByText(/الشيخ محمود إسماعيل الشريف — تسجيل واحد/)).toBeInTheDocument();
-    expect(screen.getByText(/الشيخ عبد الوارث عبد العزيز الإمام — تسجيل واحد/)).toBeInTheDocument();
+    expect(screen.getByText(/الشيخ علي حزين — ٢:٤١/)).toBeInTheDocument();
+    expect(screen.getByText(/الشيخ فتحي قنديل — ٢:٥١/)).toBeInTheDocument();
+    expect(screen.getByText(/الشيخ محمود إسماعيل الشريف — ٣:٥٤/)).toBeInTheDocument();
+    expect(screen.getByText(/الشيخ عبد الوارث عبد العزيز الإمام — يظهر ضمن قائمة المؤذنين/)).toBeInTheDocument();
 
     const catalog = screen.getByRole("link", { name: "فتح فهرس الأذان الموسّع ومراجعة التسجيلات" });
     expect(catalog).toHaveAttribute("href", "https://eslami-platform.vercel.app/adhan");
@@ -165,15 +165,18 @@ describe("AdhanDownloadCard", () => {
     expect(ahmed).toHaveAttribute("href", "https://ar.assabile.com/ahmed-al-haddad");
     expect(ahmed).toHaveAttribute("target", "_blank");
     expect(ahmed).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByText(/صفحات تعريفية وليست روابط تسجيل أذان بعينه/)).toBeInTheDocument();
+    expect(screen.getByText(/الصفحتان ليستا رابطَي تسجيل أذان بعينه/)).toBeInTheDocument();
   });
 
   it("links to the official Misr Quran archive as a research reference", () => {
     render(<AdhanDownloadCard />);
-    const link = screen.getByRole("link", { name: /فتح منصة مصر قرآن كريم الرسمية/ });
-    expect(link).toHaveAttribute("href", "https://misrquran.gov.eg/");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    const links = screen.getAllByRole("link", { name: /فتح منصة مصر قرآن كريم الرسمية/ });
+    expect(links.length).toBeGreaterThanOrEqual(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", "https://misrquran.gov.eg/");
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
     expect(screen.getByText(/ليس إثباتًا أن كل مادة فيه أذان/)).toBeInTheDocument();
   });
 
@@ -205,8 +208,9 @@ describe("AdhanDownloadCard", () => {
       ["أذان الفجر 2 — الشيخ عبد الباسط عبد الصمد", "https://audio.islamweb.net/audio/info/404628"],
     ];
     for (const [name, href] of links) {
-      const link = screen.getByRole("link", { name: name });
-      expect(link).toHaveAttribute("href", href);
+      const link = screen.getAllByRole("link").find((candidate) => candidate.getAttribute("href") === href);
+      expect(link).toBeDefined();
+      expect(link).toHaveAccessibleName(name);
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
@@ -220,7 +224,7 @@ describe("AdhanDownloadCard", () => {
     expect(link).toHaveAttribute("href", "https://www.assabile.com/adhan-call-prayer/egypt");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByText(/لا يعني التصنيف وحده ثبوت جنسية المؤدي/)).toBeInTheDocument();
+    expect(screen.getByText(/لا يثبت وحده جنسية المؤدي/)).toBeInTheDocument();
   });
 
   it("keeps the separate international muezzin collection available", () => {
