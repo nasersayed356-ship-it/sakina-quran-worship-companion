@@ -125,6 +125,7 @@ const TASBIH = [
   { id: "subhan", text: "سُبْحَانَ اللَّهِ", target: 33 },
   { id: "hamd", text: "الْحَمْدُ لِلَّهِ", target: 33 },
   { id: "akbar", text: "اللَّهُ أَكْبَرُ", target: 33 },
+  { id: "tahlil", text: "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ", target: 1 },
 ];
 export function TasbihView() {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
@@ -133,14 +134,14 @@ export function TasbihView() {
   const set = (next: Record<string, number>) => { setCounts(next); setError(!saveTasbih(window.localStorage, next)); };
   if (!counts) return null;
   return <div className="space-y-4">
-    <div className="grid gap-3 sm:grid-cols-3">{TASBIH.map((d) => { const c = counts[d.id] ?? 0; return <div key={d.id} className={card + " text-center space-y-2"}>
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{TASBIH.map((d) => { const c = counts[d.id] ?? 0; return <div key={d.id} className={card + " text-center space-y-2"}>
       <p className="font-display text-2xl">{d.text}</p>
       <button type="button" aria-label={`تسبيح: ${d.text}`} onClick={() => set({ ...counts, [d.id]: c + 1 })} className={"mx-auto grid size-24 place-items-center rounded-full text-3xl tabular-nums " + (c >= d.target ? "bg-emerald text-emerald-foreground" : "bg-primary text-primary-foreground")}>{c.toLocaleString("ar-EG-u-nu-arab")}</button>
       <p className="text-xs text-muted-foreground">{c >= d.target ? "اكتمل العدد" : `الهدف ${d.target.toLocaleString("ar-EG-u-nu-arab")}`}</p>
       <Button variant="ghost" size="sm" aria-label={`تصفير عداد ${d.text}`} onClick={() => set({ ...counts, [d.id]: 0 })}><RotateCcw />تصفير</Button>
     </div>; })}</div>
     {error && <p role="alert" className="text-sm text-destructive">تعذّر حفظ العدّاد على الجهاز.</p>}
-    <p className="text-xs leading-6 text-muted-foreground">التسبيح والتحميد والتكبير ثلاثًا وثلاثين دبر كل صلاة — صحيح مسلم (٥٩٧). يُحفظ العدد على هذا الجهاز فقط.</p>
+    <p className="text-xs leading-6 text-muted-foreground">بعد الصلاة: سبحان الله ٣٣ مرة، والحمد لله ٣٣ مرة، والله أكبر ٣٣ مرة، ثم يُتمّ المائة بقول: «لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير». صحيح مسلم (٥٩٧أ). <a className="underline" href="https://sunnah.com/muslim:597a" target="_blank" rel="noreferrer">عرض نص الحديث ومصدره</a>. يُحفظ العدّاد على هذا الجهاز فقط.</p>
   </div>;
 }
 
