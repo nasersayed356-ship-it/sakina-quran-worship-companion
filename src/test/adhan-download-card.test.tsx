@@ -211,8 +211,11 @@ describe("AdhanDownloadCard", () => {
       ["أذان الفجر 1 — الشيخ عبد الباسط عبد الصمد", "https://audio.islamweb.net/audio/info/404627"],
       ["أذان الفجر 2 — الشيخ عبد الباسط عبد الصمد", "https://audio.islamweb.net/audio/info/404628"],
     ];
+    const linksByHref = new Map(
+      [...screen.getAllByRole("link")].map((link) => [link.getAttribute("href"), link]),
+    );
     for (const [name, href] of links) {
-      const link = screen.getAllByRole("link").find((candidate) => candidate.getAttribute("href") === href);
+      const link = linksByHref.get(href);
       expect(link).toBeDefined();
       expect(link).toHaveAccessibleName(name);
       expect(link).toHaveAttribute("target", "_blank");
