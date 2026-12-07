@@ -60,6 +60,7 @@ export type BackupRestoreResult = {
   skippedKeys: string[];
   importedRecordings: number;
   skippedRecordings: number;
+  incompleteSkipped: number;
 };
 
 function parseStoredValue(key: typeof BACKUP_KEYS[number], raw: string): boolean {
@@ -219,6 +220,7 @@ export async function restoreSakinaBackup(
       skippedKeys,
       importedRecordings: result.imported,
       skippedRecordings: result.skipped,
+      incompleteSkipped: result.incompleteSkipped,
     };
   } catch (error) {
     for (const key of restoredKeys) {
