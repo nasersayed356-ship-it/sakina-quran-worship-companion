@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Bookmark, Copy, Share2, ArrowRight, ArrowLeft, Search, X, WifiOff } from "lucide-react";
+import { BookOpen, Bookmark, Copy, Share2, ArrowRight, ArrowLeft, Search, X, WifiOff, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
