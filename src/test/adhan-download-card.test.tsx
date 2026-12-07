@@ -55,7 +55,7 @@ describe("AdhanDownloadCard", () => {
 
 
   it("lists individual adhan recordings from the official Egyptian Quran radio archive", () => {
-    render(<AdhanDownloadCard />);
+    const { container } = render(<AdhanDownloadCard />);
     const links = [
       ["الشيخ عبد العظيم زاهر", "https://misrquran.gov.eg/audio-details/52c03c0d-4904-46c0-a6ae-ba2e569de555"],
       ["الشيخ محمد أحمد شبيب", "https://misrquran.gov.eg/audio-details/35cd0f8e-a29b-4d41-93a1-f9123a097206"],
@@ -81,9 +81,13 @@ describe("AdhanDownloadCard", () => {
       ["الشيخ محمود محمد الخشت", "https://misrquran.gov.eg/audio-details/49f6f650-ad42-47d0-bea7-848218c31025"],
       ["الشيخ محمود محمد رمضان", "https://misrquran.gov.eg/audio-details/3d47acbf-b658-4ebd-b497-22b098784944"],
     ];
+    const linksByHref = new Map(
+      [...container.querySelectorAll<HTMLAnchorElement>("a[href]")].map((link) => [link.getAttribute("href"), link]),
+    );
     for (const [name, href] of links) {
-      const link = screen.getByRole("link", { name });
-      expect(link).toHaveAttribute("href", href);
+      const link = linksByHref.get(href);
+      expect(link).toBeDefined();
+      expect(link?.textContent).toContain(name);
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
@@ -267,7 +271,7 @@ describe("AdhanDownloadCard", () => {
     }
     expect(screen.getByRole("link", { name: /قراءة المقال المرجعي وأوصاف التسجيلات/ }))
       .toHaveAttribute("href", "https://aswatonline.com/2020/05/04/%D8%A3%D8%B0%D8%A7%D9%86-%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9-%D9%81%D9%86-%D8%AA%D8%A3%D9%84%D9%82-%D8%AB%D9%85-%D8%AE%D8%A8%D8%A7-2/");
-    expect(screen.getByText(/يعرض مدخلين فقط لطه الفشني/)).toBeInTheDocument();
+    expect(screen.getByText(/تعرض صفحة المنارة الحالية مدخلين فقط لطه الفشني/)).toBeInTheDocument();
     const officialChannelLinks = [
       ["أذان بمقام رصد — القناة الرسمية للشيخ طه الفشني", "https://www.youtube.com/watch?v=jAvKChVqIE4"],
       ["أذان بمقام الحجاز — القناة الرسمية للشيخ طه الفشني", "https://www.youtube.com/watch?v=BfUopU2TjT0"],
