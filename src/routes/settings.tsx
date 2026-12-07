@@ -442,7 +442,12 @@ function SettingsPage() {
               <div className="rounded-lg bg-background p-3">
                 <p className="text-sm font-medium">التسجيلات الصوتية</p>
                 <p className="mt-1 text-sm text-muted-foreground">تم استيراد: {restoreReport.importedRecordings} تسجيلات</p>
-                <p className="text-sm text-muted-foreground">تم تجاوز: {restoreReport.skippedRecordings} تسجيلات بسبب وجود معرّف مسبقًا</p>
+                <p className="text-sm text-muted-foreground">تم تجاوز: {restoreReport.skippedRecordings} تسجيلات لوجود المعرّف مسبقًا على هذا الجهاز</p>
+                {restoreReport.incompleteSkipped > 0 && (
+                  <p role="alert" className="mt-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+                    تنبيه: {restoreReport.incompleteSkipped} معرّفًا متعارضًا لديه بيانات غير مكتملة (بيانات وصفية بلا ملف صوتي، أو ملف صوتي بلا بيانات وصفية). لم نستبدل أو نحذف أي جزء؛ افحص التسجيلات على الجهاز يدويًا قبل اتخاذ أي إجراء.
+                  </p>
+                )}
               </div>
             </div>
             <p className="text-xs text-muted-foreground">قد تحتاج إلى تحديث الصفحة حتى تظهر مواضع القراءة والختمة والتسجيلات المستعادة في أقسامها.</p>
