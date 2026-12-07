@@ -45,6 +45,20 @@ References:
 - https://developers.cloudflare.com/workers/configuration/environment-variables/
 - https://nitro.build/deploy/providers/cloudflare
 
+## Latest CI build and performance observations (2026-12-07)
+
+The latest branch-head workflow run `47895763819` completed successfully on commit `7e507c636234425fb8b94153b8eef0c3567b1a8d`:
+
+- Vitest: 15 test files passed; 222 tests passed.
+- ESLint: completed with 8 existing `react-refresh/only-export-components` warnings. The workflow intentionally disables the Prettier ESLint rule, so this run is not evidence of Prettier compliance.
+- Production client and SSR builds: completed.
+- The client build still reports a chunk-size warning. The largest emitted client assets in this run were `index-DHc8QYGo.js` at 594.24 kB (173.54 kB gzip), `ReciterLibrary-B_Jf9ZeD.js` at 283.72 kB (50.45 kB gzip), and `types-Dot4ANvl.js` at 91.49 kB (24.22 kB gzip).
+- The SSR output includes a Quran route chunk of 1,647.13 kB (302.84 kB gzip). The Quran route intentionally imports the licensed Tanzil data as a separate dynamic module and validates it before rendering. Preserve exact Quran text and validation behavior; any future chunking or loading change must prove byte-for-byte text integrity and verify that the Mushaf remains usable offline according to the documented offline limits.
+
+Performance follow-up: inspect the initial client dependency graph and route-level imports to determine why the main client entry remains above 500 kB, then make a targeted code-splitting change only if route navigation, SSR hydration, audio playback, and offline behavior remain correct. Do not simply raise the chunk warning threshold to silence the warning.
+
+These measurements are CI build evidence, not browser performance measurements. No real-device Lighthouse, slow-network, Android install, or offline-relaunch test has been completed.
+
 ## Authentication and data-layer audit (repository inspection)
 
 The current source has a browser-side Supabase client and a server-side auth middleware:
