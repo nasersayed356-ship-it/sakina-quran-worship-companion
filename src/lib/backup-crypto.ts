@@ -133,8 +133,10 @@ export async function decryptSakinaBackup(raw: string, password: string): Promis
       key,
       fromBase64(envelope.ciphertext),
     );
-    return parseSakinaBackup(new TextDecoder("utf-8", { fatal: true }).decode(plaintext));
-  } catch {
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(plaintext);
+    return parseSakinaBackup(decoded);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("صيغة النسخة الاحتياطية")) throw error;
     throw new Error("تعذّر فك التشفير: كلمة المرور غير صحيحة أو الملف تالف. لم نغيّر أي بيانات.");
   }
 }
