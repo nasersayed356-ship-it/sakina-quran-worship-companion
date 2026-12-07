@@ -79,41 +79,14 @@ export function parseMp3QuranV4Recitations(payload: unknown, reciter: Reciter): 
   });
 }
 
-export async function fetchRecitationsForReciter(reciter: Reciter): Promise<Recitation[]> {
-  const reciterCode = reciter.path.split("/")[0];
-  const response = await fetch(`https://api.mp3quran.net/v4/recitations?reciter=${encodeURIComponent(reciterCode)}&all=true`, {
-    headers: { Accept: "application/json", "Accept-Language": "ar" },
-    credentials: "omit",
-  });
-  if (!response.ok) throw new Error(`تعذر تحميل فهرس التلاوات (${response.status})`);
-  const parsed = parseMp3QuranV4Recitations(await response.json(), reciter);
-  if (!parsed.length) throw new Error("لا توجد تسجيلات مطابقة في الفهرس الحي");
-  return parsed;
-}
-
-export async function resolveAudioUrl(recitation: Recitation, surah: number): Promise<string | null> {
-  if (!Number.isInteger(surah) || !recitation.surahs.includes(surah)) return null;
-  if (recitation.sourceCatalog === "mp3quran-v3") {
-    return `https://cdn.mp3quran.net/audio/${recitation.sourcePath}/${String(surah).padStart(3, "0")}.mp3`;
-  }
-  const response = await fetch(`https://api.mp3quran.net/v4/recitations/${recitation.sourcePath}/surahs/${surah}`, {
-    headers: { Accept: "application/json", "Accept-Language": "ar" },
-    credentials: "omit",
-  });
-  if (!response.ok) throw new Error(`الملف غير متاح لهذه السورة (${response.status})`);
-  const payload = await response.json() as { data?: { files?: { original?: { url?: unknown } } } };
-  const url = payload.data?.files?.original?.url;
-  if (typeof url !== "string") throw new Error("لم يرجع المصدر رابط الملف الصوتي");
-  const parsed = new URL(url);
-  if (parsed.protocol !== "https:" || parsed.hostname !== "cdn.mp3quran.net") throw new Error("رابط صوتي غير موثوق");
-  return parsed.toString();
-}
 
 export function reciterById(id: string) { return RECITERS.find((r) => r.id === id); }
 export function recitationById(id: string) { return RECITATIONS.find((r) => r.id === id); }
 export function recitationsForReciter(reciterId: string) { return RECITATIONS.filter((r) => r.reciterId === reciterId); }
 export function searchReciters(query: string) { return RECITERS.filter((r) => normalizeSearch(r.name).includes(normalizeSearch(query))); }
 export function audioUrlForRecitation(recitation: Recitation, surah: number): string | null {
+  // Only bundled, reviewed v3 paths are playable. A v4 payload must first be reviewed
+  // and bundled with its audio.base / audio.files pattern before it can enter this catalogue.
   if (recitation.sourceCatalog !== "mp3quran-v3" || !Number.isInteger(surah) || !recitation.surahs.includes(surah)) return null;
   return `https://cdn.mp3quran.net/audio/${recitation.sourcePath}/${String(surah).padStart(3, "0")}.mp3`;
 }
