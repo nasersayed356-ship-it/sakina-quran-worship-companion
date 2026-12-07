@@ -317,7 +317,7 @@ describe("IndexedDB recordings store", () => {
     db.close();
 
     await expect(importRecordingsWithoutOverwrite([{ meta: meta(), audio: incomingAudio }], factory))
-      .resolves.toEqual({ imported: 0, skipped: 1 });
+      .resolves.toEqual({ imported: 0, skipped: 1, incompleteSkipped: 1 });
     expect(await getRecordingAudio("r1", factory)).not.toBeNull();
     expect(await (await getRecordingAudio("r1", factory))?.text()).toBe("device-audio");
     expect(await listRecordings(factory)).toHaveLength(0);
