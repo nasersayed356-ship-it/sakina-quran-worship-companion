@@ -26,6 +26,8 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const [volumeSupported, setVolumeSupported] = useState(true);
   const names = useRef<string[]>([]);
   const playAttempt = useRef(0);
+  const activeUrl = useRef<string | null>(null);
+  const isCurrentAudio = (audio: HTMLAudioElement) => Boolean(activeUrl.current && audio.currentSrc === activeUrl.current);
   useEffect(() => { if (track && !names.current.length) void import("@/data/quran/quran.json").then((d) => { names.current = d.default.surahs.map((s) => s.name); }); }, [track]);
 
   const begin = () => {
@@ -51,6 +53,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     setPlaying(false);
     setError(false);
     if (!audio || !url) {
+      activeUrl.current = null;
       audio?.pause();
       audio?.removeAttribute("src");
       audio?.load();
@@ -58,6 +61,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
       setError(true);
       return;
     }
+    activeUrl.current = url;
     audio.pause();
     audio.src = url;
     audio.load();
@@ -78,7 +82,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   };
   return <PlayerContext.Provider value={{ track, play }}>
     <div className={track ? "has-recitation" : undefined}>{children}</div>
-    <audio ref={ref} preload="none" data-recitation-audio onPlay={(e) => { pauseOtherAudio(e.currentTarget); setPlaying(true); }} onPlaying={() => setLoading(false)} onWaiting={() => setLoading(true)} onPause={(e) => { if (e.currentTarget.paused) { setPlaying(false); setLoading(false); } }} onEnded={() => { setPlaying(false); setLoading(false); }} onError={() => { setError(true); setLoading(false); setPlaying(false); }} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} />
+    <audio ref={ref} preload="none" data-recitation-audio onPlay={(e) => { if (isCurrentAudio(e.currentTarget)) { pauseOtherAudio(e.currentTarget); setPlaying(true); } }} onPlaying={(e) => { if (isCurrentAudio(e.currentTarget)) setLoading(false); }} onWaiting={(e) => { if (isCurrentAudio(e.currentTarget)) setLoading(true); }} onPause={(e) => { if (isCurrentAudio(e.currentTarget) && e.currentTarget.paused) { setPlaying(false); setLoading(false); } }} onEnded={(e) => { if (isCurrentAudio(e.currentTarget)) { setPlaying(false); setLoading(false); } }} onError={(e) => { if (isCurrentAudio(e.currentTarget)) { setError(true); setLoading(false); setPlaying(false); } }} onTimeUpdate={(e) => { if (isCurrentAudio(e.currentTarget)) setTime(e.currentTarget.currentTime); }} onLoadedMetadata={(e) => { if (isCurrentAudio(e.currentTarget)) setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); }} />
     {track && <section className="recitation-dock border-t border-border bg-card text-card-foreground" aria-label="مشغل التلاوات">
       <div className="mx-auto grid max-w-5xl gap-2 px-4 py-3">
         <div className="flex items-center gap-2">
@@ -86,7 +90,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
           <Button variant="ghost" size="icon" aria-label="السورة السابقة" title="السورة السابقة" disabled={!nextAvailableRecitationSurah(track.recitation, track.surah, -1)} onClick={() => move(-1)}><SkipForward /></Button>
           <Button size="icon" aria-label={playing ? "إيقاف التلاوة مؤقتًا" : "تشغيل التلاوة"} title={playing ? "إيقاف مؤقت" : "تشغيل"} onClick={() => { if (playing) ref.current?.pause(); else begin(); }}>{playing ? <Pause /> : <Play />}</Button>
           <Button variant="ghost" size="icon" aria-label="السورة التالية" title="السورة التالية" disabled={!nextAvailableRecitationSurah(track.recitation, track.surah, 1)} onClick={() => move(1)}><SkipBack /></Button>
-          <Button variant="ghost" size="icon" aria-label="إغلاق المشغل" title="إيقاف وإغلاق" onClick={() => { playAttempt.current += 1; ref.current?.pause(); ref.current?.removeAttribute("src"); ref.current?.load(); setTrack(null); }}><X /></Button>
+          <Button variant="ghost" size="icon" aria-label="إغلاق المشغل" title="إيقاف وإغلاق" onClick={() => { playAttempt.current += 1; activeUrl.current = null; ref.current?.pause(); ref.current?.removeAttribute("src"); ref.current?.load(); setTrack(null); }}><X /></Button>
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs tabular-nums">{audioTime(time)}</span>
