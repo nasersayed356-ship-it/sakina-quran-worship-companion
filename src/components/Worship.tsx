@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/use-settings";
 import {
   PRAYER_NAMES, formatCountdown, formatTime, khatmaPortions, loadKhatma, loadTasbih, nextPrayer, nightTimes,
-  prayerTimes, qiblaBearing, saveKhatma, saveTasbih, type KhatmaPlan,
+  prayerTimes, qiblaBearing, saveKhatma, saveTasbih, POST_PRAYER_ADHKAR, type KhatmaPlan,
 } from "@/lib/worship";
 
 import { NumericInput } from "@/components/NumericInput";
@@ -121,12 +121,7 @@ export function QiblaView() {
   }}</NeedLocation>;
 }
 
-const TASBIH = [
-  { id: "subhan", text: "سُبْحَانَ اللَّهِ", target: 33 },
-  { id: "hamd", text: "الْحَمْدُ لِلَّهِ", target: 33 },
-  { id: "akbar", text: "اللَّهُ أَكْبَرُ", target: 33 },
-  { id: "tahlil", text: "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ", target: 1 },
-];
+const TASBIH = POST_PRAYER_ADHKAR;
 export function TasbihView() {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState(false);
