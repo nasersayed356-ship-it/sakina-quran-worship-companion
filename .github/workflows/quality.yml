@@ -37,7 +37,8 @@ jobs:
 
       - name: Run ESLint rules (formatting-only rule reported separately)
         if: ${{ always() && steps.install.outcome == 'success' }}
-        run: bun run lint -- --rule 'prettier/prettier: off'
+        run: >-
+          bun run lint -- --rule '{"prettier/prettier":"off"}'
 
       - name: Build production application
         if: ${{ always() && steps.install.outcome == 'success' }}
