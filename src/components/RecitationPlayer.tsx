@@ -4,7 +4,7 @@ import { Pause, Play, SkipBack, SkipForward, X, RotateCcw, Volume2 } from "lucid
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { audioTime, audioUrl, nextAvailableSurah, type Reciter } from "@/lib/recitations";
-import { pauseOtherAudio } from "@/components/ArabicAudio";
+import { pauseOtherAudio } from "@/lib/audio-playback";
 
 type Track = { reciter: Reciter; surah: number; name: string };
 type State = { track: Track | null; play: (track: Track) => void };
