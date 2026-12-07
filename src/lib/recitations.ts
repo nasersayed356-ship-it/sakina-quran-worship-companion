@@ -73,7 +73,7 @@ export function parseRecitersResponse(payload: unknown): Reciter[] {
     }
   }
 
-  if (!entries.length && payload.reciters.length === 0) throw new Error("لم يتضمن فهرس MP3Quran مصاحف صالحة للعرض.");
+  if (!entries.length) throw new Error("لم يتضمن فهرس MP3Quran مصاحف صالحة للعرض.");
   return entries;
 }
 
