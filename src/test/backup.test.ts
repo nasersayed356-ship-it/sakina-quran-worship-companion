@@ -159,6 +159,24 @@ describe("SAKINA local backup", () => {
     expect(targetStorage.getItem(READING_STORAGE_KEY)).toBeNull();
   });
 
+  it("rolls back local additions when IndexedDB is unavailable during recording import", async () => {
+    const sourceStorage = memoryStorage();
+    sourceStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(defaultSettings));
+    await saveRecording(recording, new Blob(["backup-audio"], { type: "audio/webm" }));
+    const backup = await createSakinaBackup(sourceStorage);
+
+    const unavailableDatabase = {
+      open: () => {
+        throw new Error("IndexedDB is unavailable");
+      },
+    };
+    vi.stubGlobal("indexedDB", unavailableDatabase as unknown as IDBFactory);
+
+    const targetStorage = memoryStorage();
+    await expect(restoreSakinaBackup(backup, targetStorage)).rejects.toThrow("IndexedDB is unavailable");
+    expect(targetStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+  });
+
   it("restores recording blobs when the destination has no matching ID", async () => {
     const sourceStorage = memoryStorage();
     await saveRecording(recording, new Blob(["portable-audio"], { type: "audio/webm" }));
