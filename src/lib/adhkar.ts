@@ -32,13 +32,14 @@ const countsSchema = z.object({
 
 export const DAILY_ADHKAR_KEY = "sakina.daily-adhkar.v1";
 
-function periodKey(period: AdhkarPeriod) {
-  return `${DAILY_ADHKAR_KEY}.${period}`;
+function periodKey(period: AdhkarPeriod, date: Date) {
+  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return `${DAILY_ADHKAR_KEY}.${day}.${period}`;
 }
 
-export function loadDailyAdhkar(storage: Pick<Storage, "getItem">, period: AdhkarPeriod): Record<string, number> {
+export function loadDailyAdhkar(storage: Pick<Storage, "getItem">, period: AdhkarPeriod, date = new Date()): Record<string, number> {
   try {
-    const raw = storage.getItem(periodKey(period));
+    const raw = storage.getItem(periodKey(period, date));
     if (!raw) return {};
     const parsed = countsSchema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : {};
@@ -47,11 +48,11 @@ export function loadDailyAdhkar(storage: Pick<Storage, "getItem">, period: Adhka
   }
 }
 
-export function saveDailyAdhkar(storage: Pick<Storage, "setItem">, period: AdhkarPeriod, counts: Record<string, number>): boolean {
+export function saveDailyAdhkar(storage: Pick<Storage, "setItem">, period: AdhkarPeriod, counts: Record<string, number>, date = new Date()): boolean {
   const parsed = countsSchema.safeParse(counts);
   if (!parsed.success) return false;
   try {
-    storage.setItem(periodKey(period), JSON.stringify(parsed.data));
+    storage.setItem(periodKey(period, date), JSON.stringify(parsed.data));
     return true;
   } catch {
     return false;
