@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/PageHeader";
 import { useRecitations } from "@/components/RecitationPlayer";
-import { recitationsForReciter, recitationLabel, searchReciters, type Reciter } from "@/lib/recitations";
+import { audioUrlForRecitation, recitationsForReciter, recitationLabel, searchReciters, type Reciter } from "@/lib/recitations";
 import { searchSurahs, type QuranData } from "@/lib/quran";
 
 export function AudioSourceNote() {
@@ -51,7 +51,7 @@ export function ReciterDetail({ reciter, data }: { reciter: Reciter; data: Quran
       <span className="grid size-9 shrink-0 place-items-center rounded-md bg-secondary text-primary">{s.id.toLocaleString("ar-EG-u-nu-arab")}</span>
       <div className="min-w-0 flex-1"><h2 className="font-display text-2xl">{s.name}</h2><p className="text-xs text-muted-foreground">{s.count.toLocaleString("ar-EG-u-nu-arab")} آية</p></div>
       <Button asChild variant="ghost" size="icon" title="فتح في المصحف"><Link aria-label={`قراءة سورة ${s.name}`} to="/quran" search={{ surah: s.id, ayah: 1 }}><BookOpen /></Link></Button>
-      <Button disabled={!selected} variant={player.track?.recitation.id === selected?.id && player.track.surah === s.id ? "default" : "outline"} size="icon" title={`تشغيل سورة ${s.name}`} aria-label={`تشغيل سورة ${s.name}`} onClick={() => selected && player.play({ reciter, recitation: selected, surah: s.id, name: s.name })}><Play /></Button>
+      <Button disabled={!selected || !audioUrlForRecitation(selected, s.id)} variant={player.track?.recitation.id === selected?.id && player.track.surah === s.id ? "default" : "outline"} size="icon" title={audioUrlForRecitation(selected!, s.id) ? `تشغيل سورة ${s.name}` : "ملف الصوت غير متاح في هذا الإصدار"} aria-label={`تشغيل سورة ${s.name}`} onClick={() => selected && player.play({ reciter, recitation: selected, surah: s.id, name: s.name })}><Play /></Button>
     </div>)}</div>}
     <AudioSourceNote />
   </div>;
