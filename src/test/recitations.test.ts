@@ -53,7 +53,7 @@ describe("legacy adhan archive review boundary", () => {
     expect(library).toContain("إحالات إلى صفحات أرشيفية مستقلة لتسجيلات الأذان");
     expect(library).toContain("حدود التوثيق: توثيق الرابط يعني مطابقة صفحة الأرشيف وعنوانها وبياناتها المتاحة فقط");
     expect(library).toContain("ولا يعني الاستماع إلى الملف أو التحقق من سلامة الصوت");
-    expect(library).toContain("ولا يمنح حق التنزيل أو النسخ أو إعادة الاستضافة");
+    expect(library).toContain("لا تُفترض إتاحة كل تسجيل للتنزيل");
     expect(library).toContain("قبل مراجعته صوتيًا والتحقق من الإذن اللازم");
   });
 });
@@ -298,7 +298,7 @@ describe("personal Arabic audio lifecycle", () => {
     expect(player).toContain("const playAttemptRef = useRef(0);");
     expect(player).toContain("++playAttemptRef.current;\n    setError(false);");
     expect(player).toContain("if (playAttemptRef.current === attempt) { setLoading(false); setError(true); }");
-    expect(player).toContain("onPause={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.paused) return; ++playAttemptRef.current; setPlaying(false); }}");
+    expect(player).toContain("onPause={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.paused) return; ++playAttemptRef.current; setLoading(false); setPlaying(false); }}");
   });
 
   it("ignores delayed pause and ended events after a new personal audio source starts", () => {
@@ -315,7 +315,7 @@ describe("personal Arabic audio lifecycle", () => {
     expect(player).toContain("onError={(e) => { if (isCurrentSource(e.currentTarget)) { setLoading(false); setError(true); } }}");
     expect(player).toContain("const isCurrentSource = (audio: HTMLAudioElement) =>");
     expect(player).toContain("if (!isCurrentSource(audio)) return;");
-    expect(player).toContain("onEnded={(e) => { if (isCurrentSource(e.currentTarget)) setPlaying(false); }}");
+    expect(player).toContain("onEnded={(e) => { const audio = e.currentTarget; if (isCurrentSource(audio) && audio.ended) { setLoading(false); setPlaying(false); } }}");
     expect(player).toContain("if (isCurrentSource(e.currentTarget)) setTime(e.currentTarget.currentTime);");
     expect(player).toContain("window.addEventListener(\"online\", update)");
     expect(player).toContain("window.addEventListener(\"offline\", update)");
