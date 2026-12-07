@@ -22,22 +22,22 @@ export function QuranStudyTools({
   const [note, setNote] = useState("");
   const [noteReady, setNoteReady] = useState(false);
   const selected = selectedVerses[0];
-  const notePosition: VersePosition | null = selected ? { surah, ayah: selected.id } : null;
+  const selectedId = selected?.id;
 
   useEffect(() => {
     setNoteReady(false);
-    if (!notePosition) {
+    if (selectedId === undefined) {
       setNote("");
       setNoteReady(true);
       return;
     }
     try {
-      setNote(loadQuranNotes(window.localStorage)[quranNoteKey(notePosition)] ?? "");
+      setNote(loadQuranNotes(window.localStorage)[quranNoteKey({ surah, ayah: selectedId })] ?? "");
     } catch {
       setNote("");
     }
     setNoteReady(true);
-  }, [surah, selected?.id]);
+  }, [surah, selectedId]);
 
   if (!selectedVerses.length) return null;
   const selectedIds = selectedVerses.map((verse) => verse.id);
@@ -52,9 +52,9 @@ export function QuranStudyTools({
   };
 
   const saveNote = () => {
-    if (!notePosition) return;
+    if (selectedId === undefined) return;
     try {
-      if (saveQuranNote(window.localStorage, notePosition, note)) toast.success("تم حفظ الملاحظة على هذا الجهاز");
+      if (saveQuranNote(window.localStorage, { surah, ayah: selectedId }, note)) toast.success("تم حفظ الملاحظة على هذا الجهاز");
       else toast.error("تعذّر حفظ الملاحظة؛ تحقق من مساحة التخزين");
     } catch {
       toast.error("التخزين المحلي غير متاح في هذا المتصفح");
