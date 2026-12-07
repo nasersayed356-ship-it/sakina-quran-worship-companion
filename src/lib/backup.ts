@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { validPositionByCounts } from "@/lib/quran";
+import { QURAN_VERSE_COUNTS, validPositionByCounts } from "@/lib/quran";
 import { settingsSchema } from "@/lib/settings";
 import { readReading, READING_STORAGE_KEY } from "@/lib/quran-storage";
 import { readReviewList, recordingMetaSchema, REVIEW_STORAGE_KEY } from "@/lib/memorization";
@@ -50,6 +50,9 @@ const backupSchema = z.object({
         });
       }
       seen.add(item.meta.id);
+      if (!validBackupVerseRange(item.meta.surah, item.meta.from, item.meta.to)) {
+        context.addIssue({ code: z.ZodIssueCode.custom, message: "Recording range is outside the verified surah verse count", path: [index, "meta"] });
+      }
     });
   }),
 }).strict();
@@ -62,6 +65,11 @@ export type BackupRestoreResult = {
   skippedRecordings: number;
   incompleteSkipped: number;
 };
+
+function validBackupVerseRange(surah: number, from: number, to: number): boolean {
+  const count = QURAN_VERSE_COUNTS[surah - 1];
+  return count !== undefined && Number.isInteger(from) && Number.isInteger(to) && from >= 1 && to >= from && to <= count;
+}
 
 function parseStoredValue(key: typeof BACKUP_KEYS[number], raw: string): boolean {
   let value: unknown;
@@ -83,8 +91,12 @@ function parseStoredValue(key: typeof BACKUP_KEYS[number], raw: string): boolean
       return loadKhatmaWithStatus(storage).status === "ok";
     case TASBIH_KEY:
       return loadTasbihWithStatus(storage).status === "ok";
-    case REVIEW_STORAGE_KEY:
-      return readReviewList(storage).status === "ok";
+    case REVIEW_STORAGE_KEY: {
+      const review = readReviewList(storage);
+      return review.status === "ok" && review.items.every((item) =>
+        validBackupVerseRange(item.surah, item.from, item.to),
+      );
+    }
   }
   return false;
 }
