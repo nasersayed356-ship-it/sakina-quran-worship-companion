@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Headphones, Play, Search, BookOpen, LoaderCircle } from "lucide-react";
+import { Headphones, Play, Search, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/PageHeader";
 import { useRecitations } from "@/components/RecitationPlayer";
-import { fetchRecitationsForReciter, recitationsForReciter, recitationLabel, searchReciters, type Reciter, type Recitation } from "@/lib/recitations";
+import { recitationsForReciter, recitationLabel, searchReciters, type Reciter, type Recitation } from "@/lib/recitations";
 import { searchSurahs, type QuranData } from "@/lib/quran";
 
 export function AudioSourceNote() {
   return <footer className="space-y-2 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
-    <p>المصدر: <a className="underline" href="https://docs.mp3quran.net/" target="_blank" rel="noreferrer">فهرس MP3Quran الرسمي</a>. تُعرض الرواية ونمط الأداء والسور بحسب بيانات التسجيل نفسه.</p>
-    <p>عند تعذر الاتصال بالفهرس الحي، تُعرض قائمة التوافق السابقة. يلزم اتصال بالإنترنت للاستماع؛ لا تُنزّل الملفات ولا تُحفظ للاستماع دون اتصال.</p>
+    <p>المصدر: <a className="underline" href="https://docs.mp3quran.net/" target="_blank" rel="noreferrer">توثيق مكتبة MP3Quran</a>. تُعرض بيانات التسجيلات المدرجة داخل التطبيق فقط.</p>
+    <p>يُحدّث فهرس التسجيلات بعد مراجعة بيانات المصدر وإدراجها ضمن إصدار التطبيق؛ لا يعتمد عرض المكتبة على طلب خارجي عند فتح الصفحة. يلزم اتصال بالإنترنت للاستماع إلى الملفات غير المحفوظة محليًا.</p>
     <p>الاستماع للسورة كاملة دون مزامنة مع الآيات. استمرار الصوت عند قفل الهاتف يعتمد على المتصفح والنظام.</p>
   </footer>;
 }
@@ -22,48 +22,28 @@ export function ReciterLibrary() {
   return <div className="space-y-6">
     <PageHeader title="القرّاء والتلاوات" icon={Headphones} status="ready" />
     <div className="relative"><Search className="absolute start-3 top-3 size-4 text-muted-foreground" /><Input aria-label="بحث عن قارئ" placeholder="بحث عن قارئ" className="ps-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-    {!list.length ? <p role="status" className="py-8 text-center text-muted-foreground">لا يوجد قارئ مطابق للبحث.</p> : <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">{r.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة على الأقل في الفهرس الأساسي</p></div></Link>)}</div>}
+    {!list.length ? <p role="status" className="py-8 text-center text-muted-foreground">لا يوجد قارئ مطابق للبحث.</p> : <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">{r.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة في الفهرس الأساسي</p></div></Link>)}</div>}
     <AudioSourceNote />
   </div>;
 }
 export function ReciterDetail({ reciter, data }: { reciter: Reciter; data: QuranData }) {
   const [query, setQuery] = useState("");
-  const [recordings, setRecordings] = useState<Recitation[]>(() => recitationsForReciter(reciter.id));
+  const recordings = useMemo(() => recitationsForReciter(reciter.id), [reciter.id]);
   const [selectedId, setSelectedId] = useState(recordings[0]?.id ?? "");
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [catalogLive, setCatalogLive] = useState(false);
-  const player = useRecitations();
-
-  useEffect(() => {
-    let cancelled = false;
-    setCatalogLoading(true);
-    void fetchRecitationsForReciter(reciter).then((items) => {
-      if (cancelled) return;
-      setRecordings(items);
-      setSelectedId((current) => items.some((item) => item.id === current) ? current : items[0]?.id ?? "");
-      setCatalogLive(true);
-    }).catch(() => {
-      if (!cancelled) {
-        setRecordings(recitationsForReciter(reciter.id));
-        setSelectedId((current) => current || recitationsForReciter(reciter.id)[0]?.id || "");
-        setCatalogLive(false);
-      }
-    }).finally(() => { if (!cancelled) setCatalogLoading(false); });
-    return () => { cancelled = true; };
-  }, [reciter]);
-
-  const selected = useMemo(() => recordings.find((item) => item.id === selectedId) ?? recordings[0], [recordings, selectedId]);
+  useEffect(() => setSelectedId(recordings[0]?.id ?? ""), [reciter.id, recordings]);
+  const selected = recordings.find((item) => item.id === selectedId) ?? recordings[0];
   const surahs = searchSurahs(data.surahs, query).filter((s) => selected?.surahs.includes(s.id));
+  const player = useRecitations();
   return <div className="space-y-6">
     <Button asChild variant="outline"><Link to="/audio"><Headphones />جميع القرّاء</Link></Button>
     <PageHeader title={reciter.name} icon={Headphones} status="ready" />
     <div className="space-y-2 rounded-lg border border-border bg-card p-4">
-      <div className="flex items-center justify-between gap-3"><label htmlFor="recitation-choice" className="text-sm font-medium">اختر التسجيل أو الرواية</label>{catalogLoading && <span role="status" className="flex items-center gap-1 text-xs text-muted-foreground"><LoaderCircle className="size-3 animate-spin" />تحديث الفهرس</span>}</div>
+      <label htmlFor="recitation-choice" className="text-sm font-medium">اختر التسجيل أو الرواية</label>
       {recordings.length > 1 ? <Select value={selected?.id ?? ""} onValueChange={setSelectedId}>
         <SelectTrigger id="recitation-choice" aria-label="اختيار التسجيل"><SelectValue placeholder="اختر التسجيل" /></SelectTrigger>
         <SelectContent>{recordings.map((item) => <SelectItem key={item.id} value={item.id}>{recitationLabel(item)} · {item.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة</SelectItem>)}</SelectContent>
-      </Select> : <p className="text-sm text-foreground">{selected ? recitationLabel(selected) : "لا يوجد تسجيل متاح"}</p>}
-      <p className="text-xs text-muted-foreground">{catalogLive ? "بيانات مباشرة من فهرس MP3Quran v4" : "قائمة توافق احتياطية؛ تعذر تحديث الفهرس الحي"}</p>
+      </Select> : <p className="text-sm text-foreground">{selected ? recitationLabel(selected) : "لا يوجد تسجيل موثق لهذا القارئ في الفهرس الحالي."}</p>}
+      <p className="text-xs text-muted-foreground">بيانات الفهرس المضمّنة في هذا الإصدار من سكينة</p>
       {selected && <p className="text-xs text-muted-foreground">{selected.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة متاحة لهذا التسجيل</p>}
     </div>
     <Input aria-label="بحث عن سورة للقارئ" placeholder="بحث عن سورة" value={query} onChange={(e) => setQuery(e.target.value)} />
