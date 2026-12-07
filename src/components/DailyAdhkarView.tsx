@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { DAILY_ADHKAR, EVENING_DUA, loadDailyAdhkar, saveDailyAdhkar, type AdhkarPeriod } from "@/lib/adhkar";
+import { DAILY_ADHKAR, EVENING_DUA, MORNING_DUA, loadDailyAdhkar, saveDailyAdhkar, type AdhkarPeriod } from "@/lib/adhkar";
 
 const card = "rounded-lg border border-border bg-card p-4 space-y-3";
 
@@ -53,6 +53,12 @@ export function DailyAdhkarView() {
         </div>
       </article>;
     })}
+    {period === "morning" && <article className={card}>
+      <h3 className="font-semibold">دعاء الصباح</h3>
+      <p className="text-sm leading-7 text-muted-foreground">ورد في صحيح مسلم أن النبي ﷺ قال عند الصباح مثل دعاء المساء، مع افتتاحه بذكر الصباح.</p>
+      <p className="py-2 text-xl leading-[2.2] font-display" lang="ar" dir="rtl">{MORNING_DUA.text}</p>
+      <p className="text-xs leading-6 text-muted-foreground">{MORNING_DUA.source} · {MORNING_DUA.note} · <a className="underline" href={MORNING_DUA.sourceUrl} target="_blank" rel="noreferrer">عرض الحديث</a></p>
+    </article>}
     {period === "evening" && <article className={card}>
       <h3 className="font-semibold">ذكر المساء</h3>
       <p className="text-sm leading-7 text-muted-foreground">من دعاء النبي ﷺ إذا أمسى، دون عدد محدد في هذا الحديث.</p>
