@@ -10,7 +10,7 @@ export function QuranNotesLibrary({ data, onOpen }: { data: QuranData; onOpen: (
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [ready, setReady] = useState(false);
 
-  const refresh = () => {
+  useEffect(() => {
     try {
       setNotes(loadQuranNotes(window.localStorage));
     } catch {
@@ -18,9 +18,7 @@ export function QuranNotesLibrary({ data, onOpen }: { data: QuranData; onOpen: (
       toast.error("تعذّر قراءة الملاحظات المحفوظة");
     }
     setReady(true);
-  };
-
-  useEffect(() => { refresh(); }, []);
+  }, []);
 
   const entries = Object.entries(notes).flatMap(([key, note]) => {
     const match = /^(\d+):(\d+)$/.exec(key);
