@@ -43,7 +43,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
       if (!url) { setLoading(false); setError(true); return; }
       audio.src = url;
       audio.load();
-      begin();
+      void audio.play().catch(() => { if (!cancelled) { setLoading(false); setError(true); } });
     }).catch(() => {
       if (!cancelled) { setLoading(false); setError(true); setPlaying(false); }
     });
