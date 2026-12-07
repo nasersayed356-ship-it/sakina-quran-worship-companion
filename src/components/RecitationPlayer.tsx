@@ -27,6 +27,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const [volumeSupported, setVolumeSupported] = useState(true);
   const names = useRef<string[]>([]);
   const playAttemptRef = useRef(0);
+  const mountedRef = useRef(true);
   const sourceRef = useRef<string | null>(null);
   const isCurrentSource = (audio: HTMLAudioElement) => {
     const source = sourceRef.current;
@@ -59,16 +60,17 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     setError(false); setLoading(true);
     void audio.play().catch(() => {
       // Ignore a rejected play request if a newer track/play attempt has started.
-      if (playAttemptRef.current !== attempt) return;
+      if (!mountedRef.current || playAttemptRef.current !== attempt) return;
       setLoading(false); setPlaying(false); setError(true);
     });
   };
   useEffect(() => {
     // Capture the element during setup; object refs may already be cleared by
     // the time a passive-effect cleanup runs during unmount.
+    mountedRef.current = true;
     const audio = ref.current;
     return () => {
-      ++playAttemptRef.current;
+      mountedRef.current = false;
       sourceRef.current = null;
       if (!audio) return;
       audio.pause();
