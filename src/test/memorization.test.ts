@@ -154,6 +154,7 @@ describe("IndexedDB recordings store", () => {
   });
 
   it("does not return zero-byte or malformed stored audio", async () => {
+    await listRecordings(factory);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = factory.open("sakina.memorization.v1", 1);
       req.onsuccess = () => resolve(req.result);
@@ -175,6 +176,7 @@ describe("IndexedDB recordings store", () => {
 
   it("reports corrupt metadata rows while preserving valid recordings", async () => {
     await saveRecording(meta(), new Blob(["valid-audio"]), factory);
+    await listRecordings(factory);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = factory.open("sakina.memorization.v1", 1);
       req.onsuccess = () => resolve(req.result);
@@ -196,6 +198,7 @@ describe("IndexedDB recordings store", () => {
   });
 
   it("does not overwrite corrupt metadata when renaming a recording", async () => {
+    await listRecordings(factory);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = factory.open("sakina.memorization.v1", 1);
       req.onsuccess = () => resolve(req.result);
@@ -244,6 +247,7 @@ describe("IndexedDB recordings store", () => {
   });
 
   it("refuses to export when metadata has no matching audio blob", async () => {
+    await listRecordings(factory);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = factory.open("sakina.memorization.v1", 1);
       request.onsuccess = () => resolve(request.result);
@@ -261,6 +265,7 @@ describe("IndexedDB recordings store", () => {
   });
 
   it("refuses to export an orphan audio blob without metadata", async () => {
+    await listRecordings(factory);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = factory.open("sakina.memorization.v1", 1);
       request.onsuccess = () => resolve(request.result);
@@ -278,6 +283,7 @@ describe("IndexedDB recordings store", () => {
   });
 
   it("reports a metadata-only ID collision as incomplete and preserves the metadata", async () => {
+    await listRecordings(factory);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = factory.open("sakina.memorization.v1", 1);
       request.onsuccess = () => resolve(request.result);
@@ -303,6 +309,7 @@ describe("IndexedDB recordings store", () => {
   it("skips an audio-only ID collision during import without replacing or completing it", async () => {
     const existingAudio = new Blob(["device-audio"], { type: "audio/webm" });
     const incomingAudio = new Blob(["backup-audio"], { type: "audio/webm" });
+    await listRecordings(factory);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = factory.open("sakina.memorization.v1", 1);
       request.onsuccess = () => resolve(request.result);
@@ -326,6 +333,7 @@ describe("IndexedDB recordings store", () => {
 
   it("skips corrupt metadata rows instead of failing the whole list", async () => {
     await saveRecording(meta(), new Blob(["x"]), factory);
+    await listRecordings(factory);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = factory.open("sakina.memorization.v1", 1);
       req.onsuccess = () => resolve(req.result);
