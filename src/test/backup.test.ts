@@ -177,6 +177,33 @@ describe("SAKINA local backup", () => {
     expect(targetStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
   });
 
+  it("reports incomplete recording collisions through the full restore flow", async () => {
+    const sourceStorage = memoryStorage();
+    await saveRecording(recording, new Blob(["backup-audio"], { type: "audio/webm" }));
+    const backup = await createSakinaBackup(sourceStorage);
+
+    const targetDbFactory = new IDBFactory();
+    vi.stubGlobal("indexedDB", targetDbFactory);
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = targetDbFactory.open("sakina.memorization.v1", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("meta", "readwrite");
+      tx.objectStore("meta").put({ ...recording, title: "بيانات الجهاز دون صوت" });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+
+    const result = await restoreSakinaBackup(backup, memoryStorage());
+    expect(result.skippedRecordings).toBe(1);
+    expect(result.importedRecordings).toBe(0);
+    expect(result.incompleteSkipped).toBe(1);
+    expect(await getRecordingAudio(recording.id)).toBeNull();
+  });
+
   it("restores recording blobs when the destination has no matching ID", async () => {
     const sourceStorage = memoryStorage();
     await saveRecording(recording, new Blob(["portable-audio"], { type: "audio/webm" }));
