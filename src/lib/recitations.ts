@@ -30,6 +30,8 @@ export type Recitation = {
   sourcePath: string;
   surahs: number[];
   sourceCatalog: "mp3quran-v3" | "mp3quran-v4";
+  audioBase?: string;
+  audioPattern?: string;
   riwayah?: string;
   style?: RecitationStyle;
 };
@@ -49,6 +51,7 @@ type V4RecitationPayload = {
     style?: unknown;
     riwayahs?: Array<{ code?: unknown }>;
     coverage?: { surahs?: unknown };
+    audio?: { base?: unknown; files?: { original?: unknown } };
   }>;
 };
 
@@ -67,12 +70,24 @@ export function parseMp3QuranV4Recitations(payload: unknown, reciter: Reciter): 
     const style = typeof row.style === "string" && styles.has(row.style as RecitationStyle)
       ? row.style as RecitationStyle
       : undefined;
+    const audioBase = typeof row.audio?.base === "string" ? row.audio.base : undefined;
+    const audioPattern = typeof row.audio?.files?.original === "string" ? row.audio.files.original : undefined;
+    const safeAudio = (() => {
+      if (!audioBase || !audioPattern || !audioPattern.includes("{surah:03d}")) return {};
+      try {
+        const base = new URL(audioBase);
+        if (base.protocol !== "https:" || base.hostname !== "cdn.mp3quran.net" || !base.pathname.endsWith("/")) return {};
+        if (!/^[A-Za-z0-9._{}-]+$/.test(audioPattern) || audioPattern.includes("..")) return {};
+        return { audioBase: base.toString(), audioPattern };
+      } catch { return {}; }
+    })();
     return [{
       id: row.code,
       reciterId: reciter.id,
       sourcePath: row.code,
       surahs: [...new Set(surahs)].sort((a, b) => a - b),
       sourceCatalog: "mp3quran-v4" as const,
+      ...safeAudio,
       ...(typeof riwayah === "string" ? { riwayah } : {}),
       ...(style ? { style } : {}),
     }];
@@ -85,10 +100,20 @@ export function recitationById(id: string) { return RECITATIONS.find((r) => r.id
 export function recitationsForReciter(reciterId: string) { return RECITATIONS.filter((r) => r.reciterId === reciterId); }
 export function searchReciters(query: string) { return RECITERS.filter((r) => normalizeSearch(r.name).includes(normalizeSearch(query))); }
 export function audioUrlForRecitation(recitation: Recitation, surah: number): string | null {
-  // Only bundled, reviewed v3 paths are playable. A v4 payload must first be reviewed
-  // and bundled with its audio.base / audio.files pattern before it can enter this catalogue.
-  if (recitation.sourceCatalog !== "mp3quran-v3" || !Number.isInteger(surah) || !recitation.surahs.includes(surah)) return null;
-  return `https://cdn.mp3quran.net/audio/${recitation.sourcePath}/${String(surah).padStart(3, "0")}.mp3`;
+  if (!Number.isInteger(surah) || !recitation.surahs.includes(surah)) return null;
+  if (recitation.sourceCatalog === "mp3quran-v3") {
+    return `https://cdn.mp3quran.net/audio/${recitation.sourcePath}/${String(surah).padStart(3, "0")}.mp3`;
+  }
+  if (!recitation.audioBase || !recitation.audioPattern) return null;
+  try {
+    const base = new URL(recitation.audioBase);
+    if (base.protocol !== "https:" || base.hostname !== "cdn.mp3quran.net" || !base.pathname.endsWith("/")) return null;
+    if (!recitation.audioPattern.includes("{surah:03d}") || !/^[A-Za-z0-9._{}-]+$/.test(recitation.audioPattern) || recitation.audioPattern.includes("..")) return null;
+    const filename = recitation.audioPattern.replace("{surah:03d}", String(surah).padStart(3, "0"));
+    const resolved = new URL(filename, base);
+    if (resolved.origin !== base.origin || !resolved.pathname.startsWith(base.pathname)) return null;
+    return resolved.toString();
+  } catch { return null; }
 }
 export function audioUrl(reciter: Reciter, surah: number): string | null {
   const recitation = RECITATIONS.find((item) => item.reciterId === reciter.id);
