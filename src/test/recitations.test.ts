@@ -423,16 +423,10 @@ describe("MP3Quran live recitation catalog", () => {
   });
 
   it("rejects blank reciter and moshaf names instead of rendering empty choices", () => {
-    const entries = parseRecitersResponse({
-      reciters: [
-        { id: 1, name: "   ", moshaf: [{ id: 11, name: "مصدر", server: "https://server.mp3quran.net/a", surah_total: 1, surah_list: "1" }] },
-        { id: 2, name: "قارئ", moshaf: [{ id: 22, name: "   ", server: "https://server.mp3quran.net/b", surah_total: 1, surah_list: "1" }] },
-      ],
-    });
-    expect(entries).toEqual([]);
     expect(() => parseRecitersResponse({
       reciters: [
         { id: 1, name: "   ", moshaf: [{ id: 11, name: "مصدر", server: "https://server.mp3quran.net/a", surah_total: 1, surah_list: "1" }] },
+        { id: 2, name: "قارئ", moshaf: [{ id: 22, name: "   ", server: "https://server.mp3quran.net/b", surah_total: 1, surah_list: "1" }] },
       ],
     })).toThrow("لم يتضمن فهرس MP3Quran");
   });
