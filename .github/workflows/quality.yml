@@ -43,3 +43,12 @@ jobs:
       - name: Build production application
         if: ${{ always() && steps.install.outcome == 'success' }}
         run: bun run build
+
+      - name: Upload generated Cloudflare runtime config for review
+        if: ${{ always() && steps.install.outcome == 'success' && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-generated-runtime-config
+          path: .output/server/wrangler.json
+          if-no-files-found: error
+          retention-days: 3
