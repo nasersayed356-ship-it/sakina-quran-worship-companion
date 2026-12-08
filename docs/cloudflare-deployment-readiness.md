@@ -125,3 +125,17 @@ A further source and CI-log inspection was completed against branch-head commit 
 - No module-visualizer report, browser trace, Lighthouse run, device test, or offline-relaunch test is available from this workflow. Therefore no code-splitting change is justified from this evidence alone.
 
 Decision: retain the persistent audio provider and current route behavior; do not add speculative manual chunk rules or raise the chunk warning threshold. A future diagnostic should use a supported module-level build analysis tool and a reproducible browser measurement before any optimization is accepted. No application source, Quran data, authentication, or database policy was changed in this follow-up.
+
+
+## Recitation dock lazy-loading follow-up (2026-12-08)
+
+The subsequent audio optimization commits `c1214f6`, `556c9c9`, `a855bd6`, `110281a`, and `ed13bf5` extracted the dock UI into `src/components/RecitationDock.tsx` and lazy-load it from the persistent `RecitationProvider`.
+
+Review findings:
+- The provider, audio element, track state, source validation, playback event guards, and synchronous user-gesture playback remain in the root-mounted `RecitationPlayer`. The extracted dock receives state and callbacks; it does not own or recreate the audio element. This preserves the intended cross-route playback lifecycle at source level.
+- The dock's client chunk is 3.91 kB (1.67 kB gzip). The latest client entry is 640.53 kB (189.04 kB gzip), compared with 656.75 kB (193.97 kB gzip) before this extraction. This is a modest measured reduction in the main entry, not a return to the earlier 594.24 kB baseline. The chunk-size warning remains and must not be hidden.
+- Two intermediate CI runs failed because source-text tests still expected dock controls and lifecycle handlers to remain in `RecitationPlayer.tsx` after extraction. The tests were then adjusted to follow the new lazy boundary while retaining assertions for source-staleness guards and persistent provider placement.
+- The subsequent quality run `48015509032` passed; the documentation-only follow-up run `48016715144` also passed. Latest verified result: 15 test files and 222 tests passed, ESLint completed with 8 warnings and no errors, and production client/SSR builds completed.
+- These tests inspect source and build output; they do not simulate actual audio playback on Android, navigation during playback, network loss/recovery, or browser media event ordering. Those still require browser/device verification.
+
+Decision: retain the extracted dock as a cautious client-bundle optimization, subject to real-browser playback and navigation checks. Do not move `RecitationProvider` out of the root route, and do not treat CI success as proof of Android playback or offline support.
