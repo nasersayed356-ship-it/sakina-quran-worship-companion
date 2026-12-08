@@ -274,6 +274,60 @@ describe("SAKINA local backup", () => {
     }
   });
 
+  it("rolls back the recording transaction when IndexedDB aborts after writes are queued", async () => {
+    const sourceStorage = memoryStorage();
+    sourceStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(defaultSettings));
+    await saveRecording(recording, new Blob(["backup-audio"], { type: "audio/webm" }));
+    const backup = await createSakinaBackup(sourceStorage);
+
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const originalAdd = IDBObjectStore.prototype.add;
+    const addSpy = vi.spyOn(IDBObjectStore.prototype, "add").mockImplementation(function (
+      this: IDBObjectStore,
+      value: unknown,
+      key?: IDBValidKey,
+    ) {
+      const request = originalAdd.call(this, value, key);
+      if (this.name === "audio") this.transaction.abort();
+      return request;
+    });
+
+    const targetStorage = memoryStorage();
+    try {
+      await expect(restoreSakinaBackup(backup, targetStorage)).rejects.toThrow();
+      expect(targetStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("sakina.memorization.v1", 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const tx = db.transaction(["meta", "audio"], "readonly");
+      const [metadata, audio] = await Promise.all([
+        new Promise<unknown[]>((resolve, reject) => {
+          const request = tx.objectStore("meta").getAll();
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        }),
+        new Promise<unknown[]>((resolve, reject) => {
+          const request = tx.objectStore("audio").getAll();
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        }),
+      ]);
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+      db.close();
+      expect(metadata).toHaveLength(0);
+      expect(audio).toHaveLength(0);
+    } finally {
+      addSpy.mockRestore();
+    }
+  });
+
   it("reports incomplete recording collisions through the full restore flow", async () => {
     const sourceStorage = memoryStorage();
     await saveRecording(recording, new Blob(["backup-audio"], { type: "audio/webm" }));
