@@ -139,3 +139,16 @@ Review findings:
 - These tests inspect source and build output; they do not simulate actual audio playback on Android, navigation during playback, network loss/recovery, or browser media event ordering. Those still require browser/device verification.
 
 Decision: retain the extracted dock as a cautious client-bundle optimization, subject to real-browser playback and navigation checks. Do not move `RecitationProvider` out of the root route, and do not treat CI success as proof of Android playback or offline support.
+
+
+## Server-function and authorization inventory follow-up (2026-12-08)
+
+A targeted repository search and route-source inspection was completed on branch head `824b88c2027fa79e050fe7dbf039ad0341399778`:
+
+- The inspected application route modules contain no `createServerFn` declarations, and repository code search returned no usages of `createServerFn` or `requireSupabaseAuth`.
+- `attachSupabaseAuth` is registered globally as a function middleware, so it forwards an existing browser session token. This does not itself validate the token or authorize an operation.
+- `requireSupabaseAuth` validates a bearer token with Supabase `getClaims`, but it is not currently registered globally and no call sites were found in the inspected branch. Do not describe the application as having verified protected server functions.
+- The server-only service-role client exists in source, but no route/server-function call site was found in the targeted search. Keep it unused until a concrete administrative requirement is defined and protected by explicit authorization.
+- No Supabase migrations or generated public table definitions were found in the earlier repository inventory. Therefore account-based cloud synchronization, per-user database ownership, and RLS enforcement remain unimplemented or unverifiable from this repository snapshot. The current backup/restore work is local-device backup functionality; it is not cross-device synchronization.
+
+Decision: do not add speculative server endpoints or enable service-role operations merely to make the app appear cloud-connected. Before implementing cross-device sync, define the exact user-owned data model, create reviewed migrations and RLS policies in a non-production project, add server/client operations with verified identity and ownership checks, and test that one user cannot read or mutate another user's records. Keep local-only workflows functional when signed out or offline.
