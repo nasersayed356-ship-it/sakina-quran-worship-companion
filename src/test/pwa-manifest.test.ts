@@ -62,6 +62,7 @@ function createWorkerHarness(
 
   const self = {
     location: { origin: "https://sakina.example" },
+    registration: { scope: "https://sakina.example/" },
     clients: { claim: async () => undefined },
     skipWaiting: async () => undefined,
     addEventListener(type: string, listener: WorkerEventListener) {
@@ -90,8 +91,8 @@ const manifest = JSON.parse(
 
 describe("SAKINA install manifest", () => {
   it("declares a standalone Arabic RTL experience without locking screen orientation", () => {
-    expect(manifest.start_url).toBe("/");
-    expect(manifest.scope).toBe("/");
+    expect(manifest.start_url).toBe("./");
+    expect(manifest.scope).toBe("./");
     expect(manifest.display).toBe("standalone");
     expect(manifest.orientation).toBe("any");
     expect(manifest.lang).toBe("ar");
@@ -170,13 +171,14 @@ describe("SAKINA service worker safety boundary", () => {
   it("registers the service worker only in production browsers that support it", () => {
     expect(rootRoute).toContain('!import.meta.env.PROD');
     expect(rootRoute).toContain('"serviceWorker" in navigator');
-    expect(rootRoute).toContain('register("/sw.js", { scope: "/", updateViaCache: "none" })');
+    expect(rootRoute).toContain('.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL, updateViaCache: "none" })');
   });
 
   it("limits caching to same-origin icons and content-hashed build assets", () => {
-    expect(worker).toContain('url.origin === self.location.origin');
-    expect(worker).toContain('url.pathname.startsWith("/assets/")');
-    expect(worker).toContain("STATIC_PATHS.has(url.pathname)");
+    expect(worker).toContain("function scopeRelativePath(url)");
+    expect(worker).toContain('url.origin !== self.location.origin || !url.pathname.startsWith(APP_SCOPE)');
+    expect(worker).toContain('path.startsWith("assets/")');
+    expect(worker).toContain("STATIC_PATHS.has(scopeRelativePath(url))");
     expect(worker).toContain("isHashedBuildAsset(url)");
   });
 
@@ -184,7 +186,7 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain('request.mode === "navigate" && request.method === "GET"');
     expect(worker).toContain("navigationUrl.origin !== self.location.origin");
     expect(worker).toContain("return await fetch(request)");
-    expect(worker).toContain('cache.match("/offline.html")');
+    expect(worker).toContain("cache.match(OFFLINE_URL)");
     expect(worker).toContain('status: 503');
     expect(worker).toContain('headers.set("cache-control", "no-store")');
   });
@@ -203,8 +205,8 @@ describe("SAKINA service worker safety boundary", () => {
     expect(offlinePage).toContain('<html lang="ar" dir="rtl">');
     expect(offlinePage).toContain("أنت غير متصل بالإنترنت");
     expect(offlinePage).toContain("لا تعني أن صفحات الحساب");
-    expect(worker).toContain('const CACHE_NAME = `${CACHE_PREFIX}v3`;');
-    expect(worker).toContain('cache.add("/offline.html")');
+    expect(worker).toContain('const CACHE_NAME = `${CACHE_PREFIX}v4`;');
+    expect(worker).toContain('cache.add(OFFLINE_URL)');
     expect(worker).toContain("Best-effort fallback caching must not block service worker updates");
     expect(worker).toContain('event.data?.type === "SKIP_WAITING"');
     expect(worker).not.toContain("await self.skipWaiting()");
@@ -222,7 +224,7 @@ describe("SAKINA service worker safety boundary", () => {
   });
 
   it("keeps the offline fallback out of the bounded asset eviction list", () => {
-    expect(worker).toContain('url.pathname !== "/offline.html"');
+    expect(worker).toContain("url.href !== OFFLINE_URL.href");
     expect(worker).toContain("const excess = evictable.length - MAX_CACHE_ENTRIES;");
   });
 
