@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-The service worker uses the versioned cache `sakina-static-v3` and retains up to two previous cache generations for old open tabs.
+The service worker uses the versioned cache `sakina-static-v4` and retains up to two previous cache generations for old open tabs.
 
 - It precaches only the static Arabic `/offline.html` fallback on a best-effort basis.
 - Same-origin GET navigations use network-first behavior.
@@ -21,7 +21,7 @@ The fallback page is an outage explanation, not an offline copy of SAKINA. It do
 
 Run these checks on a deployed HTTPS origin, on desktop Chromium and Android Chrome / installed PWA:
 
-1. Install or refresh the service worker while online; confirm `/offline.html` is present in `sakina-static-v3`.
+1. Install or refresh the service worker while online; confirm `/offline.html` is present in `sakina-static-v4`.
 2. Open a normal app route while online; confirm the server response is delivered and is not stored in Cache Storage.
 3. Disable network and navigate to a same-origin route; confirm the Arabic fallback appears with HTTP 503.
 4. Restore network and retry; confirm the real route loads.
