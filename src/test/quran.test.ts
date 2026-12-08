@@ -209,6 +209,8 @@ describe("device-local reader persistence", () => {
     expect(readReading(storage).status).toBe("recovered");
     expect(saveReading(storage, { last: { surah: 2, ayah: 1 }, bookmarks: [] })).toBe(false);
     expect(values.get(READING_STORAGE_KEY)).toBe(original);
+    expect(saveReading(storage, { last: { surah: 2, ayah: 1 }, bookmarks: [] }, true)).toBe(true);
+    expect(readReading(storage)).toEqual({ state: { last: { surah: 2, ayah: 1 }, bookmarks: [] }, status: "ok" });
 
     const duplicate = JSON.stringify({
       last: { surah: 2, ayah: 255 },
@@ -218,6 +220,8 @@ describe("device-local reader persistence", () => {
     expect(readReading(storage).status).toBe("recovered");
     expect(saveReading(storage, emptyReading)).toBe(false);
     expect(values.get(READING_STORAGE_KEY)).toBe(duplicate);
+    expect(saveReading(storage, emptyReading, true)).toBe(true);
+    expect(readReading(storage)).toEqual({ state: emptyReading, status: "ok" });
   });
 
   it("does not overwrite unreadable or structurally invalid saved JSON", () => {
