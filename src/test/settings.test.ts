@@ -70,4 +70,24 @@ describe("settings persistence", () => {
     expect(effectiveUiScale({ seniorMode: true, uiFontScale: 0.9 })).toBe(1.25);
     expect(effectiveUiScale({ seniorMode: false, uiFontScale: 0.9 })).toBe(0.9);
   });
+  it("does not overwrite saved bytes when the initial storage read fails", () => {
+    let writes = 0;
+    const damaged = {
+      getItem: () => "{recoverable but malformed",
+      setItem: () => { writes += 1; },
+    };
+    const loaded = loadSettingsWithStatus(damaged);
+    expect(loaded.available).toBe(false);
+    expect(saveSettingsWhenReadable(damaged, defaultSettings, loaded.available)).toBeNull();
+    expect(writes).toBe(0);
+  });
+
+  it("persists settings only after storage was read successfully", () => {
+    const storage = memoryStorage();
+    const loaded = loadSettingsWithStatus(storage);
+    expect(saveSettingsWhenReadable(storage, { ...defaultSettings, theme: "dark" }, loaded.available)).toBe(true);
+    expect(loadSettings(storage).theme).toBe("dark");
+    expect(saveSettingsWhenReadable(storage, defaultSettings, false)).toBeNull();
+  });
+
 });
