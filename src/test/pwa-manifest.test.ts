@@ -67,7 +67,6 @@ function createWorkerHarness(
   const self = {
     location: { origin: "https://sakina.example" },
     registration: { scope },
-    registration: { scope: "https://sakina.example/" },
     clients: { claim: async () => undefined },
     skipWaiting: async () => undefined,
     addEventListener(type: string, listener: WorkerEventListener) {
