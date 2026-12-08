@@ -142,7 +142,8 @@ export async function createSakinaBackup(storage: Pick<Storage, "getItem">): Pro
     localData,
     recordings: [],
   })).byteLength;
-  let projectedPlaintextBytes = emptyBackupSize - 2;
+  // The empty JSON already includes the array brackets; add each encoded item to that exact baseline.
+  let projectedPlaintextBytes = emptyBackupSize;
   for (const [index, item] of recordings.entries()) {
     const metadataEntry = encoder.encode(JSON.stringify({ meta: item.meta, audioBase64: "" })).byteLength;
     projectedPlaintextBytes += (index === 0 ? 0 : 1) + metadataEntry + Math.ceil(item.audio.size / 3) * 4;
