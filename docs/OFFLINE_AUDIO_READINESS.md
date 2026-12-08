@@ -59,3 +59,13 @@ Reference: https://docs.mp3quran.net/index.html
 ## Release gate
 
 Do not advertise "download the whole Quran", "offline audio", "offline adhan", background download, or guaranteed storage durability until the relevant source rights, implementation, and real-device tests above have passed. The current app remains a streaming player with a static offline fallback page.
+
+## Isolated metadata adapter added — 2026-12-08
+
+- Added `src/lib/mp3quran-v4.ts` as a read-only metadata parser for the documented v4 response envelopes.
+- It stores the permanent recitation code, riwayah codes, style, explicit completeness flag, and the actual `coverage.surahs` list. It does not store numeric IDs as identity and does not infer missing surahs.
+- It parses the per-surah `files` variants (`original`, `mp3_64`, `opus_48`) and accepts URLs only from the exact HTTPS `cdn.mp3quran.net` origin.
+- It retains byte length, SHA-256, and bitrate metadata when valid. Missing or malformed size/hash values remain null and must not be treated as verified download metadata.
+- Added `src/test/mp3quran-v4.test.ts` covering stable codes, distinct recordings/styles, malformed/duplicate rows, coverage, CDN origin, hash/size validation, variants, and surah response matching.
+- This adapter is intentionally not wired into the live catalogue or player. No network fetch, file download, IndexedDB storage, offline playback, or rights grant is implemented by this change. The v3 playback path remains unchanged.
+- Source schema references: https://docs.mp3quran.net/index.html and https://docs.mp3quran.net/migrating-from-v3
