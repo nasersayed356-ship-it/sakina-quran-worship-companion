@@ -1,7 +1,8 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["scripts/audit-reciter-catalog.ts", "src/**/*.ts"],
+  "include": ["scripts/audit-reciter-catalog.ts"],
   "compilerOptions": {
-    "types": ["node", "vite/client"]
+    "types": ["node", "vite/client"],
+    "noPropertyAccessFromIndexSignature": false
   }
 }
