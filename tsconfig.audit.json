@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["scripts/audit-reciter-catalog.ts", "src/**/*.ts"],
+  "compilerOptions": {
+    "types": ["node", "vite/client"]
+  }
+}
