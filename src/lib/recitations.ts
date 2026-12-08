@@ -80,7 +80,7 @@ export function parseRecitersResponse(payload: unknown): Reciter[] {
 export async function fetchRecitations(signal?: AbortSignal): Promise<Reciter[]> {
   const response = await fetch(RECITERS_API, {
     headers: { Accept: "application/json" },
-    signal,
+    ...(signal ? { signal } : {}),
   });
   if (!response.ok) throw new Error(`تعذّر جلب فهرس القراء (HTTP ${response.status}).`);
   return parseRecitersResponse(await response.json());
