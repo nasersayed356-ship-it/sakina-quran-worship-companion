@@ -267,6 +267,12 @@ describe("global recitation player lifecycle", () => {
 });
 
 describe("personal Arabic audio lifecycle", () => {
+  it("imports the shared playback coordinator before using it", () => {
+    const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
+    expect(player).toContain('import { pauseOtherAudio } from "@/lib/audio-playback";');
+    expect(player).toContain("pauseOtherAudio(audio)");
+  });
+
   it("shows a retryable offline error for personal audio without enough buffered data", () => {
     const player = readFileSync("src/components/ArabicAudio.tsx", "utf8");
     expect(player).toContain("const isOffline = !navigator.onLine;");
