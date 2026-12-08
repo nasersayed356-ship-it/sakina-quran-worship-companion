@@ -392,4 +392,17 @@ describe("AdhanDownloadCard", () => {
     expect(screen.getByText(/تُعرض توقيتات المقاطع بالمللي ثانية/)).toBeInTheDocument();
   });
 
+  it("keeps every archive link HTTPS, isolated from the opener, and external-only", () => {
+    const { container } = render(<AdhanDownloadCard />);
+    const links = [...container.querySelectorAll<HTMLAnchorElement>("a")];
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      const url = new URL(link.href);
+      expect(url.protocol).toBe("https:");
+      expect(link.target).toBe("_blank");
+      expect(link.rel.split(/\\s+/)).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
+      expect(url.pathname).not.toMatch(/\\.(?:mp3|m4a|ogg|wav|aac)$/i);
+    }
+  });
+
 });
