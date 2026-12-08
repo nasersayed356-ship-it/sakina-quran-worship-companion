@@ -144,8 +144,8 @@ export type V4Fetch = (input: string, init?: RequestInit) => Promise<V4FetchResp
 
 /**
  * Fetch every catalogue page while treating links.next as opaque.
- * Relative next links are resolved only for same-origin validation; the
- * original link string is passed to fetch unchanged.
+ * Relative next links are resolved against the API origin without rebuilding
+ * their path or opaque cursor.
  */
 export async function fetchAllV4Recitations(fetcher: V4Fetch = fetch): Promise<V4Recitation[]> {
   const entries: V4Recitation[] = [];
@@ -154,10 +154,9 @@ export async function fetchAllV4Recitations(fetcher: V4Fetch = fetch): Promise<V
   let next: string | null = V4_RECITATIONS_URL;
 
   while (next) {
-    const requestUrl = next;
     let normalizedUrl: URL;
     try {
-      normalizedUrl = new URL(requestUrl, V4_API_ORIGIN);
+      normalizedUrl = new URL(next, V4_API_ORIGIN);
     } catch {
       throw new Error("رابط الصفحة التالية في فهرس التلاوات غير صالح.");
     }
@@ -177,7 +176,7 @@ export async function fetchAllV4Recitations(fetcher: V4Fetch = fetch): Promise<V
     }
     visited.add(normalizedUrl.href);
 
-    const response = await fetcher(requestUrl, { headers: { Accept: "application/json" } });
+    const response = await fetcher(normalizedUrl.href, { headers: { Accept: "application/json" } });
     if (!response.ok) {
       throw new Error(`تعذّر جلب فهرس التلاوات v4 (HTTP ${response.status}).`);
     }
