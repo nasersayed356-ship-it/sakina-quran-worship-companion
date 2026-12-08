@@ -25,10 +25,14 @@ function createWorkerHarness(
   source: string,
   initialEntries: Array<[string, Array<[string, unknown]>]> = [],
   fetchMock: (request: { url: string }) => Promise<unknown> = async () => ({ source: "network" }),
+  scope = "https://sakina.example/",
 ) {
   const listeners = new Map<string, WorkerEventListener>();
   const stores = new Map<string, Map<string, unknown>>();
   for (const [name, entries] of initialEntries) stores.set(name, new Map(entries));
+
+  const requestKey = (request: string | URL | { url: string }) =>
+    typeof request === "string" ? request : request instanceof URL ? request.href : request.url;
 
   const cacheStorage = {
     async open(name: string) {
@@ -36,19 +40,19 @@ function createWorkerHarness(
       const store = stores.get(name)!;
       return {
         async match(request: string | { url: string }) {
-          return store.get(typeof request === "string" ? request : request.url);
+          return store.get(requestKey(request));
         },
         async put(request: string | { url: string }, response: unknown) {
-          store.set(typeof request === "string" ? request : request.url, response);
+          store.set(requestKey(request), response);
         },
         async add(request: string) {
-          store.set(request, { source: "precache" });
+          store.set(requestKey(request), { source: "precache" });
         },
         async keys() {
           return Array.from(store.keys()).map((url) => ({ url }));
         },
         async delete(request: string | { url: string }) {
-          return store.delete(typeof request === "string" ? request : request.url);
+          return store.delete(requestKey(request));
         },
       };
     },
@@ -62,6 +66,7 @@ function createWorkerHarness(
 
   const self = {
     location: { origin: "https://sakina.example" },
+    registration: { scope },
     registration: { scope: "https://sakina.example/" },
     clients: { claim: async () => undefined },
     skipWaiting: async () => undefined,
@@ -353,6 +358,51 @@ describe("SAKINA service worker safety boundary", () => {
     });
 
     await expect(responsePromise).resolves.toBe(currentChunk);
+  });
+
+
+  it("matches and caches hashed build assets under the registered subpath only", async () => {
+    const assetUrl = "https://sakina.example/sakina-quran-worship-companion/assets/main-AbCdEf12.js";
+    const response = {
+      ok: true,
+      type: "basic",
+      status: 200,
+      headers: { get: (name: string) => name === "content-type" ? "text/javascript" : null },
+      clone() { return this; },
+    };
+    const harness = createWorkerHarness(
+      worker,
+      [],
+      async () => response,
+      "https://sakina.example/sakina-quran-worship-companion/",
+    );
+    let responsePromise: Promise<unknown> | undefined;
+    harness.listeners.get("fetch")?.({
+      request: { url: assetUrl, method: "GET", mode: "cors", headers: { has: () => false } },
+      respondWith(promise: Promise<unknown>) { responsePromise = promise; },
+    });
+    await expect(responsePromise).resolves.toBe(response);
+    expect(harness.stores.get("sakina-static-v4")?.has(assetUrl)).toBe(true);
+  });
+
+  it("does not intercept assets outside the registered application scope", () => {
+    const harness = createWorkerHarness(
+      worker,
+      [],
+      async () => ({ source: "network" }),
+      "https://sakina.example/sakina-quran-worship-companion/",
+    );
+    let intercepted = false;
+    harness.listeners.get("fetch")?.({
+      request: {
+        url: "https://sakina.example/assets/main-AbCdEf12.js",
+        method: "GET",
+        mode: "cors",
+        headers: { has: () => false },
+      },
+      respondWith() { intercepted = true; },
+    });
+    expect(intercepted).toBe(false);
   });
 
   it("uses network-first refresh for stable icon URLs", () => {
