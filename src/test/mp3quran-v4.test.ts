@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import {
+  parseV4AudioFile,
+  parseV4Recitations,
+  parseV4SurahFiles,
+} from "@/lib/mp3quran-v4";
+
+describe("MP3Quran v4 recitation metadata adapter", () => {
+  it("uses permanent recitation codes and keeps different styles and riwayahs separate", () => {
+    const parsed = parseV4Recitations({
+      data: [
+        {
+          id: 113,
+          code: "mahmoud-husary/r1",
+          riwayahs: [{ code: "hafs_an_asim" }],
+          style: "murattal",
+          coverage: { complete: true, surahs: [1, 2, 3, 2, 0, 115] },
+        },
+        {
+          id: 114,
+          code: "mahmoud-husary/r2",
+          riwayahs: [{ code: "hafs_an_asim" }],
+          style: "mujawwad",
+          coverage: { complete: false, surahs: [1, 18] },
+        },
+      ],
+    });
+
+    expect(parsed).toEqual([
+      {
+        code: "mahmoud-husary/r1",
+        riwayahs: ["hafs_an_asim"],
+        style: "murattal",
+        complete: true,
+        surahs: [1, 2, 3],
+      },
+      {
+        code: "mahmoud-husary/r2",
+        riwayahs: ["hafs_an_asim"],
+        style: "mujawwad",
+        complete: false,
+        surahs: [1, 18],
+      },
+    ]);
+  });
+
+  it("rejects malformed codes and duplicate codes without merging different recitations", () => {
+    const parsed = parseV4Recitations({
+      data: [
+        { code: "mahmoud-husary/r1", riwayahs: [], style: "murattal", coverage: { complete: true, surahs: [1] } },
+        { code: "mahmoud-husary/r1", riwayahs: [], style: "mujawwad", coverage: { complete: true, surahs: [2] } },
+        { code: "113", riwayahs: [], style: "murattal", coverage: { complete: true, surahs: [1] } },
+        { code: "unsafe/code/shape", riwayahs: [], style: "murattal", coverage: { complete: true, surahs: [1] } },
+      ],
+    });
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]?.surahs).toEqual([1]);
+  });
+
+  it("rejects an unexpected envelope and safely ignores malformed rows", () => {
+    expect(() => parseV4Recitations({ recitations: [] })).toThrow("صيغة فهرس التلاوات");
+    expect(parseV4Recitations({ data: [null, {}, { code: "bad", coverage: {}, riwayahs: [] }] })).toEqual([]);
+  });
+
+  it("validates CDN origin and preserves verified size and SHA-256 metadata", () => {
+    const digest = "a".repeat(64);
+    expect(parseV4AudioFile({
+      url: "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/001.mp3",
+      bytes: 935074,
+      sha256: digest,
+      bitrate_kbps: 132,
+    }, "original")).toEqual({
+      variant: "original",
+      url: "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/001.mp3",
+      bytes: 935074,
+      sha256: digest,
+      bitrateKbps: 132,
+    });
+
+    expect(parseV4AudioFile({
+      url: "https://evil.example/audio.mp3",
+      bytes: 100,
+      sha256: digest,
+    }, "original")).toBeNull();
+    expect(parseV4AudioFile({
+      url: "http://cdn.mp3quran.net/audio.mp3",
+      bytes: 100,
+      sha256: digest,
+    }, "original")).toBeNull();
+    expect(parseV4AudioFile({
+      url: "https://cdn.mp3quran.net/audio.mp3?redirect=evil",
+      bytes: 100,
+      sha256: digest,
+    }, "original")).toBeNull();
+  });
+
+  it("does not treat missing size or digest as verified download metadata", () => {
+    const parsed = parseV4AudioFile({
+      url: "https://cdn.mp3quran.net/audio/001.mp3",
+      bytes: -1,
+      sha256: "not-a-digest",
+    }, "mp3_64");
+    expect(parsed).toEqual({
+      variant: "mp3_64",
+      url: "https://cdn.mp3quran.net/audio/001.mp3",
+      bytes: null,
+      sha256: null,
+      bitrateKbps: null,
+    });
+  });
+
+  it("accepts only matching surah envelopes and known file variants", () => {
+    const digest = "b".repeat(64);
+    const parsed = parseV4SurahFiles({
+      data: {
+        surah: 1,
+        files: {
+          original: {
+            url: "https://cdn.mp3quran.net/audio/001.mp3",
+            bytes: 900,
+            sha256: digest,
+            bitrate_kbps: 128,
+          },
+          mp3_64: {
+            url: "https://cdn.mp3quran.net/audio/001-64k.mp3",
+            bitrate_kbps: 64,
+          },
+          opus_48: { url: "https://untrusted.example/001.opus" },
+          unexpected: { url: "https://cdn.mp3quran.net/unknown" },
+        },
+      },
+    }, 1);
+
+    expect(Object.keys(parsed)).toEqual(["original", "mp3_64"]);
+    expect(parsed.original?.sha256).toBe(digest);
+    expect(parsed.mp3_64?.bytes).toBeNull();
+    expect(parsed.opus_48).toBeUndefined();
+  });
+
+  it("rejects a mismatched surah response and invalid requested surah number", () => {
+    expect(() => parseV4SurahFiles({ data: { surah: 2, files: {} } }, 1))
+      .toThrow("غير متطابقة");
+    expect(() => parseV4SurahFiles({ data: { surah: 115, files: {} } }, 115))
+      .toThrow("رقم السورة غير صحيح");
+  });
+});
