@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { defaultSettings, effectiveUiScale, loadSettingsWithStatus, saveSettings, type Settings } from "@/lib/settings";
+import { defaultSettings, effectiveUiScale, loadSettingsWithStatus, saveSettingsWhenReadable, type Settings } from "@/lib/settings";
 
 type Ctx = {
   settings: Settings;
@@ -41,7 +41,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     } catch {
       storage = undefined;
     }
-    setStorageWritable(saveSettings(storage, settings));
+    const writeResult = saveSettingsWhenReadable(storage, settings, storageReadable);
+    if (writeResult !== null) setStorageWritable(writeResult);
     const root = document.documentElement;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () =>
@@ -52,7 +53,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.style.setProperty("--quran-scale", String(settings.quranFontScale));
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
-  }, [settings, ready]);
+  }, [settings, ready, storageReadable]);
 
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
   // Reset display prefs but keep the welcome tour dismissed.
