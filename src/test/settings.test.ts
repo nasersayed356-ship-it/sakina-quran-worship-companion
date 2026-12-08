@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSettings, effectiveUiScale, loadSettings, loadSettingsWithStatus, parseSettings, saveSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
+import { defaultSettings, effectiveUiScale, loadSettings, loadSettingsWithStatus, parseSettings, saveSettings, saveSettingsWhenReadable, SETTINGS_STORAGE_KEY } from "@/lib/settings";
 
 function memoryStorage() {
   const m = new Map<string, string>();
