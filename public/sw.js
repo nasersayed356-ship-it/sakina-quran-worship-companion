@@ -20,7 +20,7 @@ function scopeRelativePath(url) {
 function isHashedBuildAsset(url) {
   const path = scopeRelativePath(url);
   return path !== null && path.startsWith("assets/") &&
-    /-[A-Za-z0-9_-]{6,}\\.(?:js|css|woff2?|ttf|otf)$/.test(path);
+    /-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|ttf|otf)$/.test(path);
 }
 
 function isCacheableStaticAsset(url) {
