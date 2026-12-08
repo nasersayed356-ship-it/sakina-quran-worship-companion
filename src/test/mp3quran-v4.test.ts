@@ -143,4 +143,90 @@ describe("MP3Quran v4 recitation metadata adapter", () => {
     expect(() => parseV4SurahFiles({ data: { surah: 115, files: {} } }, 115))
       .toThrow("رقم السورة غير صحيح");
   });
+
+
+  it("follows opaque same-origin pagination links unchanged and de-duplicates stable codes", async () => {
+    const requested: string[] = [];
+    const pages: Record<string, unknown> = {
+      "https://api.mp3quran.net/v4/recitations": {
+        data: [{
+          code: "mahmoud-husary/r1",
+          riwayahs: [{ code: "hafs_an_asim" }],
+          style: "murattal",
+          coverage: { complete: false, surahs: [1] },
+        }],
+        links: { next: "/v4/recitations?cursor=opaque%2Fnext" },
+      },
+      "/v4/recitations?cursor=opaque%2Fnext": {
+        data: [{
+          code: "mahmoud-husary/r1",
+          riwayahs: [{ code: "hafs_an_asim" }],
+          style: "murattal",
+          coverage: { complete: true, surahs: [1, 2] },
+        }, {
+          code: "mahmoud-husary/r2",
+          riwayahs: [{ code: "warsh_an_nafi" }],
+          style: "mujawwad",
+          coverage: { complete: false, surahs: [1, 18] },
+        }],
+        links: { next: null },
+      },
+    };
+
+    const result = await fetchAllV4Recitations(async (input) => {
+      requested.push(input);
+      const payload = pages[input];
+      if (!payload) throw new Error("Unexpected request URL");
+      return { ok: true, status: 200, json: async () => payload };
+    });
+
+    expect(requested).toEqual([
+      "https://api.mp3quran.net/v4/recitations",
+      "/v4/recitations?cursor=opaque%2Fnext",
+    ]);
+    expect(result.map((item) => item.code)).toEqual(["mahmoud-husary/r1", "mahmoud-husary/r2"]);
+  });
+
+  it("rejects external pagination links before making an external request", async () => {
+    const requested: string[] = [];
+    await expect(fetchAllV4Recitations(async (input) => {
+      requested.push(input);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [{
+            code: "mahmoud-husary/r1",
+            riwayahs: [],
+            style: "murattal",
+            coverage: { complete: false, surahs: [1] },
+          }],
+          links: { next: "https://evil.example/steal" },
+        }),
+      };
+    })).rejects.toThrow("خارج نطاق");
+    expect(requested).toEqual(["https://api.mp3quran.net/v4/recitations"]);
+  });
+
+  it("stops pagination loops and reports HTTP failures", async () => {
+    await expect(fetchAllV4Recitations(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: [{
+          code: "mahmoud-husary/r1",
+          riwayahs: [],
+          style: "murattal",
+          coverage: { complete: false, surahs: [1] },
+        }],
+        links: { next: "https://api.mp3quran.net/v4/recitations" },
+      }),
+    }))).rejects.toThrow("تكرار رابط الصفحة");
+
+    await expect(fetchAllV4Recitations(async () => ({
+      ok: false,
+      status: 503,
+      json: async () => ({ error: { code: "unavailable" } }),
+    }))).rejects.toThrow("HTTP 503");
+  });
 });
