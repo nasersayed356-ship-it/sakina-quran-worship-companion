@@ -400,8 +400,8 @@ describe("AdhanDownloadCard", () => {
       const url = new URL(link.href);
       expect(url.protocol).toBe("https:");
       expect(link.target).toBe("_blank");
-      expect(link.rel.split(/\\s+/)).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
-      expect(url.pathname).not.toMatch(/\\.(?:mp3|m4a|ogg|wav|aac)$/i);
+      expect(link.rel.split(/\s+/)).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
+      expect(url.pathname).not.toMatch(/\.(?:mp3|m4a|ogg|wav|aac)$/i);
     }
   });
 
