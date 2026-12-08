@@ -153,7 +153,8 @@ describe("SAKINA install manifest", () => {
     const iconPath = resolve(publicDirectory, "icons/apple-touch-icon.png");
 
     expect(rootRoute).toContain('rel: "apple-touch-icon"');
-    expect(rootRoute).toContain('href: "/icons/apple-touch-icon.png"');
+    expect(rootRoute).toContain('href: `${import.meta.env.BASE_URL}manifest.webmanifest`');
+    expect(rootRoute).toContain('href: `${import.meta.env.BASE_URL}icons/apple-touch-icon.png`');
     expect(existsSync(iconPath)).toBe(true);
 
     const bytes = readFileSync(iconPath);
