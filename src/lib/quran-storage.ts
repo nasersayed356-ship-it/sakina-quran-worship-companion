@@ -75,12 +75,14 @@ export function loadReading(storage: Pick<Storage, "getItem">): ReadingState {
 export function saveReading(
   storage: Pick<Storage, "getItem" | "setItem">,
   state: ReadingState,
+  allowRecovered = false,
 ): boolean {
   try {
     // Recovered data may contain a valid part, but overwriting it would silently
-    // discard malformed records. Preserve the original until recovery is explicit.
+    // discard malformed records. Only a deliberate user save may normalize it.
     const existing = readReading(storage);
-    if (existing.status !== "missing" && existing.status !== "ok") return false;
+    if (existing.status === "corrupt" || existing.status === "unavailable") return false;
+    if (existing.status === "recovered" && !allowRecovered) return false;
     storage.setItem(READING_STORAGE_KEY, JSON.stringify(readingSchema.parse(state)));
     return true;
   } catch {
