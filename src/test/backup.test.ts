@@ -56,6 +56,11 @@ describe("SAKINA local backup", () => {
     await expect(createSakinaBackup(storage)).rejects.toThrow("بيانات محلية تالفة");
   });
 
+  it("rejects oversized plaintext backup files before parsing their contents", () => {
+    const oversized = " ".repeat(36 * 1024 * 1024 + 1);
+    expect(() => parseSakinaBackup(oversized)).toThrow("يتجاوز الحد الآمن البالغ 36 ميجابايت");
+  });
+
   it("rejects unknown backup versions and malformed local data", () => {
     const unknownVersion = JSON.stringify({
       format: "sakina-local-backup",
