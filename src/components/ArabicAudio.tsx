@@ -3,6 +3,7 @@ import { Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { audioTime } from "@/lib/recitations";
+import { pauseOtherAudio } from "@/lib/audio-playback";
 
 export function ArabicAudio({ src, label }: { src: string; label: string }) {
   const ref = useRef<HTMLAudioElement>(null);
