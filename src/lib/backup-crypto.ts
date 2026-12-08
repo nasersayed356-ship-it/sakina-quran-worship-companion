@@ -85,14 +85,17 @@ export function isEncryptedSakinaBackup(raw: string): boolean {
 
 export async function encryptSakinaBackup(backup: SakinaBackup, password: string): Promise<string> {
   validatePassword(password);
+  const serialized = serializeSakinaBackup(backup);
+  const plaintext = new TextEncoder().encode(serialized);
+  if (plaintext.byteLength > MAX_BACKUP_PLAINTEXT_BYTES) {
+    throw new Error("حجم النسخة أكبر من الحد الآمن البالغ 36 ميجابايت قبل التشفير؛ لم يتم إنشاء الملف.");
+  }
+  // Validate the complete payload before expensive key derivation or encryption.
+  parseSakinaBackup(serialized);
   const api = cryptoApi();
   const salt = api.getRandomValues(new Uint8Array(16));
   const iv = api.getRandomValues(new Uint8Array(12));
   const key = await deriveAesKey(password, salt);
-  const plaintext = new TextEncoder().encode(serializeSakinaBackup(backup));
-  if (plaintext.byteLength > MAX_BACKUP_PLAINTEXT_BYTES) {
-    throw new Error("حجم النسخة أكبر من الحد الآمن البالغ 36 ميجابايت قبل التشفير؛ لم يتم إنشاء الملف.");
-  }
   const encrypted = await api.subtle.encrypt(
     { name: "AES-GCM", iv, additionalData: aad, tagLength: 128 },
     key,
