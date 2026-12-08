@@ -159,8 +159,8 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
         }}
         onPause={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.paused) return; ++playAttemptRef.current; setPlaying(false); setLoading(false); }}
         onEnded={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.ended) return; setPlaying(false); setLoading(false); }}
-        onError={(event) => {
-          if (!isCurrentSource(event.currentTarget)) return;
+        onError={(e) => {
+          if (!isCurrentSource(e.currentTarget)) return;
           setError(true);
           setLoading(false);
           setPlaying(false);
