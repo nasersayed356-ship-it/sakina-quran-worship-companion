@@ -492,3 +492,15 @@ describe("audio player accessibility", () => {
     expect(slider).toContain('relative flex h-11 w-full');
   });
 });
+
+describe("recitation dock navigation controls", () => {
+  it("matches the previous and next surah icons to their actions", () => {
+    const dock = readFileSync("src/components/RecitationDock.tsx", "utf8");
+    const previous = dock.split('aria-label="السورة السابقة"')[1]?.split("</Button>")[0] ?? "";
+    const next = dock.split('aria-label="السورة التالية"')[1]?.split("</Button>")[0] ?? "";
+    expect(previous).toContain("<SkipBack />");
+    expect(previous).not.toContain("<SkipForward />");
+    expect(next).toContain("<SkipForward />");
+    expect(next).not.toContain("<SkipBack />");
+  });
+});
