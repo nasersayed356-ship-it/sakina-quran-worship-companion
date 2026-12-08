@@ -31,6 +31,10 @@ jobs:
         id: install
         run: bun install --frozen-lockfile
 
+      - name: Type-check reciter catalogue audit script
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        run: bunx tsc --noEmit -p tsconfig.audit.json
+
       - name: Run automated tests
         if: ${{ always() && steps.install.outcome == 'success' }}
         run: bun run test
