@@ -86,9 +86,9 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     return () => cancelAnimationFrame(frame);
   }, [position]);
 
-  const persist = useCallback((next: ReadingState) => {
+  const persist = useCallback((next: ReadingState, allowRecovered = false) => {
     let ok = false;
-    try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
+    try { ok = saveReading(window.localStorage, next, allowRecovered); } catch { /* storage unavailable */ }
     setStorageError(!ok);
     if (ok) setStorageWarning(false);
     if (!ok) toast.error("تعذّر الحفظ على الجهاز؛ التغييرات متاحة لهذه الجلسة فقط");
@@ -115,7 +115,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     if (!validPosition(data, p)) return;
     if (p.surah !== position?.surah) { setSelected([]); setFrom("1"); setTo("1"); }
     setPosition(p); setJump(String(p.ayah));
-    persist({ ...readingRef.current, last: p });
+    persist({ ...readingRef.current, last: p }, true);
   };
   const surah = position ? data.surahs[position.surah - 1] : undefined;
   const surahId = surah?.id;
@@ -169,7 +169,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   };
   const mark = (p: VersePosition) => {
     const removing = readingRef.current.bookmarks.some((b) => verseKey(b) === verseKey(p));
-    if (persist(toggleBookmark(readingRef.current, p))) toast.success(removing ? "أُزيلت العلامة" : "حُفظت العلامة على الجهاز");
+    if (persist(toggleBookmark(readingRef.current, p), true)) toast.success(removing ? "أُزيلت العلامة" : "حُفظت العلامة على الجهاز");
   };
   const chooseRange = () => {
     const a = Number(from), b = Number(to);
@@ -187,7 +187,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     <div className="space-y-5">
       {offline && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><WifiOff className="size-4" />قد لا يتوفر اتصال بالشبكة؛ النص المحمّل متاح في هذه الصفحة.</p>}
       {storageError && <p role="alert" className="text-sm text-destructive">تعذّر الحفظ الآمن أو قراءة بيانات التخزين؛ حافظنا على البيانات القديمة، وقد لا تُحفظ التغييرات بعد إغلاق الصفحة.</p>}
-      {storageWarning && <p role="status" className="text-sm text-muted-foreground">استعدنا البيانات السليمة وتجاوزنا بعض السجلات التالفة؛ راجع العلامات المحفوظة.</p>}
+      {storageWarning && <p role="status" className="text-sm text-muted-foreground">استعدنا البيانات السليمة وتجاوزنا بعض السجلات التالفة؛ عند حفظ موضع القراءة أو تعديل العلامات سنحفظ البيانات السليمة ونتجاوز السجلات غير الصالحة.</p>}
       <div className="flex flex-wrap gap-2">
         <Button variant={!surah && !showBookmarks ? "default" : "outline"} onClick={() => { setPosition(null); setSelected([]); setShowBookmarks(false); }}><BookOpen />فهرس السور</Button>
         <Button variant={showBookmarks ? "default" : "outline"} onClick={() => setShowBookmarks(!showBookmarks)}><Bookmark />العلامات ({ar(reading.bookmarks.length)})</Button>
