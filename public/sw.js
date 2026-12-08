@@ -1,13 +1,15 @@
 const CACHE_PREFIX = "sakina-static-";
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const APP_SCOPE = new URL(self.registration.scope).pathname;
+const OFFLINE_URL = new URL("offline.html", self.registration.scope);
 const MAX_CACHE_ENTRIES = 100;
 const MAX_RETAINED_PREVIOUS_CACHES = 2;
 
 const STATIC_PATHS = new Set([
-  "/favicon.png",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/apple-touch-icon.png",
+  "favicon.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/apple-touch-icon.png",
 ]);
 
 function isHashedBuildAsset(url) {
@@ -19,16 +21,17 @@ function isHashedBuildAsset(url) {
 
 function isCacheableStaticAsset(url) {
   return (
-    url.origin === self.location.origin &&
-    (STATIC_PATHS.has(url.pathname) || isHashedBuildAsset(url))
+    (STATIC_PATHS.has(scopeRelativePath(url)) || isHashedBuildAsset(url))
   );
 }
 
 function hasExpectedStaticContentType(url, response) {
   const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
-  if (STATIC_PATHS.has(url.pathname)) return contentType.startsWith("image/png");
+  const path = scopeRelativePath(url);
+  if (path === null) return false;
+  if (STATIC_PATHS.has(path)) return contentType.startsWith("image/png");
 
-  const extension = url.pathname.split(".").pop()?.toLowerCase();
+  const extension = path.split(".").pop()?.toLowerCase();
   if (extension === "js") return /javascript|ecmascript/.test(contentType);
   if (extension === "css") return contentType.includes("text/css");
   if (["woff", "woff2", "ttf", "otf"].includes(extension ?? "")) {
@@ -42,7 +45,7 @@ async function pruneCache(cache) {
   // Keep the offline navigation fallback outside the evictable asset budget.
   const evictable = requests.filter((request) => {
     const url = new URL(request.url);
-    return url.origin !== self.location.origin || url.pathname !== "/offline.html";
+    return url.href !== OFFLINE_URL.href;
   });
   const excess = evictable.length - MAX_CACHE_ENTRIES;
   if (excess <= 0) return;
@@ -79,7 +82,7 @@ self.addEventListener("install", (event) => {
       // Best-effort fallback caching must not block service worker updates.
       try {
         const cache = await caches.open(CACHE_NAME);
-        await cache.add("/offline.html");
+        await cache.add(OFFLINE_URL);
       } catch {
         // Normal network behavior remains available if Cache Storage fails.
       }
@@ -130,7 +133,7 @@ self.addEventListener("fetch", (event) => {
         } catch (error) {
           try {
             const cache = await caches.open(CACHE_NAME);
-            const fallback = await cache.match("/offline.html");
+            const fallback = await cache.match(OFFLINE_URL);
             if (fallback) {
               const headers = new Headers(fallback.headers);
               headers.set("cache-control", "no-store");
