@@ -41,6 +41,7 @@ describe("AdhanDownloadCard", () => {
     expect(radio).toHaveAttribute("href", "https://misrquran.gov.eg/");
     expect(radio).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText(/٣٥ مدخلًا/)).toBeInTheDocument();
+    expect(screen.getByText(/هذه أرقام منقولة عن الفهرس وليست عدّادًا حيًا/)).toBeInTheDocument();
     expect(screen.getAllByText(/١٩٤ تسجيلًا إجمالًا/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/١٤٦ في تصنيف/).length).toBeGreaterThan(0);
     expect(screen.getByText(/الأصوات التسعة/)).toBeInTheDocument();
