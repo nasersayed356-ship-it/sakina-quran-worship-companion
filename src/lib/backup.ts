@@ -193,6 +193,15 @@ export async function restoreSakinaBackup(
   backup: SakinaBackup,
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem">,
 ): Promise<BackupRestoreResult> {
+  let serializedSize: number;
+  try {
+    serializedSize = new TextEncoder().encode(JSON.stringify(backup)).byteLength;
+  } catch {
+    throw new Error("تعذّر التحقق من حجم النسخة الاحتياطية؛ لم نغيّر أي بيانات.");
+  }
+  if (serializedSize > MAX_BACKUP_PLAINTEXT_BYTES) {
+    throw new Error("محتوى النسخة الاحتياطية يتجاوز الحد الآمن البالغ 36 ميجابايت؛ لم نغيّر أي بيانات.");
+  }
   const parsed = backupSchema.parse(backup);
   for (const key of BACKUP_KEYS) {
     const stored = parsed.localData[key];
