@@ -54,3 +54,19 @@ Do not run the deployment command as part of ordinary tests or pull-request vali
 ## GitHub Pages alternative
 
 A static GitHub Pages version may be considered only as a separate architecture proposal. Before attempting it, inventory every server route, server function, SSR dependency, authentication flow, and runtime secret. Any static-only variant must clearly identify features that would stop working or move to a separately secured backend. Do not silently downgrade the complete application to a static shell.
+
+## Runtime inspection notes — 2026-12-08
+
+The latest successful CI artifact `cloudflare-generated-runtime-config` was downloaded and inspected. Its generated `wrangler.json` declares:
+
+- `compatibility_flags: ["nodejs_compat"]`
+- `compatibility_date: "2026-12-08"`
+- Nitro's generated entry point `index.mjs` and the `ASSETS` binding.
+
+This confirms the build is targeting a Cloudflare Worker with Node.js compatibility enabled; it does not prove that every server-only dependency is compatible at runtime.
+
+The source tree contains a server-only Supabase admin client at `src/integrations/supabase/client.server.ts`. It requires `SUPABASE_SERVICE_ROLE_KEY` and bypasses RLS. The source tree also contains `src/integrations/supabase/cron-auth.ts`, which expects `LOVABLE_CRON_SECRET` (and optionally `LOVABLE_CRON_SECRET_PREVIOUS`) and imports `node:crypto`. Their presence alone does not prove that the current app invokes either module. Before staging, trace all imports/call sites and classify each variable as required, unused, or feature-specific. Do not provision a service-role or cron secret merely because the helper exists.
+
+The browser/server Supabase integration also expects `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY` in the appropriate build/runtime contexts. Verify which values are build-time public configuration and which must exist in the Worker at request time. Never expose service-role or cron secrets through `VITE_*` variables.
+
+The CI run for commit `34ffdd469c6a6486bbef6553e07cdad316f3050c` completed successfully, including tests, lint, production build, and upload of the generated runtime config. This remains build/CI evidence only; no staging or production request was executed.
