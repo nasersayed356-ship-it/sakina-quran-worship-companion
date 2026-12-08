@@ -130,3 +130,76 @@ export function parseV4SurahFiles(payload: unknown, expectedSurah: number): Part
   }
   return files;
 }
+
+const V4_API_ORIGIN = "https://api.mp3quran.net";
+const V4_RECITATIONS_URL = `${V4_API_ORIGIN}/v4/recitations`;
+
+export type V4FetchResponse = {
+  ok: boolean;
+  status: number;
+  json: () => Promise<unknown>;
+};
+
+export type V4Fetch = (input: string, init?: RequestInit) => Promise<V4FetchResponse>;
+
+/**
+ * Fetch every catalogue page while treating links.next as opaque.
+ * Relative next links are resolved only for same-origin validation; the
+ * original link string is passed to fetch unchanged.
+ */
+export async function fetchAllV4Recitations(fetcher: V4Fetch = fetch): Promise<V4Recitation[]> {
+  const entries: V4Recitation[] = [];
+  const seenCodes = new Set<string>();
+  const visited = new Set<string>();
+  let next: string | null = V4_RECITATIONS_URL;
+
+  while (next) {
+    const requestUrl = next;
+    let normalizedUrl: URL;
+    try {
+      normalizedUrl = new URL(requestUrl, V4_API_ORIGIN);
+    } catch {
+      throw new Error("رابط الصفحة التالية في فهرس التلاوات غير صالح.");
+    }
+    if (
+      normalizedUrl.protocol !== "https:" ||
+      normalizedUrl.origin !== V4_API_ORIGIN ||
+      normalizedUrl.username ||
+      normalizedUrl.password
+    ) {
+      throw new Error("رابط الصفحة التالية خارج نطاق واجهة MP3Quran المعتمدة.");
+    }
+    if (visited.has(normalizedUrl.href)) {
+      throw new Error("توقّف تصفح فهرس التلاوات بسبب تكرار رابط الصفحة.");
+    }
+    if (visited.size >= 100) {
+      throw new Error("تجاوز فهرس التلاوات الحد الآمن لعدد الصفحات.");
+    }
+    visited.add(normalizedUrl.href);
+
+    const response = await fetcher(requestUrl, { headers: { Accept: "application/json" } });
+    if (!response.ok) {
+      throw new Error(`تعذّر جلب فهرس التلاوات v4 (HTTP ${response.status}).`);
+    }
+
+    const payload: unknown = await response.json();
+    const pageEntries = parseV4Recitations(payload);
+    for (const entry of pageEntries) {
+      if (seenCodes.has(entry.code)) continue;
+      seenCodes.add(entry.code);
+      entries.push(entry);
+    }
+
+    if (!record(payload) || !record(payload.links)) {
+      next = null;
+    } else if (payload.links.next === null || payload.links.next === undefined || payload.links.next === "") {
+      next = null;
+    } else if (typeof payload.links.next === "string") {
+      next = payload.links.next;
+    } else {
+      throw new Error("رابط الصفحة التالية في فهرس التلاوات غير متوقع.");
+    }
+  }
+
+  return entries;
+}
