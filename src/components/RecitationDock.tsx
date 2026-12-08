@@ -58,13 +58,13 @@ export function RecitationDock({
             <p className="truncate text-xs text-muted-foreground">{track.reciter.name} · {track.reciter.moshafName}</p>
           </div>
           <Button variant="ghost" size="icon" aria-label="السورة السابقة" title="السورة السابقة" disabled={!canPrevious} onClick={onPrevious}>
-            <SkipForward />
+            <SkipBack />
           </Button>
           <Button size="icon" aria-label={playing ? "إيقاف التلاوة مؤقتًا" : "تشغيل التلاوة"} title={playing ? "إيقاف مؤقت" : "تشغيل"} onClick={onToggle}>
             {playing ? <Pause /> : <Play />}
           </Button>
           <Button variant="ghost" size="icon" aria-label="السورة التالية" title="السورة التالية" disabled={!canNext} onClick={onNext}>
-            <SkipBack />
+            <SkipForward />
           </Button>
           <Button variant="ghost" size="icon" aria-label="إغلاق المشغل" title="إيقاف وإغلاق" onClick={onClose}>
             <X />
