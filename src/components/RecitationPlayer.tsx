@@ -121,13 +121,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const move = (step: -1 | 1) => {
     if (!track) return;
     const surah = nextAvailableSurah(track.reciter, track.surah, step);
-    if (surah) {
-      startTrack({
-        ...track,
-        surah,
-        name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}`,
-      });
-    }
+    if (surah) startTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}` });
   };
 
   const close = () => {
@@ -136,12 +130,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     ref.current?.pause();
     ref.current?.removeAttribute("src");
     ref.current?.load();
-    setPlaying(false);
-    setLoading(false);
-    setTime(0);
-    setDuration(0);
-    setError(false);
-    setTrack(null);
+    setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false); setTrack(null);
   };
 
   const retry = () => {
@@ -152,12 +141,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   return (
     <PlayerContext.Provider value={{ track, play }}>
       <div className={track ? "has-recitation" : undefined}>{children}</div>
-      <audio
-        ref={ref}
-        aria-hidden="true"
-        tabIndex={-1}
-        preload="none"
-        data-recitation-audio
+      <audio ref={ref} aria-hidden="true" tabIndex={-1} preload="none" data-recitation-audio
         onPlay={(event) => {
           const audio = event.currentTarget;
           if (!isCurrentSource(audio)) return;
@@ -173,19 +157,8 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
         onStalled={(event) => {
           if (isCurrentSource(event.currentTarget)) setLoading(true);
         }}
-        onPause={(event) => {
-          const audio = event.currentTarget;
-          if (!isCurrentSource(audio) || !audio.paused) return;
-          ++playAttemptRef.current;
-          setPlaying(false);
-          setLoading(false);
-        }}
-        onEnded={(event) => {
-          const audio = event.currentTarget;
-          if (!isCurrentSource(audio) || !audio.ended) return;
-          setPlaying(false);
-          setLoading(false);
-        }}
+        onPause={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.paused) return; ++playAttemptRef.current; setPlaying(false); setLoading(false); }}
+        onEnded={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.ended) return; setPlaying(false); setLoading(false); }}
         onError={(event) => {
           if (!isCurrentSource(event.currentTarget)) return;
           setError(true);
