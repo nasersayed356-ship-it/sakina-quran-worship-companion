@@ -12,7 +12,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "audit:reciters": "bun scripts/audit-reciter-catalog.ts"
+    "audit:reciters": "tsc --noEmit -p tsconfig.audit.json && bun scripts/audit-reciter-catalog.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
