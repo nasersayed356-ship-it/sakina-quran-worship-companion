@@ -12,11 +12,15 @@ const STATIC_PATHS = new Set([
   "icons/apple-touch-icon.png",
 ]);
 
+function scopeRelativePath(url) {
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(APP_SCOPE)) return null;
+  return url.pathname.slice(APP_SCOPE.length);
+}
+
 function isHashedBuildAsset(url) {
-  return (
-    url.pathname.startsWith("/assets/") &&
-    /-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|ttf|otf)$/.test(url.pathname)
-  );
+  const path = scopeRelativePath(url);
+  return path !== null && path.startsWith("assets/") &&
+    /-[A-Za-z0-9_-]{6,}\\.(?:js|css|woff2?|ttf|otf)$/.test(path);
 }
 
 function isCacheableStaticAsset(url) {
