@@ -61,6 +61,22 @@ describe("SAKINA local backup", () => {
     expect(() => parseSakinaBackup(oversized)).toThrow("يتجاوز الحد الآمن البالغ 36 ميجابايت");
   });
 
+  it("rejects oversized in-memory restore objects before validating or writing them", async () => {
+    const targetStorage = memoryStorage();
+    const setItem = vi.spyOn(targetStorage, "setItem");
+    const oversized = {
+      format: "sakina-local-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      localData: { [SETTINGS_STORAGE_KEY]: " ".repeat(36 * 1024 * 1024) },
+      recordings: [],
+    };
+
+    await expect(restoreSakinaBackup(oversized as Parameters<typeof restoreSakinaBackup>[0], targetStorage))
+      .rejects.toThrow("يتجاوز الحد الآمن البالغ 36 ميجابايت");
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
   it("rejects unknown backup versions and malformed local data", () => {
     const unknownVersion = JSON.stringify({
       format: "sakina-local-backup",
