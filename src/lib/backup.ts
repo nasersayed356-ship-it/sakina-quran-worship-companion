@@ -171,6 +171,9 @@ export function serializeSakinaBackup(backup: SakinaBackup): string {
 }
 
 export function parseSakinaBackup(raw: string): SakinaBackup {
+  if (new TextEncoder().encode(raw).byteLength > MAX_BACKUP_PLAINTEXT_BYTES) {
+    throw new Error("محتوى النسخة الاحتياطية يتجاوز الحد الآمن البالغ 36 ميجابايت؛ لم نغيّر أي بيانات.");
+  }
   let value: unknown;
   try { value = JSON.parse(raw); } catch {
     throw new Error("ملف النسخة الاحتياطية ليس JSON صالحًا.");
