@@ -133,10 +133,16 @@ export async function decryptSakinaBackup(raw: string, password: string): Promis
       key,
       fromBase64(envelope.ciphertext),
     );
+    if (plaintext.byteLength > MAX_BACKUP_PLAINTEXT_BYTES) {
+      throw new Error("حجم محتوى النسخة يتجاوز الحد الآمن البالغ 36 ميجابايت؛ لم نغيّر أي بيانات.");
+    }
     const decoded = new TextDecoder("utf-8", { fatal: true }).decode(plaintext);
     return parseSakinaBackup(decoded);
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith("صيغة النسخة الاحتياطية")) throw error;
+    if (error instanceof Error && (
+      error.message.startsWith("صيغة النسخة الاحتياطية") ||
+      error.message.startsWith("حجم محتوى النسخة")
+    )) throw error;
     throw new Error("تعذّر فك التشفير: كلمة المرور غير صحيحة أو الملف تالف. لم نغيّر أي بيانات.");
   }
 }
