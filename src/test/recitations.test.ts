@@ -218,7 +218,8 @@ describe("global recitation player lifecycle", () => {
     expect(player).toContain("sourceRef.current = url;");
     expect(player).toContain("const isCurrentSource = (audio: HTMLAudioElement) =>");
     expect(player).toContain("return source !== null && audio.currentSrc === new URL(source, document.baseURI).href;");
-    expect(player).toContain("onEnded={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.ended) return;");
+    expect(player).toContain("onEnded={(e) => {");
+    expect(player).toContain("!isCurrentSource(audio) || !audio.ended");
     expect(player).toContain("if (!isCurrentSource(e.currentTarget)) return;");
     expect(player).toContain("window.addEventListener(\"online\", update)");
     expect(player).toContain("window.addEventListener(\"offline\", update)");
@@ -228,13 +229,16 @@ describe("global recitation player lifecycle", () => {
 
   it("ignores a delayed pause event if the newly selected source is already playing", () => {
     const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
-    expect(player).toContain('onPause={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.paused) return;');
-    expect(player).toContain('onEnded={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.ended) return;');
+    expect(player).toContain("onPause={(e) => {");
+    expect(player).toContain("!isCurrentSource(audio) || !audio.paused");
+    expect(player).toContain("onEnded={(e) => {");
+    expect(player).toContain("!isCurrentSource(audio) || !audio.ended");
   });
 
   it("invalidates a pending play rejection when the user pauses the current source", () => {
     const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
-    expect(player).toContain('onPause={(e) => { const audio = e.currentTarget; if (!isCurrentSource(audio) || !audio.paused) return; ++playAttemptRef.current; setPlaying(false); setLoading(false); }}');
+    expect(player).toContain("onPause={(e) => {");
+    expect(player).toContain("++playAttemptRef.current; setPlaying(false); setLoading(false);");
     expect(player).toContain("if (!mountedRef.current || playAttemptRef.current !== attempt) return;");
   });
 
@@ -479,9 +483,10 @@ describe("audio player accessibility", () => {
     const personal = readFileSync("src/components/ArabicAudio.tsx", "utf8");
     const button = readFileSync("src/components/ui/button.tsx", "utf8");
     const slider = readFileSync("src/components/ui/slider.tsx", "utf8");
-    expect(player).toContain('aria-label="موضع التلاوة"');
+    const dock = readFileSync("src/components/RecitationDock.tsx", "utf8");
+    expect(dock).toContain('aria-label="موضع التلاوة"');
     expect(personal).toContain('aria-label="موضع التسجيل"');
-    expect(player).toContain('aria-label={playing ? "إيقاف التلاوة مؤقتًا" : "تشغيل التلاوة"}');
+    expect(dock).toContain('aria-label={playing ? "إيقاف التلاوة مؤقتًا" : "تشغيل التلاوة"}');
     expect(personal).toContain('aria-label={playing ? "إيقاف التسجيل مؤقتًا" : "تشغيل التسجيل"}');
     expect(button).toContain('icon: "h-11 w-11 shrink-0"');
     expect(slider).toContain('relative flex h-11 w-full');
