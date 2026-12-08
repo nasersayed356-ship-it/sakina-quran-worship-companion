@@ -157,7 +157,7 @@ describe("MP3Quran v4 recitation metadata adapter", () => {
         }],
         links: { next: "/v4/recitations?cursor=opaque%2Fnext" },
       },
-      "/v4/recitations?cursor=opaque%2Fnext": {
+      "https://api.mp3quran.net/v4/recitations?cursor=opaque%2Fnext": {
         data: [{
           code: "mahmoud-husary/r1",
           riwayahs: [{ code: "hafs_an_asim" }],
@@ -182,7 +182,7 @@ describe("MP3Quran v4 recitation metadata adapter", () => {
 
     expect(requested).toEqual([
       "https://api.mp3quran.net/v4/recitations",
-      "/v4/recitations?cursor=opaque%2Fnext",
+      "https://api.mp3quran.net/v4/recitations?cursor=opaque%2Fnext",
     ]);
     expect(result.map((item) => item.code)).toEqual(["mahmoud-husary/r1", "mahmoud-husary/r2"]);
   });
