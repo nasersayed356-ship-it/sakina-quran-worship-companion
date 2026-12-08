@@ -111,3 +111,17 @@ Quality workflow run 48009422261 completed successfully on this commit:
 Performance interpretation: the previous successful build emitted a settings chunk at 25.07 kB (7.96 kB gzip) already, so the new file-based lazy route does not demonstrate a meaningful reduction in the Settings component payload. More importantly, the main client entry changed from 594.24 kB (173.54 kB gzip) in run 47896422360 to 656.75 kB (193.97 kB gzip) in run 48009422261. These builds are not sufficient to attribute the entire increase to this two-file route change, but they do not demonstrate a net initial-bundle improvement. Keep the chunk-size warning visible; do not claim this experiment improved initial load. Before any further route-splitting change, inspect the generated route manifest and dependency/chunk graph and establish a reproducible baseline. No real-browser performance or navigation test was run by CI.
 
 Workflow: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/48009422261
+
+
+## Shared-shell and bundle comparison follow-up (2026-12-08)
+
+A further source and CI-log inspection was completed against branch-head commit `abcb9cd4e2cbbd786e794027f8d1b17693e2dab8` (quality workflow run `48009722951`):
+
+- The root route mounts `SettingsProvider`, `RecitationProvider`, `AppShell`, and the toast host. These are shared application-shell dependencies, not route-only UI. The persistent recitation provider owns the audio element and playback state across route navigation; do not move it into the Audio route or otherwise unmount it during navigation.
+- `RecitationProvider` already lazy-loads `RecitationDock` and dynamically imports the Quran JSON only after a track is selected. Preserve this behavior and the synchronous user-gesture call to `audio.play()`, which is explicitly needed for Android playback compatibility.
+- The generated route tree imports each route configuration statically, while the build emits separate route/component chunks. The generated file is tool-owned and must not be edited manually.
+- Comparing client asset lists for runs `47896422360` and `48009722951` shows several prior chunks (including `RecitationPlayer`, `slider`, `es2015`, and `lazyRouteComponent`) no longer emitted under those names, while the main entry grew from 594.24 kB (173.54 kB gzip) to 656.75 kB (193.97 kB gzip). This indicates changed chunk grouping/output naming, but the available logs do not provide a module-level attribution. Do not claim that a particular dependency caused the full increase.
+- The latest workflow completed successfully: 15 test files and 222 tests passed; ESLint and production client/SSR builds passed. The emitted Quran data asset remains 1,465.63 kB (293.06 kB gzip), separate from the main client entry.
+- No module-visualizer report, browser trace, Lighthouse run, device test, or offline-relaunch test is available from this workflow. Therefore no code-splitting change is justified from this evidence alone.
+
+Decision: retain the persistent audio provider and current route behavior; do not add speculative manual chunk rules or raise the chunk warning threshold. A future diagnostic should use a supported module-level build analysis tool and a reproducible browser measurement before any optimization is accepted. No application source, Quran data, authentication, or database policy was changed in this follow-up.
