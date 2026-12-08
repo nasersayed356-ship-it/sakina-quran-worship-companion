@@ -29,6 +29,12 @@ describe("SAKINA encrypted backup", () => {
     expect(restored).toEqual(sampleBackup);
   });
 
+  it("rejects malformed backup payloads before encryption", async () => {
+    const malformed = { ...sampleBackup, format: "not-a-sakina-backup" } as unknown as SakinaBackup;
+    await expect(encryptSakinaBackup(malformed, "a-long-unique-passphrase"))
+      .rejects.toThrow("صيغة النسخة الاحتياطية");
+  });
+
   it("rejects a wrong password without returning plaintext", async () => {
     const encrypted = await encryptSakinaBackup(sampleBackup, "a-long-unique-passphrase");
     await expect(decryptSakinaBackup(encrypted, "a-different-passphrase"))
