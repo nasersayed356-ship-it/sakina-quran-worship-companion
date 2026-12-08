@@ -71,3 +71,17 @@ export const SENIOR_MIN_SCALE = 1.25;
 export function effectiveUiScale(s: Pick<Settings, "uiFontScale" | "seniorMode">) {
   return s.seniorMode ? Math.max(s.uiFontScale, SENIOR_MIN_SCALE) : s.uiFontScale;
 }
+/**
+ * Do not overwrite local preferences when the initial read failed. A failed
+ * read may mean storage is blocked or the saved JSON is damaged; writing
+ * defaults in that state could silently erase recoverable user settings.
+ * Returns null when persistence is intentionally skipped.
+ */
+export function saveSettingsWhenReadable(
+  storage: Pick<Storage, "setItem"> | undefined,
+  settings: Settings,
+  readable: boolean | null,
+): boolean | null {
+  if (readable !== true) return null;
+  return saveSettings(storage, settings);
+}
