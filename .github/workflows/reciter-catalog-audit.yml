@@ -2,6 +2,15 @@ name: Reciter catalogue live audit
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/adhan-muezzin-download-library
+    paths:
+      - .github/workflows/reciter-catalog-audit.yml
+      - scripts/audit-reciter-catalog.ts
+      - src/lib/recitations.ts
+      - package.json
+      - tsconfig.audit.json
 
 permissions:
   contents: read
