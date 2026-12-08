@@ -1,0 +1,34 @@
+name: Reciter catalogue live audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reciter-catalog-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Probe live reciter catalogue
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Audit metadata and sample audio endpoints
+        run: bun run audit:reciters -- --probe-samples > reciter-catalog-audit.json
+      - name: Upload audit report
+        if: always() && hashFiles('reciter-catalog-audit.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: reciter-catalog-live-audit
+          path: reciter-catalog-audit.json
+          if-no-files-found: error
+          retention-days: 7
