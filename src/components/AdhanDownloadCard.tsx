@@ -1,4 +1,4 @@
-import { Download, ExternalLink, Headphones } from "lucide-react";
+import { ExternalLink, Headphones } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -27,7 +27,7 @@ export function AdhanDownloadCard() {
             rel="noopener noreferrer"
             aria-label="فتح فهرس الأذان بأصوات القراء المصريين على موقع المنارة"
           >
-            <Download aria-hidden />
+            <ExternalLink className="size-4 opacity-80" aria-hidden />
             استعراض الأذان المصري والتسجيلات
             <ExternalLink className="size-3.5 opacity-70" aria-hidden />
           </a>
