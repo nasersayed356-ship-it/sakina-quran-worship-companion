@@ -55,7 +55,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             إعادة المحاولة
           </Button>
-          <a href="/" className="rounded-md border border-input px-4 py-2 text-sm text-foreground">
+          <a href={import.meta.env.BASE_URL} className="rounded-md border border-input px-4 py-2 text-sm text-foreground">
             الرئيسية
           </a>
         </div>
@@ -81,7 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/png", href: `${import.meta.env.BASE_URL}favicon.png` },
       { rel: "apple-touch-icon", href: `${import.meta.env.BASE_URL}icons/apple-touch-icon.png` },
-      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "manifest", href: `${import.meta.env.BASE_URL}manifest.webmanifest` },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
