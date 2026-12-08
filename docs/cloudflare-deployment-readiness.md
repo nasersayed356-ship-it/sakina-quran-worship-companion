@@ -98,3 +98,16 @@ A source-level inspection was performed after successful quality workflow run 47
 - src/router.tsx consumes the generated route tree directly. The repository's build configuration is wrapped by the installed TanStack Start config package, so the supported route-code-splitting convention and generated output must be confirmed from the installed toolchain before changing route declarations.
 
 No source-code change was made during this inspection. The next safe optimization step is to confirm the installed TanStack Router generator's supported lazy-route convention, then split one non-critical route first (preferably Settings) on the feature branch. Validate generated route types, SSR hydration, direct deep links, Back navigation, and all existing tests/builds before considering further routes. Do not move Quran text into the initial bundle or alter its source/validation. Do not change the chunk warning threshold.
+## Settings route split experiment (2026-12-08)
+
+Commit b72994ef3583e31c33e2a3a7263f2ced2a8fbfbe moved the Settings route component into the conventional TanStack file-based lazy route module (settings.lazy.tsx), leaving route head metadata in settings.tsx. The source files were verified after commit; the lazy module retains the existing settings, location, backup, restore, and storage-persistence implementation.
+
+Quality workflow run 48009422261 completed successfully on this commit:
+- Vitest: 15 test files passed; 222 tests passed.
+- ESLint completed successfully.
+- Production client and SSR builds completed successfully.
+- The generated output contains a distinct settings.lazy client chunk at 25.04 kB (7.96 kB gzip), and a corresponding SSR chunk at 42.33 kB (10.26 kB gzip).
+
+Performance interpretation: the previous successful build emitted a settings chunk at 25.07 kB (7.96 kB gzip) already, so the new file-based lazy route does not demonstrate a meaningful reduction in the Settings component payload. More importantly, the main client entry changed from 594.24 kB (173.54 kB gzip) in run 47896422360 to 656.75 kB (193.97 kB gzip) in run 48009422261. These builds are not sufficient to attribute the entire increase to this two-file route change, but they do not demonstrate a net initial-bundle improvement. Keep the chunk-size warning visible; do not claim this experiment improved initial load. Before any further route-splitting change, inspect the generated route manifest and dependency/chunk graph and establish a reproducible baseline. No real-browser performance or navigation test was run by CI.
+
+Workflow: https://github.com/nasersayed356-ship-it/sakina-quran-worship-companion/actions/runs/48009422261
