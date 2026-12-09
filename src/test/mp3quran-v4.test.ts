@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   fetchAllV4Recitations,
   fetchV4SurahFiles,
+  fetchV4AllSurahFiles,
+  parseV4AllSurahFiles,
   fetchAllV4Reciters,
   parseV4Reciters,
   parseV4AudioFile,
@@ -316,6 +318,70 @@ describe("MP3Quran v4 recitation metadata adapter", () => {
   });
 });
 
+
+describe("MP3Quran v4 bulk surah integrity manifest", () => {
+  const digest = "d".repeat(64);
+  const payload = {
+    data: [
+      { surah: 2, files: { original: { bytes: 2000, sha256: digest }, mp3_64: { bytes: 900, sha256: "e".repeat(64) } } },
+      { surah: 1, files: { original: { bytes: 1000, sha256: "a".repeat(64) } } },
+    ],
+  };
+
+  it("parses and sorts per-tier integrity metadata without accepting audio URLs as proof", () => {
+    expect(parseV4AllSurahFiles(payload, [1, 2])).toEqual([
+      { surah: 1, files: { original: { bytes: 1000, sha256: "a".repeat(64) } } },
+      { surah: 2, files: {
+        original: { bytes: 2000, sha256: digest },
+        mp3_64: { bytes: 900, sha256: "e".repeat(64) },
+      } },
+    ]);
+  });
+
+  it("rejects malformed rows, duplicate surahs, invalid digests and coverage drift", () => {
+    expect(() => parseV4AllSurahFiles({ data: {} })).toThrow("صيغة بيانات");
+    expect(() => parseV4AllSurahFiles({ data: [{ surah: 115, files: {} }] })).toThrow("غير صالح");
+    expect(() => parseV4AllSurahFiles({ data: [
+      { surah: 1, files: { original: { bytes: 10, sha256: digest } } },
+      { surah: 1, files: { original: { bytes: 10, sha256: digest } } },
+    ] })).toThrow("تكرّر");
+    expect(() => parseV4AllSurahFiles({ data: [
+      { surah: 1, files: { original: { bytes: 0, sha256: digest } } },
+    ] })).toThrow("SHA-256");
+    expect(() => parseV4AllSurahFiles(payload, [1])).toThrow("لا تطابق");
+    expect(() => parseV4AllSurahFiles(payload, [1, 2, 3])).toThrow("لا تطابق");
+  });
+
+  it("fetches only the all=true metadata route and propagates cancellation", async () => {
+    const controller = new AbortController();
+    let requestedUrl = "";
+    let receivedInit: RequestInit | undefined;
+    const rows = await fetchV4AllSurahFiles("mahmoud-husary/r1", [1, 2], async (input, init) => {
+      requestedUrl = input;
+      receivedInit = init;
+      return { ok: true, status: 200, json: async () => payload };
+    }, controller.signal);
+
+    expect(requestedUrl).toBe("https://api.mp3quran.net/v4/recitations/mahmoud-husary/r1/surahs?all=true");
+    expect(receivedInit?.headers).toEqual({ Accept: "application/json" });
+    expect(receivedInit?.redirect).toBe("error");
+    expect(receivedInit?.signal).toBe(controller.signal);
+    expect(rows).toHaveLength(2);
+  });
+
+  it("rejects unsafe codes, invalid coverage and HTTP failures before trusting metadata", async () => {
+    let requests = 0;
+    const fetcher = async () => {
+      requests += 1;
+      return { ok: false, status: 503, json: async () => ({}) };
+    };
+    await expect(fetchV4AllSurahFiles("../bad", [1], fetcher)).rejects.toThrow("رمز التلاوة");
+    await expect(fetchV4AllSurahFiles("mahmoud-husary/r1", [0], fetcher)).rejects.toThrow("قائمة السور");
+    expect(requests).toBe(0);
+    await expect(fetchV4AllSurahFiles("mahmoud-husary/r1", [1], fetcher)).rejects.toThrow("HTTP 503");
+    expect(requests).toBe(1);
+  });
+});
 
 describe("MP3Quran v4 per-surah metadata fetch", () => {
   it("fetches one validated recitation/surah endpoint without downloading audio", async () => {
