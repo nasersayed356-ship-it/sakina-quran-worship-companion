@@ -510,3 +510,19 @@ describe("recitation dock navigation controls", () => {
     expect(next).not.toContain("<SkipBack />");
   });
 });
+
+describe("experimental v4 catalogue controls", () => {
+  it("loads the catalogue on first use and actually refetches it from the refresh button", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain('useQuery({ ...v4RecitationsQuery, enabled: showV4 })');
+    expect(library).toContain('if (v4.data) void v4.refetch(); else setShowV4(true);');
+    expect(library).toContain('disabled={v4.isFetching}');
+  });
+
+  it("keeps the v4 preview separate from the existing v3 playback path", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("مصدر v4 مستقل للمعاينة والمقارنة فقط");
+    expect(library).toContain("لا يغيّر مشغّل v3 ولا يتيح تشغيلًا أو تنزيلًا");
+    expect(library).toContain("const { data, isLoading, isError, refetch } = useQuery(recitationsQuery);");
+  });
+});
