@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fetchAllV4Recitations,
+  fetchV4SurahFiles,
   fetchAllV4Reciters,
   parseV4Reciters,
   parseV4AudioFile,
@@ -312,5 +313,67 @@ describe("MP3Quran v4 recitation metadata adapter", () => {
       status: 503,
       json: async () => ({ error: { code: "unavailable" } }),
     }))).rejects.toThrow("HTTP 503");
+  });
+});
+
+
+describe("MP3Quran v4 per-surah metadata fetch", () => {
+  it("fetches one validated recitation/surah endpoint without downloading audio", async () => {
+    const controller = new AbortController();
+    let requestedUrl = "";
+    let receivedInit: RequestInit | undefined;
+    const files = await fetchV4SurahFiles("mahmoud-husary/r1", 2, async (input, init) => {
+      requestedUrl = input;
+      receivedInit = init;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            surah: 2,
+            files: {
+              original: {
+                url: "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/002.mp3",
+                bytes: 123456,
+                sha256: "c".repeat(64),
+                bitrate_kbps: 128,
+              },
+            },
+          },
+        }),
+      };
+    }, controller.signal);
+
+    expect(requestedUrl).toBe("https://api.mp3quran.net/v4/recitations/mahmoud-husary%2Fr1/surahs/2");
+    expect(receivedInit?.headers).toEqual({ Accept: "application/json" });
+    expect(receivedInit?.redirect).toBe("error");
+    expect(receivedInit?.signal).toBe(controller.signal);
+    expect(files.original?.bytes).toBe(123456);
+    expect(files.original?.sha256).toBe("c".repeat(64));
+  });
+
+  it("rejects invalid codes and surah numbers before making a request", async () => {
+    let requests = 0;
+    const fetcher = async () => {
+      requests += 1;
+      return { ok: true, status: 200, json: async () => ({}) };
+    };
+    await expect(fetchV4SurahFiles("../external", 1, fetcher)).rejects.toThrow("رمز التلاوة");
+    await expect(fetchV4SurahFiles("mahmoud-husary/r1", 115, fetcher)).rejects.toThrow("رقم السورة");
+    expect(requests).toBe(0);
+  });
+
+  it("reports HTTP errors and rejects mismatched surah metadata", async () => {
+    await expect(fetchV4SurahFiles("mahmoud-husary/r1", 1, async () => ({
+      ok: false,
+      status: 503,
+      json: async () => ({}),
+    }))).rejects.toThrow("HTTP 503");
+
+    await expect(fetchV4SurahFiles("mahmoud-husary/r1", 1, async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { surah: 2, files: {} } }),
+    }))).rejects.toThrow("غير متطابقة");
   });
 });
