@@ -1,10 +1,78 @@
 import { describe, expect, it } from "vitest";
 import {
   fetchAllV4Recitations,
+  fetchAllV4Reciters,
+  parseV4Reciters,
   parseV4AudioFile,
   parseV4Recitations,
   parseV4SurahFiles,
 } from "@/lib/mp3quran-v4";
+
+
+describe("MP3Quran v4 Arabic reciter identity catalogue", () => {
+  it("parses Arabic and Latin names without deriving identities from slugs", () => {
+    expect(parseV4Reciters({ data: [
+      { code: "mahmoud-husary", name: "محمود خليل الحصري", name_latin: "Mahmoud Khalil Al-Hussary" },
+      { code: "abdulbasit-abdulsamad", name: "عبد الباسط عبد الصمد" },
+      { code: "unknown-reciter", name: "   " },
+      { code: "bad/code", name: "اسم غير صالح" },
+      { code: "mahmoud-husary", name: "اسم مكرر" },
+    ] })).toEqual([
+      { code: "mahmoud-husary", name: "محمود خليل الحصري", nameLatin: "Mahmoud Khalil Al-Hussary" },
+      { code: "abdulbasit-abdulsamad", name: "عبد الباسط عبد الصمد", nameLatin: null },
+    ]);
+  });
+
+  it("rejects malformed envelopes and follows opaque same-origin Arabic reciter pagination", async () => {
+    expect(() => parseV4Reciters({ reciters: [] })).toThrow("صيغة فهرس القراء");
+    const requested: string[] = [];
+    const result = await fetchAllV4Reciters(async (input, init) => {
+      requested.push(input);
+      expect(init?.headers).toEqual({ Accept: "application/json", "Accept-Language": "ar" });
+      if (requested.length === 1) return {
+        ok: true, status: 200,
+        json: async () => ({
+          data: [{ code: "mahmoud-husary", name: "محمود خليل الحصري" }],
+          links: { next: "/v4/reciters?cursor=opaque%2Fpage" },
+        }),
+      };
+      return {
+        ok: true, status: 200,
+        json: async () => ({
+          data: [
+            { code: "mahmoud-husary", name: "اسم مكرر" },
+            { code: "mohamed-refaat", name: "محمد رفعت", name_latin: "Mohamed Refaat" },
+          ],
+          links: { next: null },
+        }),
+      };
+    });
+    expect(requested).toEqual([
+      "https://api.mp3quran.net/v4/reciters?locale=ar",
+      "https://api.mp3quran.net/v4/reciters?cursor=opaque%2Fpage",
+    ]);
+    expect(result.map((item) => item.name)).toEqual(["محمود خليل الحصري", "محمد رفعت"]);
+  });
+
+  it("passes cancellation to reciter requests and rejects external pagination", async () => {
+    const controller = new AbortController();
+    let receivedSignal: AbortSignal | undefined;
+    await fetchAllV4Reciters(async (_input, init) => {
+      receivedSignal = init?.signal ?? undefined;
+      return { ok: true, status: 200, json: async () => ({ data: [], links: { next: null } }) };
+    }, controller.signal);
+    expect(receivedSignal).toBe(controller.signal);
+
+    const requested: string[] = [];
+    await expect(fetchAllV4Reciters(async (input) => {
+      requested.push(input);
+      return { ok: true, status: 200, json: async () => ({
+        data: [], links: { next: "https://evil.example/steal" },
+      }) };
+    })).rejects.toThrow("خارج نطاق");
+    expect(requested).toEqual(["https://api.mp3quran.net/v4/reciters?locale=ar"]);
+  });
+});
 
 describe("MP3Quran v4 recitation metadata adapter", () => {
   it("uses permanent recitation codes and keeps different styles and riwayahs separate", () => {
