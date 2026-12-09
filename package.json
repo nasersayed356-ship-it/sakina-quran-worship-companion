@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "audit:reciters": "tsc --noEmit -p tsconfig.audit.json && bun scripts/audit-reciter-catalog.ts",
-    "audit:reciters:compare": "tsc --noEmit -p tsconfig.audit.json && bun scripts/compare-reciter-catalogs.ts"
+    "audit:reciters:compare": "tsc --noEmit -p tsconfig.audit.json && bun scripts/compare-reciter-catalogs.ts",
+    "audit:reciters:v4-manifest": "tsc --noEmit -p tsconfig.audit.json && bun scripts/audit-v4-surah-manifest.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
