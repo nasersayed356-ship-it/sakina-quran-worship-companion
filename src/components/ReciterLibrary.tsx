@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useRecitations } from "@/components/RecitationPlayer";
 import { recitationsQuery, searchReciters, type Reciter } from "@/lib/recitations";
 import { searchSurahs, type QuranData } from "@/lib/quran";
-import { v4RecitationsQuery } from "@/lib/mp3quran-v4";
+import { v4RecitationsQuery, v4RecitersQuery } from "@/lib/mp3quran-v4";
 
 
 const RARE_RECITATION_SOURCES = [
@@ -630,9 +630,11 @@ export function ReciterLibrary() {
   const [showV4, setShowV4] = useState(false);
   const { data, isLoading, isError, refetch } = useQuery(recitationsQuery);
   const v4 = useQuery({ ...v4RecitationsQuery, enabled: showV4 });
+  const v4Reciters = useQuery({ ...v4RecitersQuery, enabled: showV4 });
+  const v4ReciterByCode = new Map((v4Reciters.data ?? []).map((reciter) => [reciter.code, reciter]));
   const list = searchReciters(data ?? [], query);
   const v4List = (v4.data ?? []).filter((entry) =>
-    `${entry.code} ${entry.riwayahs.join(" ")} ${entry.style ?? ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+    `${entry.code} ${v4ReciterByCode.get(entry.code.split("/")[0] ?? "")?.name ?? ""} ${v4ReciterByCode.get(entry.code.split("/")[0] ?? "")?.nameLatin ?? ""} ${entry.riwayahs.join(" ")} ${entry.style ?? ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
   );
   return <div className="space-y-6">
     <PageHeader title="القرّاء والتلاوات" icon={Headphones} status={data ? "ready" : "partial"} />
@@ -651,11 +653,13 @@ export function ReciterLibrary() {
       {v4.data && <div className="space-y-2">
         <p className="text-xs text-muted-foreground">عدد مجموعات التلاوة في الفهرس: {v4.data.length.toLocaleString("ar-EG-u-nu-arab")} · النتائج المطابقة للبحث: {v4List.length.toLocaleString("ar-EG-u-nu-arab")}</p>
         {v4List.length === 0 ? <p role="status" className="text-sm">لا توجد مجموعات مطابقة للبحث الحالي.</p> : <div className="max-h-96 space-y-2 overflow-y-auto" aria-label="نتائج فهرس التلاوات التجريبي">{v4List.map((entry) => <article key={entry.code} className="rounded-md bg-muted/40 p-3 text-sm">
-          <p dir="ltr" className="break-all font-mono text-xs">{entry.code}</p>
+          <p className="font-medium">{v4ReciterByCode.get(entry.code.split("/")[0] ?? "")?.name ?? "تعذّر جلب اسم القارئ"}</p>
+          {v4ReciterByCode.get(entry.code.split("/")[0] ?? "")?.nameLatin && <p className="text-xs text-muted-foreground">{v4ReciterByCode.get(entry.code.split("/")[0] ?? "")?.nameLatin}</p>}
+          <p dir="ltr" className="mt-1 break-all font-mono text-xs text-muted-foreground">{entry.code}</p>
           <p className="mt-1 text-muted-foreground">الروايات: {entry.riwayahs.length ? entry.riwayahs.join("، ") : "غير محددة"} · النمط: {entry.style ?? "غير محدد"}</p>
           <p className="mt-1 text-muted-foreground">{entry.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة مدرجة في التغطية · {entry.complete === true ? "المصدر يصف التغطية بالكاملة" : entry.complete === false ? "التغطية غير كاملة وفق المصدر" : "حالة الاكتمال غير محددة"}</p>
         </article>)}</div>}
-        <p className="text-xs leading-5 text-muted-foreground">الأسماء المعروضة هنا هي أكواد المصدر وبيانات الرواية والنمط والتغطية كما وردت في الفهرس. لم نتحقق من ملفات الصوت أو نسبتها أو حقوق استخدامها، ولا يعني وصف المصدر «كامل» اختبار الملفات الـ114.</p>
+        <p className="text-xs leading-5 text-muted-foreground">{v4Reciters.isError ? "تعذّر جلب أسماء القراء؛ عُرضت الأكواد بدلًا منها. " : ""}الأسماء العربية مأخوذة من فهرس القراء الرسمي ومربوطة بكود القارئ، بينما تظل كل رواية/نمط تسجيل مجموعة مستقلة. بيانات الرواية والنمط والتغطية كما وردت في الفهرس. لم نتحقق من ملفات الصوت أو نسبتها أو حقوق استخدامها، ولا يعني وصف المصدر «كامل» اختبار الملفات الـ114.</p>
       </div>}
     </section>
     <RareRecitationSources />
