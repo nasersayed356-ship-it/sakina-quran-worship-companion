@@ -130,6 +130,30 @@ export function parseV4SurahFiles(payload: unknown, expectedSurah: number): Part
     const parsed = parseV4AudioFile(payload.data.files[variant], variant);
     if (parsed) files[variant] = parsed;
   }
+  if (Object.keys(files).length === 0) {
+    const describe = (value: unknown): unknown => {
+      if (Array.isArray(value)) {
+        return { type: "array", length: value.length, sampleTypes: value.slice(0, 2).map((entry) => typeof entry) };
+      }
+      if (record(value)) {
+        return {
+          type: "object",
+          keys: Object.keys(value).sort(),
+          fields: Object.fromEntries(Object.entries(value).map(([key, nested]) => [
+            key,
+            Array.isArray(nested) ? { type: "array", length: nested.length }
+              : record(nested) ? { type: "object", keys: Object.keys(nested).sort() }
+              : { type: typeof nested },
+          ])),
+        };
+      }
+      return { type: typeof value };
+    };
+    const fileShapes = Object.fromEntries(Object.entries(payload.data.files).map(([key, value]) => [key, describe(value)]));
+    throw new Error(
+      `لم تُرجع واجهة السورة أي نسخة صوتية معروفة قابلة للتحليل (fileKeys=${Object.keys(payload.data.files).sort().join(",")}; shapes=${JSON.stringify(fileShapes)}).`,
+    );
+  }
   return files;
 }
 
@@ -182,17 +206,23 @@ export function parseV4AllSurahFiles(
         const keys = record(raw) ? Object.keys(raw).sort().join(",") : "not-an-object";
         const bytesType = record(raw) ? typeof raw.bytes : "unavailable";
         const sha256Type = record(raw) ? typeof raw.sha256 : "unavailable";
-        const describeShape = (value: unknown) => {
+        const describeShape = (value: unknown): unknown => {
+          if (Array.isArray(value)) {
+            return {
+              type: "array",
+              length: value.length,
+              sampleTypes: value.slice(0, 2).map((entry) => Array.isArray(entry) ? "array" : record(entry) ? "object(" + Object.keys(entry).sort().join(",") + ")" : typeof entry),
+            };
+          }
           if (!record(value)) return { type: typeof value };
           return {
             type: "object",
             keys: Object.keys(value).sort(),
             fields: Object.fromEntries(Object.entries(value).map(([key, nested]) => [
               key,
-              record(nested)
-                ? { type: "object", keys: Object.keys(nested).sort() }
-                : Array.isArray(nested) ? { type: "array", length: nested.length }
-                : { type: typeof nested, sample: typeof nested === "string" ? nested.slice(0, 12) : nested },
+              Array.isArray(nested) ? { type: "array", length: nested.length }
+                : record(nested) ? { type: "object", keys: Object.keys(nested).sort() }
+                : { type: typeof nested },
             ])),
           };
         };
