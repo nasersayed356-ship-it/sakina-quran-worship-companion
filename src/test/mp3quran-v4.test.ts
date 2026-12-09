@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  fetchAllV4Recitations,
   parseV4AudioFile,
   parseV4Recitations,
   parseV4SurahFiles,
