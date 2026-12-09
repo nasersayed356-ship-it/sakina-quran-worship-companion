@@ -182,8 +182,10 @@ export function parseV4AllSurahFiles(
         const keys = record(raw) ? Object.keys(raw).sort().join(",") : "not-an-object";
         const bytesType = record(raw) ? typeof raw.bytes : "unavailable";
         const sha256Type = record(raw) ? typeof raw.sha256 : "unavailable";
+        const bytesKeys = record(raw?.bytes) ? Object.keys(raw.bytes).sort().join(",") : "";
+        const sha256Keys = record(raw?.sha256) ? Object.keys(raw.sha256).sort().join(",") : "";
         throw new Error(
-          `بيانات التحقق غير صالحة للسورة ${surah}، النسخة ${variant} (keys=${keys}; bytes=${bytesType}; sha256=${sha256Type}).`,
+          `بيانات التحقق غير صالحة للسورة ${surah}، النسخة ${variant} (keys=${keys}; bytes=${bytesType}[${bytesKeys}]; sha256=${sha256Type}[${sha256Keys}]).`,
         );
       }
       files[variant] = { bytes: raw.bytes as number, sha256: raw.sha256.toLowerCase() };
