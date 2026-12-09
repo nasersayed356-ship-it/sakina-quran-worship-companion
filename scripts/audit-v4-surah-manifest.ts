@@ -23,17 +23,36 @@ async function main() {
 
   // The single-surah endpoint is audited independently so a nullable or
   // undocumented bulk-manifest shape cannot be mistaken for verified hashes.
-  const singleSurahSamples = [];
+  const singleSurahSamples: Array<{
+    surah: number;
+    status: "metadata_verified" | "unavailable";
+    variants: string[];
+    filesWithVerifiedBytesAndSha256: string[];
+    reason?: string;
+  }> = [];
   for (const surah of sampleSurahs) {
-    const files = await fetchV4SurahFiles(recitation.code, surah);
-    singleSurahSamples.push({
-      surah,
-      variants: variants.filter((variant) => files[variant] !== undefined),
-      filesWithVerifiedBytesAndSha256: variants.filter((variant) => {
+    try {
+      const files = await fetchV4SurahFiles(recitation.code, surah);
+      const verified = variants.filter((variant) => {
         const file = files[variant];
         return file !== undefined && file.bytes !== null && file.sha256 !== null;
-      }),
-    });
+      });
+      singleSurahSamples.push({
+        surah,
+        status: verified.length > 0 ? "metadata_verified" : "unavailable",
+        variants: variants.filter((variant) => files[variant] !== undefined),
+        filesWithVerifiedBytesAndSha256: verified,
+        ...(verified.length === 0 ? { reason: "No recognized file variant contained both a valid byte count and SHA-256 digest." } : {}),
+      });
+    } catch (error) {
+      singleSurahSamples.push({
+        surah,
+        status: "unavailable",
+        variants: [],
+        filesWithVerifiedBytesAndSha256: [],
+        reason: error instanceof Error ? error.message : "Unknown single-surah metadata validation error",
+      });
+    }
   }
 
   let bulkManifest:
@@ -64,9 +83,11 @@ async function main() {
     style: recitation.style,
     catalogueCoverageCount: recitation.surahs.length,
     singleSurahEndpoint: {
-      status: "verified_response",
+      status: singleSurahSamples.length > 0 && singleSurahSamples.every((sample) => sample.status === "metadata_verified")
+        ? "metadata_verified"
+        : "unavailable_or_unrecognized_schema",
       sampleSurahs: singleSurahSamples,
-      note: "Metadata-only samples from first, middle, and last available surahs; no audio bytes were downloaded.",
+      note: "Metadata-only samples from first, middle, and last available surahs. An HTTP 200 response alone is not counted as verified metadata; no audio bytes were downloaded.",
     },
     bulkManifest,
     conclusion: bulkManifest.status === "verified"
