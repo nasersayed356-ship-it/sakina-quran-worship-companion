@@ -206,24 +206,23 @@ export function parseV4AllSurahFiles(
         const keys = record(raw) ? Object.keys(raw).sort().join(",") : "not-an-object";
         const bytesType = record(raw) ? typeof raw.bytes : "unavailable";
         const sha256Type = record(raw) ? typeof raw.sha256 : "unavailable";
-        const describeShape = (value: unknown): unknown => {
+        const describeShape = (value: unknown, depth = 0): unknown => {
+          if (value === null) return { type: "null" };
           if (Array.isArray(value)) {
             return {
               type: "array",
               length: value.length,
-              sampleTypes: value.slice(0, 2).map((entry) => Array.isArray(entry) ? "array" : record(entry) ? "object(" + Object.keys(entry).sort().join(",") + ")" : typeof entry),
+              sample: depth < 3 ? value.slice(0, 2).map((entry) => describeShape(entry, depth + 1)) : undefined,
             };
           }
           if (!record(value)) return { type: typeof value };
+          const keys = Object.keys(value).sort();
           return {
             type: "object",
-            keys: Object.keys(value).sort(),
-            fields: Object.fromEntries(Object.entries(value).map(([key, nested]) => [
-              key,
-              Array.isArray(nested) ? { type: "array", length: nested.length }
-                : record(nested) ? { type: "object", keys: Object.keys(nested).sort() }
-                : { type: typeof nested },
-            ])),
+            keys,
+            ...(depth < 3 ? {
+              fields: Object.fromEntries(keys.map((key) => [key, describeShape(value[key], depth + 1)])),
+            } : {}),
           };
         };
         const bytesShape = describeShape(record(raw) ? raw.bytes : undefined);
