@@ -9,6 +9,7 @@ on:
       - .github/workflows/reciter-catalog-audit.yml
       - scripts/audit-reciter-catalog.ts
       - scripts/compare-reciter-catalogs.ts
+      - scripts/audit-v4-surah-manifest.ts
       - src/lib/mp3quran-v4.ts
       - src/lib/recitations.ts
       - package.json
@@ -37,13 +38,14 @@ jobs:
         run: bun run audit:reciters -- --probe-samples > reciter-catalog-audit.json
       - name: Compare live v3 and v4 reciter catalogues
         run: bun run audit:reciters:compare > reciter-catalog-comparison.json
-      - name: Upload audit report
-        if: always() && (hashFiles('reciter-catalog-audit.json') != '' || hashFiles('reciter-catalog-comparison.json') != '')
+      - name: Verify one live v4 bulk surah manifest\n        run: bun run audit:reciters:v4-manifest > reciter-v4-manifest-audit.json\n      - name: Upload audit report
+        if: always() && (hashFiles('reciter-catalog-audit.json') != '' || hashFiles('reciter-catalog-comparison.json') != '' || hashFiles('reciter-v4-manifest-audit.json') != '')
         uses: actions/upload-artifact@v4
         with:
           name: reciter-catalog-live-audit-and-comparison
           path: |
             reciter-catalog-audit.json
             reciter-catalog-comparison.json
+            reciter-v4-manifest-audit.json
           if-no-files-found: error
           retention-days: 7
