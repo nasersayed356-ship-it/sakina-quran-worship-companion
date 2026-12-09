@@ -269,6 +269,7 @@ export async function fetchAllV4Reciters(fetcher: V4Fetch = fetch, signal?: Abor
 
     const response = await fetcher(normalizedUrl.href, {
       headers: { Accept: "application/json", "Accept-Language": "ar" },
+      redirect: "error",
       ...(signal ? { signal } : {}),
     });
     if (!response.ok) throw new Error(`تعذّر جلب فهرس القراء v4 (HTTP ${response.status}).`);
