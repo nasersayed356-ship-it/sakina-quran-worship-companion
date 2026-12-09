@@ -179,7 +179,12 @@ export function parseV4AllSurahFiles(
       if (!record(raw) ||
         !Number.isSafeInteger(raw.bytes) || (raw.bytes as number) <= 0 ||
         typeof raw.sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(raw.sha256)) {
-        throw new Error("بيانات الحجم أو بصمة SHA-256 لأحد الملفات غير صالحة.");
+        const keys = record(raw) ? Object.keys(raw).sort().join(",") : "not-an-object";
+        const bytesType = record(raw) ? typeof raw.bytes : "unavailable";
+        const sha256Type = record(raw) ? typeof raw.sha256 : "unavailable";
+        throw new Error(
+          `بيانات التحقق غير صالحة للسورة ${surah}، النسخة ${variant} (keys=${keys}; bytes=${bytesType}; sha256=${sha256Type}).`,
+        );
       }
       files[variant] = { bytes: raw.bytes as number, sha256: raw.sha256.toLowerCase() };
     }
