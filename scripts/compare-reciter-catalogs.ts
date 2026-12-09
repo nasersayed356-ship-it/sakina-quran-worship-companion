@@ -12,9 +12,10 @@ function normalizeArabicName(value: string): string {
     .replace(/\s+/g, " ");
 }
 
-function difference(left: number[], right: number[]): number[] {
-  const set = new Set(right);
-  return left.filter((value) => !set.has(value));
+function missingSurahs(surahs: number[]): number[] {
+  const present = new Set(surahs);
+  return Array.from({ length: 114 }, (_, index) => index + 1)
+    .filter((surah) => !present.has(surah));
 }
 
 async function main() {
@@ -26,20 +27,54 @@ async function main() {
 
   const v3Identities = new Map<number, { name: string; normalized: string }>();
   for (const item of v3Moshafs) {
-    v3Identities.set(item.reciterId, { name: item.name, normalized: normalizeArabicName(item.name) });
+    v3Identities.set(item.reciterId, {
+      name: item.name,
+      normalized: normalizeArabicName(item.name),
+    });
+  }
+
+  const v3ByNormalizedName = new Map<string, Array<{ reciterId: number; name: string }>>();
+  for (const [reciterId, identity] of v3Identities) {
+    const candidates = v3ByNormalizedName.get(identity.normalized) ?? [];
+    candidates.push({ reciterId, name: identity.name });
+    v3ByNormalizedName.set(identity.normalized, candidates);
+  }
+
+  const v4ByNormalizedName = new Map<string, typeof v4Reciters>();
+  for (const reciter of v4Reciters) {
+    const normalized = normalizeArabicName(reciter.name);
+    v4ByNormalizedName.set(normalized, [
+      ...(v4ByNormalizedName.get(normalized) ?? []),
+      reciter,
+    ]);
   }
 
   const identityMatches = v4Reciters.map((v4) => {
-    const normalized = normalizeArabicName(v4.name);
-    const candidates = [...v3Identities.entries()]
-      .filter(([, identity]) => identity.normalized === normalized)
-      .map(([reciterId, identity]) => ({ reciterId, name: identity.name }));
+    const candidates = v3ByNormalizedName.get(normalizeArabicName(v4.name)) ?? [];
     return {
       v4ReciterCode: v4.code,
       v4Name: v4.name,
       v4NameLatin: v4.nameLatin,
-      matchStatus: candidates.length === 1 ? "exact-arabic-name" : candidates.length > 1 ? "ambiguous" : "unmatched",
+      matchStatus: candidates.length === 1
+        ? "exact-arabic-name"
+        : candidates.length > 1 ? "ambiguous" : "unmatched",
       v3Candidates: candidates,
+    };
+  });
+
+  const reverseIdentityMatches = [...v3Identities.entries()].map(([reciterId, identity]) => {
+    const candidates = v4ByNormalizedName.get(identity.normalized) ?? [];
+    return {
+      v3ReciterId: reciterId,
+      v3Name: identity.name,
+      matchStatus: candidates.length === 1
+        ? "exact-arabic-name"
+        : candidates.length > 1 ? "ambiguous" : "unmatched",
+      v4Candidates: candidates.map((item) => ({
+        code: item.code,
+        name: item.name,
+        nameLatin: item.nameLatin,
+      })),
     };
   });
 
@@ -52,32 +87,42 @@ async function main() {
     ]);
   }
 
-  const comparisons = identityMatches.flatMap((identity) => {
+  const v3MoshafsByReciter = new Map<number, typeof v3Moshafs>();
+  for (const moshaf of v3Moshafs) {
+    v3MoshafsByReciter.set(moshaf.reciterId, [
+      ...(v3MoshafsByReciter.get(moshaf.reciterId) ?? []),
+      moshaf,
+    ]);
+  }
+
+  // Keep both catalogues side by side. Do not calculate cross-version
+  // surah differences because v3 does not identify each record's riwayah/style.
+  const reciterCatalogues = identityMatches.flatMap((identity) => {
     if (identity.matchStatus !== "exact-arabic-name" || identity.v3Candidates.length !== 1) return [];
     const v3ReciterId = identity.v3Candidates[0]!.reciterId;
-    const v3Entries = v3Moshafs.filter((item) => item.reciterId === v3ReciterId);
+    const v3Entries = v3MoshafsByReciter.get(v3ReciterId) ?? [];
     const v4Entries = recitationsByV4Reciter.get(identity.v4ReciterCode) ?? [];
-    return v3Entries.map((v3) => ({
-      v3ReciterId: v3.reciterId,
-      v3MoshafId: v3.moshafId,
-      v3ReciterName: v3.name,
-      v3MoshafName: v3.moshafName,
-      v3MoshafType: v3.moshafType,
-      v3SurahCount: v3.surahs.length,
-      v3MissingSurahs: difference(Array.from({ length: 114 }, (_, i) => i + 1), v3.surahs),
+    return [{
+      v3ReciterId,
+      v3ReciterName: identity.v3Candidates[0]!.name,
       v4ReciterCode: identity.v4ReciterCode,
-      v4Recitations: v4Entries.map((v4) => ({
-        code: v4.code,
-        style: v4.style,
-        riwayahs: v4.riwayahs,
-        complete: v4.complete,
-        surahCount: v4.surahs.length,
-        missingSurahs: difference(Array.from({ length: 114 }, (_, i) => i + 1), v4.surahs),
-        onlyInV3: difference(v3.surahs, v4.surahs),
-        onlyInV4: difference(v4.surahs, v3.surahs),
+      v4ReciterName: identity.v4Name,
+      v3Moshafs: v3Entries.map((item) => ({
+        moshafId: item.moshafId,
+        name: item.moshafName,
+        typeId: item.moshafType,
+        surahCount: item.surahs.length,
+        missingSurahs: missingSurahs(item.surahs),
       })),
-      note: "v3 moshaf type/name is not assumed to equal a v4 riwayah/style; human review is required.",
-    }));
+      v4Recitations: v4Entries.map((item) => ({
+        code: item.code,
+        style: item.style,
+        riwayahs: item.riwayahs,
+        complete: item.complete,
+        surahCount: item.surahs.length,
+        missingSurahs: missingSurahs(item.surahs),
+      })),
+    }];
   });
 
   console.log(JSON.stringify({
@@ -95,12 +140,16 @@ async function main() {
       exactIdentityMatches: identityMatches.filter((item) => item.matchStatus === "exact-arabic-name").length,
       ambiguousIdentityMatches: identityMatches.filter((item) => item.matchStatus === "ambiguous").length,
       unmatchedV4Reciters: identityMatches.filter((item) => item.matchStatus === "unmatched").length,
-      v3MoshafsCompared: comparisons.length,
+      unmatchedV3Reciters: reverseIdentityMatches.filter((item) => item.matchStatus === "unmatched").length,
+      ambiguousV3Reciters: reverseIdentityMatches.filter((item) => item.matchStatus === "ambiguous").length,
+      matchedReciterCatalogues: reciterCatalogues.length,
     },
     identityMatches,
-    comparisons,
+    reverseIdentityMatches,
+    reciterCatalogues,
     limitations: [
       "A matching name is a candidate identity link, not proof that two recordings are the same recitation.",
+      "v3 moshafs and v4 recitations are shown side by side; no cross-version surah difference is calculated.",
       "Different v4 recitation codes, styles, and riwayahs remain separate records.",
       "v3 does not expose a structured riwayah/style field in this adapter; no such value is inferred from moshaf names or type IDs.",
       "This report reads metadata only and does not download audio or establish redistribution rights.",
