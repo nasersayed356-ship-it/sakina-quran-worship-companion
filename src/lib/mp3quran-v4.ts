@@ -210,6 +210,94 @@ export async function fetchAllV4Recitations(fetcher: V4Fetch = fetch, signal?: A
 
 
 /** Separate cached query for controlled catalogue comparison; it does not replace v3 playback. */
+
+
+export type V4Reciter = {
+  code: string;
+  name: string;
+  nameLatin: string | null;
+};
+
+/** Parse localized reciter identities; never infer a person's name from a code. */
+export function parseV4Reciters(payload: unknown): V4Reciter[] {
+  if (!record(payload) || !Array.isArray(payload.data)) {
+    throw new Error("صيغة فهرس القراء v4 غير متوقعة.");
+  }
+  const seen = new Set<string>();
+  const result: V4Reciter[] = [];
+  for (const item of payload.data) {
+    if (!record(item) ||
+      typeof item.code !== "string" ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.code) ||
+      seen.has(item.code) ||
+      typeof item.name !== "string" ||
+      !item.name.trim()) continue;
+    seen.add(item.code);
+    result.push({
+      code: item.code,
+      name: item.name.trim(),
+      nameLatin: typeof item.name_latin === "string" && item.name_latin.trim()
+        ? item.name_latin.trim()
+        : null,
+    });
+  }
+  return result;
+}
+
+/** Fetch the Arabic-localized reciter identities, following opaque API cursors. */
+export async function fetchAllV4Reciters(fetcher: V4Fetch = fetch, signal?: AbortSignal): Promise<V4Reciter[]> {
+  const entries: V4Reciter[] = [];
+  const seenCodes = new Set<string>();
+  const visited = new Set<string>();
+  let next: string | null = `${V4_API_ORIGIN}/v4/reciters?locale=ar`;
+
+  while (next) {
+    let normalizedUrl: URL;
+    try {
+      normalizedUrl = new URL(next, V4_API_ORIGIN);
+    } catch {
+      throw new Error("رابط الصفحة التالية في فهرس القراء غير صالح.");
+    }
+    if (normalizedUrl.protocol !== "https:" || normalizedUrl.origin !== V4_API_ORIGIN ||
+      normalizedUrl.username || normalizedUrl.password) {
+      throw new Error("رابط الصفحة التالية في فهرس القراء خارج نطاق واجهة MP3Quran المعتمدة.");
+    }
+    if (visited.has(normalizedUrl.href)) throw new Error("توقّف تصفح فهرس القراء بسبب تكرار رابط الصفحة.");
+    if (visited.size >= 100) throw new Error("تجاوز فهرس القراء الحد الآمن لعدد الصفحات.");
+    visited.add(normalizedUrl.href);
+
+    const response = await fetcher(normalizedUrl.href, {
+      headers: { Accept: "application/json", "Accept-Language": "ar" },
+      ...(signal ? { signal } : {}),
+    });
+    if (!response.ok) throw new Error(`تعذّر جلب فهرس القراء v4 (HTTP ${response.status}).`);
+    const payload: unknown = await response.json();
+    for (const entry of parseV4Reciters(payload)) {
+      if (seenCodes.has(entry.code)) continue;
+      seenCodes.add(entry.code);
+      entries.push(entry);
+    }
+    if (!record(payload) || !record(payload.links) ||
+      payload.links.next === null || payload.links.next === undefined || payload.links.next === "") {
+      next = null;
+    } else if (typeof payload.links.next === "string") {
+      next = payload.links.next;
+    } else {
+      throw new Error("رابط الصفحة التالية في فهرس القراء غير متوقع.");
+    }
+  }
+  return entries;
+}
+
+export const v4RecitersQuery = queryOptions({
+  queryKey: ["mp3quran", "v4", "reciters", "ar"],
+  queryFn: ({ signal }) => fetchAllV4Reciters(fetch, signal),
+  staleTime: 6 * 60 * 60 * 1000,
+  gcTime: 24 * 60 * 60 * 1000,
+  retry: 1,
+  refetchOnWindowFocus: false,
+});
+
 export const v4RecitationsQuery = queryOptions({
   queryKey: ["mp3quran", "v4", "recitations"],
   queryFn: ({ signal }) => fetchAllV4Recitations(fetch, signal),
