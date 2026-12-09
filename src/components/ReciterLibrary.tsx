@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useRecitations } from "@/components/RecitationPlayer";
 import { recitationsQuery, searchReciters, type Reciter } from "@/lib/recitations";
 import { searchSurahs, type QuranData } from "@/lib/quran";
+import { v4RecitationsQuery } from "@/lib/mp3quran-v4";
 
 
 const RARE_RECITATION_SOURCES = [
@@ -626,8 +627,13 @@ export function AudioSourceNote() {
 
 export function ReciterLibrary() {
   const [query, setQuery] = useState("");
+  const [showV4, setShowV4] = useState(false);
   const { data, isLoading, isError, refetch } = useQuery(recitationsQuery);
+  const v4 = useQuery({ ...v4RecitationsQuery, enabled: showV4 });
   const list = searchReciters(data ?? [], query);
+  const v4List = (v4.data ?? []).filter((entry) =>
+    `${entry.code} ${entry.riwayahs.join(" ")} ${entry.style ?? ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+  );
   return <div className="space-y-6">
     <PageHeader title="القرّاء والتلاوات" icon={Headphones} status={data ? "ready" : "partial"} />
     <div className="relative"><Search className="absolute start-3 top-3 size-4 text-muted-foreground" /><Input aria-label="بحث عن قارئ أو رواية" placeholder="بحث عن قارئ أو رواية" className="ps-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
@@ -635,6 +641,23 @@ export function ReciterLibrary() {
     {isError && <div role="alert" className="space-y-3 rounded-lg border border-destructive/40 p-4 text-sm"><p>تعذّر جلب فهرس القراء. تحقق من الاتصال ثم أعد المحاولة؛ لم نستبدل البيانات ببيانات تخمينية.</p><Button variant="outline" onClick={() => { void refetch(); }}><RefreshCw />إعادة المحاولة</Button></div>}
     {!isLoading && !isError && !list.length && <p role="status" className="py-8 text-center text-muted-foreground">{query ? "لا يوجد قارئ أو مصحف مطابق للبحث." : "لا توجد مصاحف متاحة في الفهرس حاليًا."}</p>}
     {!!list.length && <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div className="min-w-0"><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">{r.moshafName}</p><p className="mt-1 text-xs text-muted-foreground">{r.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة متاحة في هذا المصحف</p></div></Link>)}</div>}
+    <section className="space-y-3 rounded-lg border border-border p-4" aria-labelledby="v4-catalogue-title">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 id="v4-catalogue-title" className="font-display text-xl">فهرس التلاوات الموسّع (تجريبي)</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">مصدر v4 مستقل للمعاينة والمقارنة فقط؛ لا يغيّر مشغّل v3 ولا يتيح تشغيلًا أو تنزيلًا.</p></div>
+        <Button type="button" variant="outline" onClick={() => setShowV4(true)} disabled={v4.isFetching}>{v4.isFetching ? "جارٍ جلب الفهرس…" : v4.data ? "تحديث فهرس v4" : "تحميل فهرس v4"}</Button>
+      </div>
+      {v4.isError && <div role="alert" className="space-y-2 text-sm"><p>تعذّر تحميل الفهرس الموسّع. بقيت مكتبة التلاوات الأساسية متاحة دون تغيير.</p><Button type="button" size="sm" variant="outline" onClick={() => { void v4.refetch(); }}>إعادة المحاولة</Button></div>}
+      {v4.isLoading && <p role="status" className="text-sm text-muted-foreground">يتم جلب صفحات الفهرس من المصدر الرسمي…</p>}
+      {v4.data && <div className="space-y-2">
+        <p className="text-xs text-muted-foreground">عدد مجموعات التلاوة في الفهرس: {v4.data.length.toLocaleString("ar-EG-u-nu-arab")} · النتائج المطابقة للبحث: {v4List.length.toLocaleString("ar-EG-u-nu-arab")}</p>
+        {v4List.length === 0 ? <p role="status" className="text-sm">لا توجد مجموعات مطابقة للبحث الحالي.</p> : <div className="max-h-96 space-y-2 overflow-y-auto" aria-label="نتائج فهرس التلاوات التجريبي">{v4List.map((entry) => <article key={entry.code} className="rounded-md bg-muted/40 p-3 text-sm">
+          <p dir="ltr" className="break-all font-mono text-xs">{entry.code}</p>
+          <p className="mt-1 text-muted-foreground">الروايات: {entry.riwayahs.length ? entry.riwayahs.join("، ") : "غير محددة"} · النمط: {entry.style ?? "غير محدد"}</p>
+          <p className="mt-1 text-muted-foreground">{entry.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة مدرجة في التغطية · {entry.complete === true ? "المصدر يصف التغطية بالكاملة" : entry.complete === false ? "التغطية غير كاملة وفق المصدر" : "حالة الاكتمال غير محددة"}</p>
+        </article>)}</div>}
+        <p className="text-xs leading-5 text-muted-foreground">الأسماء المعروضة هنا هي أكواد المصدر وبيانات الرواية والنمط والتغطية كما وردت في الفهرس. لم نتحقق من ملفات الصوت أو نسبتها أو حقوق استخدامها، ولا يعني وصف المصدر «كامل» اختبار الملفات الـ114.</p>
+      </div>}
+    </section>
     <RareRecitationSources />
     <LegacyAdhanSources />
     <AudioSourceNote />
