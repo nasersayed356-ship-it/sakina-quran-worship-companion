@@ -161,8 +161,8 @@ const V4_API_ORIGIN = "https://api.mp3quran.net";
 const V4_RECITATIONS_URL = `${V4_API_ORIGIN}/v4/recitations`;
 
 export type V4FileIntegrity = {
-  bytes: number;
-  sha256: string;
+  bytes: number | null;
+  sha256: string | null;
 };
 
 export type V4SurahIntegrity = {
@@ -200,41 +200,27 @@ export function parseV4AllSurahFiles(
     for (const variant of VARIANTS) {
       const raw = item.files[variant];
       if (raw === undefined || raw === null) continue;
-      if (!record(raw) ||
-        !Number.isSafeInteger(raw.bytes) || (raw.bytes as number) <= 0 ||
-        typeof raw.sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(raw.sha256)) {
-        const keys = record(raw) ? Object.keys(raw).sort().join(",") : "not-an-object";
-        const bytesType = record(raw) ? typeof raw.bytes : "unavailable";
-        const sha256Type = record(raw) ? typeof raw.sha256 : "unavailable";
-        const describeShape = (value: unknown, depth = 0): unknown => {
-          if (value === null) return { type: "null" };
-          if (Array.isArray(value)) {
-            return {
-              type: "array",
-              length: value.length,
-              sample: depth < 3 ? value.slice(0, 2).map((entry) => describeShape(entry, depth + 1)) : undefined,
-            };
-          }
-          if (!record(value)) return { type: typeof value };
-          const keys = Object.keys(value).sort();
-          return {
-            type: "object",
-            keys,
-            ...(depth < 3 ? {
-              fields: Object.fromEntries(keys.map((key) => [key, describeShape(value[key], depth + 1)])),
-            } : {}),
-          };
-        };
-        const bytesShape = describeShape(record(raw) ? raw.bytes : undefined);
-        const sha256Shape = describeShape(record(raw) ? raw.sha256 : undefined);
-        throw new Error(
-          `بيانات bytes أو SHA-256 غير صالحة للسورة ${surah}، النسخة ${variant} (keys=${keys}; bytes=${bytesType}; sha256=${sha256Type}; bytesSample=${JSON.stringify(bytesShape)}; sha256Sample=${JSON.stringify(sha256Shape)}).`,
-        );
+      if (!record(raw)) {
+        throw new Error(`بيانات النسخة ${variant} غير صالحة للسورة ${surah}.`);
       }
-      files[variant] = { bytes: raw.bytes as number, sha256: raw.sha256.toLowerCase() };
+      const bytes = raw.bytes === null || raw.bytes === undefined
+        ? null
+        : Number.isSafeInteger(raw.bytes) && (raw.bytes as number) > 0
+          ? raw.bytes as number
+          : null;
+      const sha256 = raw.sha256 === null || raw.sha256 === undefined
+        ? null
+        : typeof raw.sha256 === "string" && /^[a-f0-9]{64}$/i.test(raw.sha256)
+          ? raw.sha256.toLowerCase()
+          : null;
+      if ((raw.bytes !== null && raw.bytes !== undefined && bytes === null) ||
+        (raw.sha256 !== null && raw.sha256 !== undefined && sha256 === null)) {
+        throw new Error(`قيمة bytes أو SHA-256 غير صالحة للسورة ${surah}، النسخة ${variant}.`);
+      }
+      files[variant] = { bytes, sha256 };
     }
     if (Object.keys(files).length === 0) {
-      throw new Error("لا توجد بيانات تحقق صالحة لملفات السورة.");
+      throw new Error("لا توجد بيانات نسخ صوتية معروفة لملفات السورة.");
     }
     rows.push({ surah, files });
   }
