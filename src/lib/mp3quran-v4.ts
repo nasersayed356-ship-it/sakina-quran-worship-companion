@@ -180,6 +180,7 @@ export async function fetchAllV4Recitations(fetcher: V4Fetch = fetch, signal?: A
 
     const response = await fetcher(normalizedUrl.href, {
       headers: { Accept: "application/json" },
+      redirect: "error",
       ...(signal ? { signal } : {}),
     });
     if (!response.ok) {
