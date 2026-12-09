@@ -29,6 +29,7 @@ describe("MP3Quran v4 Arabic reciter identity catalogue", () => {
     const result = await fetchAllV4Reciters(async (input, init) => {
       requested.push(input);
       expect(init?.headers).toEqual({ Accept: "application/json", "Accept-Language": "ar" });
+      expect(init?.redirect).toBe("error");
       if (requested.length === 1) return {
         ok: true, status: 200,
         json: async () => ({
