@@ -182,10 +182,15 @@ export function parseV4AllSurahFiles(
         const keys = record(raw) ? Object.keys(raw).sort().join(",") : "not-an-object";
         const bytesType = record(raw) ? typeof raw.bytes : "unavailable";
         const sha256Type = record(raw) ? typeof raw.sha256 : "unavailable";
-        const bytesKeys = record(raw) && record(raw.bytes) ? Object.keys(raw.bytes).sort().join(",") : "";
-        const sha256Keys = record(raw) && record(raw.sha256) ? Object.keys(raw.sha256).sort().join(",") : "";
+        const describeArray = (value: unknown) => Array.isArray(value)
+          ? value.slice(0, 3).map((entry) => record(entry)
+            ? Object.fromEntries(Object.entries(entry).map(([key, nested]) => [key, Array.isArray(nested) ? "array" : typeof nested]))
+            : typeof entry)
+          : null;
+        const bytesShape = describeArray(record(raw) ? raw.bytes : undefined);
+        const sha256Shape = describeArray(record(raw) ? raw.sha256 : undefined);
         throw new Error(
-          `بيانات التحقق غير صالحة للسورة ${surah}، النسخة ${variant} (keys=${keys}; bytes=${bytesType}[${bytesKeys}]; sha256=${sha256Type}[${sha256Keys}]).`,
+          `بيانات bytes أو SHA-256 غير صالحة للسورة ${surah}، النسخة ${variant} (keys=${keys}; bytes=${bytesType}; sha256=${sha256Type}; bytesSample=${JSON.stringify(bytesShape)}; sha256Sample=${JSON.stringify(sha256Shape)}).`,
         );
       }
       files[variant] = { bytes: raw.bytes as number, sha256: raw.sha256.toLowerCase() };
