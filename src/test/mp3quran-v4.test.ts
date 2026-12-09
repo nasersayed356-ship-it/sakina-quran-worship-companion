@@ -344,7 +344,7 @@ describe("MP3Quran v4 per-surah metadata fetch", () => {
       };
     }, controller.signal);
 
-    expect(requestedUrl).toBe("https://api.mp3quran.net/v4/recitations/mahmoud-husary%2Fr1/surahs/2");
+    expect(requestedUrl).toBe("https://api.mp3quran.net/v4/recitations/mahmoud-husary/r1/surahs/2");
     expect(receivedInit?.headers).toEqual({ Accept: "application/json" });
     expect(receivedInit?.redirect).toBe("error");
     expect(receivedInit?.signal).toBe(controller.signal);
