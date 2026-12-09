@@ -644,7 +644,7 @@ export function ReciterLibrary() {
     <section className="space-y-3 rounded-lg border border-border p-4" aria-labelledby="v4-catalogue-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h2 id="v4-catalogue-title" className="font-display text-xl">فهرس التلاوات الموسّع (تجريبي)</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">مصدر v4 مستقل للمعاينة والمقارنة فقط؛ لا يغيّر مشغّل v3 ولا يتيح تشغيلًا أو تنزيلًا.</p></div>
-        <Button type="button" variant="outline" onClick={() => setShowV4(true)} disabled={v4.isFetching}>{v4.isFetching ? "جارٍ جلب الفهرس…" : v4.data ? "تحديث فهرس v4" : "تحميل فهرس v4"}</Button>
+        <Button type="button" variant="outline" onClick={() => { if (v4.data) void v4.refetch(); else setShowV4(true); }} disabled={v4.isFetching}>{v4.isFetching ? "جارٍ جلب الفهرس…" : v4.data ? "تحديث فهرس v4" : "تحميل فهرس v4"}</Button>
       </div>
       {v4.isError && <div role="alert" className="space-y-2 text-sm"><p>تعذّر تحميل الفهرس الموسّع. بقيت مكتبة التلاوات الأساسية متاحة دون تغيير.</p><Button type="button" size="sm" variant="outline" onClick={() => { void v4.refetch(); }}>إعادة المحاولة</Button></div>}
       {v4.isLoading && <p role="status" className="text-sm text-muted-foreground">يتم جلب صفحات الفهرس من المصدر الرسمي…</p>}
