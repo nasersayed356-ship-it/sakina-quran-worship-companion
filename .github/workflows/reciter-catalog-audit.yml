@@ -8,6 +8,8 @@ on:
     paths:
       - .github/workflows/reciter-catalog-audit.yml
       - scripts/audit-reciter-catalog.ts
+      - scripts/compare-reciter-catalogs.ts
+      - src/lib/mp3quran-v4.ts
       - src/lib/recitations.ts
       - package.json
       - tsconfig.audit.json
@@ -31,13 +33,17 @@ jobs:
         uses: oven-sh/setup-bun@v2
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
-      - name: Audit metadata and sample audio endpoints
+      - name: Audit v3 metadata and sample audio endpoints
         run: bun run audit:reciters -- --probe-samples > reciter-catalog-audit.json
+      - name: Compare live v3 and v4 reciter catalogues
+        run: bun run audit:reciters:compare > reciter-catalog-comparison.json
       - name: Upload audit report
-        if: always() && hashFiles('reciter-catalog-audit.json') != ''
+        if: always() && (hashFiles('reciter-catalog-audit.json') != '' || hashFiles('reciter-catalog-comparison.json') != '')
         uses: actions/upload-artifact@v4
         with:
-          name: reciter-catalog-live-audit
-          path: reciter-catalog-audit.json
+          name: reciter-catalog-live-audit-and-comparison
+          path: |
+            reciter-catalog-audit.json
+            reciter-catalog-comparison.json
           if-no-files-found: error
           retention-days: 7
