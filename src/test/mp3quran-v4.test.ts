@@ -210,7 +210,9 @@ describe("MP3Quran v4 recitation metadata adapter", () => {
     expect(parsed.opus_48).toBeUndefined();
   });
 
-  it("rejects a mismatched surah response and invalid requested surah number", () => {
+  it("rejects empty or mismatched surah file catalogues and invalid requested numbers", () => {
+    expect(() => parseV4SurahFiles({ data: { surah: 1, files: {} } }, 1))
+      .toThrow("أي نسخة صوتية معروفة");
     expect(() => parseV4SurahFiles({ data: { surah: 2, files: {} } }, 1))
       .toThrow("غير متطابقة");
     expect(() => parseV4SurahFiles({ data: { surah: 115, files: {} } }, 115))
