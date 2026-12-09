@@ -1,3 +1,5 @@
+import { queryOptions } from "@tanstack/react-query";
+
 /**
  * Isolated, read-only MP3Quran v4 metadata adapter.
  *
@@ -147,7 +149,7 @@ export type V4Fetch = (input: string, init?: RequestInit) => Promise<V4FetchResp
  * Relative next links are resolved against the API origin without rebuilding
  * their path or opaque cursor.
  */
-export async function fetchAllV4Recitations(fetcher: V4Fetch = fetch): Promise<V4Recitation[]> {
+export async function fetchAllV4Recitations(fetcher: V4Fetch = fetch, signal?: AbortSignal): Promise<V4Recitation[]> {
   const entries: V4Recitation[] = [];
   const seenCodes = new Set<string>();
   const visited = new Set<string>();
@@ -176,7 +178,10 @@ export async function fetchAllV4Recitations(fetcher: V4Fetch = fetch): Promise<V
     }
     visited.add(normalizedUrl.href);
 
-    const response = await fetcher(normalizedUrl.href, { headers: { Accept: "application/json" } });
+    const response = await fetcher(normalizedUrl.href, {
+      headers: { Accept: "application/json" },
+      ...(signal ? { signal } : {}),
+    });
     if (!response.ok) {
       throw new Error(`تعذّر جلب فهرس التلاوات v4 (HTTP ${response.status}).`);
     }
@@ -202,3 +207,14 @@ export async function fetchAllV4Recitations(fetcher: V4Fetch = fetch): Promise<V
 
   return entries;
 }
+
+
+/** Separate cached query for controlled catalogue comparison; it does not replace v3 playback. */
+export const v4RecitationsQuery = queryOptions({
+  queryKey: ["mp3quran", "v4", "recitations"],
+  queryFn: ({ signal }) => fetchAllV4Recitations(fetch, signal),
+  staleTime: 6 * 60 * 60 * 1000,
+  gcTime: 24 * 60 * 60 * 1000,
+  retry: 1,
+  refetchOnWindowFocus: false,
+});
