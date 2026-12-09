@@ -136,6 +136,30 @@ export function parseV4SurahFiles(payload: unknown, expectedSurah: number): Part
 const V4_API_ORIGIN = "https://api.mp3quran.net";
 const V4_RECITATIONS_URL = `${V4_API_ORIGIN}/v4/recitations`;
 
+/** Fetch metadata for one surah of one stable recitation identity. */
+export async function fetchV4SurahFiles(
+  code: string,
+  surah: number,
+  fetcher: V4Fetch = fetch,
+  signal?: AbortSignal,
+): Promise<Partial<Record<V4AudioVariant, V4AudioFile>>> {
+  if (!validCode(code)) throw new Error("رمز التلاوة غير صالح.");
+  if (!Number.isInteger(surah) || surah < 1 || surah > 114) {
+    throw new Error("رقم السورة غير صحيح.");
+  }
+
+  const url = `${V4_API_ORIGIN}/v4/recitations/${encodeURIComponent(code)}/surahs/${surah}`;
+  const response = await fetcher(url, {
+    headers: { Accept: "application/json" },
+    redirect: "error",
+    ...(signal ? { signal } : {}),
+  });
+  if (!response.ok) {
+    throw new Error(`تعذّر جلب بيانات ملف التلاوة v4 (HTTP ${response.status}).`);
+  }
+  return parseV4SurahFiles(await response.json(), surah);
+}
+
 export type V4FetchResponse = {
   ok: boolean;
   status: number;
