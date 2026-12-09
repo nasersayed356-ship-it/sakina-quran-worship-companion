@@ -148,7 +148,7 @@ export async function fetchV4SurahFiles(
     throw new Error("رقم السورة غير صحيح.");
   }
 
-  const url = `${V4_API_ORIGIN}/v4/recitations/${encodeURIComponent(code)}/surahs/${surah}`;
+  const url = `${V4_API_ORIGIN}/v4/recitations/${code}/surahs/${surah}`;
   const response = await fetcher(url, {
     headers: { Accept: "application/json" },
     redirect: "error",
