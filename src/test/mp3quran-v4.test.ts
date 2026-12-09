@@ -354,6 +354,23 @@ describe("MP3Quran v4 bulk surah integrity manifest", () => {
     expect(() => parseV4AllSurahFiles(payload, [1, 2, 3])).toThrow("لا تطابق");
   });
 
+
+  it("preserves unavailable null integrity fields without claiming they are verified", () => {
+    const rows = parseV4AllSurahFiles({
+      data: [{ surah: 1, files: { original: { bytes: null, sha256: null } } }],
+    }, [1]);
+    expect(rows).toEqual([{ surah: 1, files: { original: { bytes: null, sha256: null } } }]);
+  });
+
+  it("rejects malformed non-null integrity values while allowing unavailable fields", () => {
+    expect(() => parseV4AllSurahFiles({
+      data: [{ surah: 1, files: { original: { bytes: {}, sha256: null } } }],
+    })).toThrow("غير صالحة");
+    expect(() => parseV4AllSurahFiles({
+      data: [{ surah: 1, files: { original: { bytes: null, sha256: "not-a-digest" } } }],
+    })).toThrow("غير صالحة");
+  });
+
   it("fetches only the all=true metadata route and propagates cancellation", async () => {
     const controller = new AbortController();
     let requestedUrl = "";
