@@ -188,6 +188,20 @@ describe("MP3Quran v4 recitation metadata adapter", () => {
     expect(result.map((item) => item.code)).toEqual(["mahmoud-husary/r1", "mahmoud-husary/r2"]);
   });
 
+  it("passes query cancellation through to the active catalogue request", async () => {
+    const controller = new AbortController();
+    let receivedSignal: AbortSignal | undefined;
+    await fetchAllV4Recitations(async (_input, init) => {
+      receivedSignal = init?.signal ?? undefined;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: [], links: { next: null } }),
+      };
+    }, controller.signal);
+    expect(receivedSignal).toBe(controller.signal);
+  });
+
   it("rejects external pagination links before making an external request", async () => {
     const requested: string[] = [];
     await expect(fetchAllV4Recitations(async (input) => {
