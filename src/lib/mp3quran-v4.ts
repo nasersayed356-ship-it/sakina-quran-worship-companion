@@ -136,6 +136,100 @@ export function parseV4SurahFiles(payload: unknown, expectedSurah: number): Part
 const V4_API_ORIGIN = "https://api.mp3quran.net";
 const V4_RECITATIONS_URL = `${V4_API_ORIGIN}/v4/recitations`;
 
+export type V4FileIntegrity = {
+  bytes: number;
+  sha256: string;
+};
+
+export type V4SurahIntegrity = {
+  surah: number;
+  files: Partial<Record<V4AudioVariant, V4FileIntegrity>>;
+};
+
+/**
+ * Parse GET /v4/recitations/{code}/surahs?all=true.
+ * The list envelope contains one row per available surah; each row groups
+ * byte counts and SHA-256 digests by the documented audio tier.
+ */
+export function parseV4AllSurahFiles(
+  payload: unknown,
+  expectedSurahs?: number[],
+): V4SurahIntegrity[] {
+  if (!record(payload) || !Array.isArray(payload.data)) {
+    throw new Error("صيغة بيانات ملفات السور v4 غير متوقعة.");
+  }
+
+  const rows: V4SurahIntegrity[] = [];
+  const seen = new Set<number>();
+  for (const item of payload.data) {
+    if (!record(item) || !Number.isInteger(item.surah) ||
+      (item.surah as number) < 1 || (item.surah as number) > 114 ||
+      !record(item.files)) {
+      throw new Error("أحد صفوف بيانات ملفات السور v4 غير صالح.");
+    }
+
+    const surah = item.surah as number;
+    if (seen.has(surah)) throw new Error("تكرّر رقم سورة في بيانات الملفات v4.");
+    seen.add(surah);
+
+    const files: Partial<Record<V4AudioVariant, V4FileIntegrity>> = {};
+    for (const variant of VARIANTS) {
+      const raw = item.files[variant];
+      if (raw === undefined || raw === null) continue;
+      if (!record(raw) ||
+        !Number.isSafeInteger(raw.bytes) || (raw.bytes as number) <= 0 ||
+        typeof raw.sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(raw.sha256)) {
+        throw new Error("بيانات الحجم أو بصمة SHA-256 لأحد الملفات غير صالحة.");
+      }
+      files[variant] = { bytes: raw.bytes as number, sha256: raw.sha256.toLowerCase() };
+    }
+    if (Object.keys(files).length === 0) {
+      throw new Error("لا توجد بيانات تحقق صالحة لملفات السورة.");
+    }
+    rows.push({ surah, files });
+  }
+
+  rows.sort((a, b) => a.surah - b.surah);
+  if (expectedSurahs) {
+    if (!Array.isArray(expectedSurahs) ||
+      expectedSurahs.some((n) => !Number.isInteger(n) || n < 1 || n > 114) ||
+      new Set(expectedSurahs).size !== expectedSurahs.length) {
+      throw new Error("قائمة السور المتوقعة غير صالحة.");
+    }
+    const expected = [...expectedSurahs].sort((a, b) => a - b);
+    if (expected.length !== rows.length || expected.some((n, i) => rows[i]?.surah !== n)) {
+      throw new Error("تغطية ملفات السور لا تطابق فهرس التلاوة.");
+    }
+  }
+  return rows;
+}
+
+/** Fetch the provider's bulk integrity manifest; this never requests audio bytes. */
+export async function fetchV4AllSurahFiles(
+  code: string,
+  expectedSurahs: number[],
+  fetcher: V4Fetch = fetch,
+  signal?: AbortSignal,
+): Promise<V4SurahIntegrity[]> {
+  if (!validCode(code)) throw new Error("رمز التلاوة غير صالح.");
+  if (!Array.isArray(expectedSurahs) ||
+    expectedSurahs.some((n) => !Number.isInteger(n) || n < 1 || n > 114) ||
+    new Set(expectedSurahs).size !== expectedSurahs.length) {
+    throw new Error("قائمة السور المتوقعة غير صالحة.");
+  }
+
+  const url = `${V4_API_ORIGIN}/v4/recitations/${code}/surahs?all=true`;
+  const response = await fetcher(url, {
+    headers: { Accept: "application/json" },
+    redirect: "error",
+    ...(signal ? { signal } : {}),
+  });
+  if (!response.ok) {
+    throw new Error(`تعذّر جلب بيان سلامة ملفات التلاوة v4 (HTTP ${response.status}).`);
+  }
+  return parseV4AllSurahFiles(await response.json(), expectedSurahs);
+}
+
 /** Fetch metadata for one surah of one stable recitation identity. */
 export async function fetchV4SurahFiles(
   code: string,
