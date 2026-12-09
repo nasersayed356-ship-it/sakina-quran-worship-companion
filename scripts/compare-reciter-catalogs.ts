@@ -1,5 +1,5 @@
 import { fetchRecitations } from "../src/lib/recitations";
-import { fetchAllV4Recitations, fetchAllV4Reciters } from "../src/lib/mp3quran-v4";
+import { fetchAllV4Recitations, fetchAllV4Reciters, type V4Recitation } from "../src/lib/mp3quran-v4";
 
 function normalizeArabicName(value: string): string {
   return value.normalize("NFKC")
@@ -18,7 +18,7 @@ function missingSurahs(surahs: number[]): number[] {
     .filter((surah) => !present.has(surah));
 }
 
-function summarizeV4Recitation(item: (typeof v4RecitationsPlaceholder)[number]) {
+function summarizeV4Recitation(item: V4Recitation) {
   return {
     code: item.code,
     style: item.style,
@@ -29,8 +29,6 @@ function summarizeV4Recitation(item: (typeof v4RecitationsPlaceholder)[number]) 
   };
 }
 
-// Type-only placeholder keeps the serializer tied to the adapter's inferred shape.
-const v4RecitationsPlaceholder = [] as Awaited<ReturnType<typeof fetchAllV4Recitations>>;
 
 async function main() {
   const [v3Moshafs, v4Reciters, v4Recitations] = await Promise.all([
