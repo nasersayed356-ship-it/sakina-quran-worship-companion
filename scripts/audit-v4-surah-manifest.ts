@@ -56,18 +56,39 @@ async function main() {
   }
 
   let bulkManifest:
-    | { status: "verified"; surahCount: number; filesWithVerifiedBytesAndSha256ByTier: Record<string, number> }
+    | {
+        status: "verified" | "partially_verified" | "metadata_available_integrity_unavailable";
+        surahCount: number;
+        variantsPresentByTier: Record<string, number>;
+        filesWithVerifiedBytesAndSha256ByTier: Record<string, number>;
+      }
     | { status: "unavailable"; reason: string };
 
   try {
     const rows = await fetchV4AllSurahFiles(recitation.code, recitation.surahs);
+    const variantsPresentByTier = Object.fromEntries(variants.map((variant) => [
+      variant,
+      rows.filter((row) => row.files[variant] !== undefined).length,
+    ]));
+    const filesWithVerifiedBytesAndSha256ByTier = Object.fromEntries(variants.map((variant) => [
+      variant,
+      rows.filter((row) => {
+        const file = row.files[variant];
+        return file?.bytes !== null && file?.bytes !== undefined &&
+          file.sha256 !== null && file.sha256 !== undefined;
+      }).length,
+    ]));
+    const verifiedCount = Object.values(filesWithVerifiedBytesAndSha256ByTier)
+      .reduce((sum, count) => sum + count, 0);
+    const presentCount = Object.values(variantsPresentByTier)
+      .reduce((sum, count) => sum + count, 0);
     bulkManifest = {
-      status: "verified",
+      status: verifiedCount === 0
+        ? "metadata_available_integrity_unavailable"
+        : verifiedCount === presentCount ? "verified" : "partially_verified",
       surahCount: rows.length,
-      filesWithVerifiedBytesAndSha256ByTier: Object.fromEntries(variants.map((variant) => [
-        variant,
-        rows.filter((row) => row.files[variant] !== undefined).length,
-      ])),
+      variantsPresentByTier,
+      filesWithVerifiedBytesAndSha256ByTier,
     };
   } catch (error) {
     bulkManifest = {
@@ -91,8 +112,12 @@ async function main() {
     },
     bulkManifest,
     conclusion: bulkManifest.status === "verified"
-      ? "Bulk manifest passed strict coverage and integrity validation."
-      : "Bulk manifest did not pass strict validation. Its values are not treated as verified; single-surah samples are reported separately.",
+      ? "Bulk manifest coverage and all reported integrity values passed validation."
+      : bulkManifest.status === "partially_verified"
+        ? "Bulk manifest coverage passed; only entries with valid byte counts and SHA-256 digests are treated as verified."
+        : bulkManifest.status === "metadata_available_integrity_unavailable"
+          ? "Bulk manifest coverage and variant metadata were parsed, but byte counts and SHA-256 digests were unavailable (null); no file integrity is claimed."
+          : "Bulk manifest could not be validated; its values are not treated as verified. Single-surah samples are reported separately.",
     limitations: [
       "This audit does not establish recording rights, attribution, audio quality, or permission to redistribute.",
       "No audio bytes were downloaded.",
