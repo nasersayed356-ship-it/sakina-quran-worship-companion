@@ -29,7 +29,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const playAttempt = useRef(0);
   const mounted = useRef(true);
   const activeUrl = useRef<string | null>(null);
-  const isCurrentAudio = (audio: HTMLAudioElement) => Boolean(activeUrl.current && audio.currentSrc === new URL(activeUrl.current, document.baseURI).href);
+  const isCurrentAudio = useCallback((audio: HTMLAudioElement) => Boolean(activeUrl.current && audio.currentSrc === new URL(activeUrl.current, document.baseURI).href), []);
 
   useEffect(() => {
     const updateConnection = () => {
@@ -50,7 +50,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("online", updateConnection);
       window.removeEventListener("offline", updateConnection);
     };
-  }, []);
+  }, [isCurrentAudio]);
 
   useEffect(() => {
     if (track && !names.current.length) {
@@ -90,7 +90,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Assign only a bundled, reviewed URL; start playback synchronously in the user's gesture.
-  const startTrack = (next: Track) => {
+  const startTrack = useCallback((next: Track) => {
     const audio = ref.current;
     if (!audio) return;
     const url = audioUrlForRecitation(next.recitation, next.surah);
@@ -121,7 +121,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
         setError(true);
       }
     });
-  };
+  }, []);
 
   const play = (next: Track) => {
     if (track?.recitation.id === next.recitation.id && track.surah === next.surah) begin();
@@ -132,7 +132,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     if (!track) return;
     const surah = nextAvailableRecitationSurah(track.recitation, track.surah, step);
     if (surah) startTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}` });
-  }, [track]);
+  }, [track, startTrack]);
 
   const close = () => {
     ++playAttempt.current;
