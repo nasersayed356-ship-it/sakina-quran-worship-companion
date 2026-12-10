@@ -25,7 +25,7 @@ async function main() {
   // undocumented bulk-manifest shape cannot be mistaken for verified hashes.
   const singleSurahSamples: Array<{
     surah: number;
-    status: "metadata_verified" | "unavailable";
+    status: "metadata_verified" | "metadata_available_integrity_unavailable" | "unavailable";
     variants: string[];
     filesWithVerifiedBytesAndSha256: string[];
     reason?: string;
@@ -39,10 +39,14 @@ async function main() {
       });
       singleSurahSamples.push({
         surah,
-        status: verified.length > 0 ? "metadata_verified" : "unavailable",
+        status: verified.length > 0
+          ? "metadata_verified"
+          : variants.some((variant) => files[variant] !== undefined)
+            ? "metadata_available_integrity_unavailable"
+            : "unavailable",
         variants: variants.filter((variant) => files[variant] !== undefined),
         filesWithVerifiedBytesAndSha256: verified,
-        ...(verified.length === 0 ? { reason: "No recognized file variant contained both a valid byte count and SHA-256 digest." } : {}),
+        ...(verified.length === 0 ? { reason: "Audio variant metadata is present, but a valid byte count and SHA-256 digest are unavailable." } : {}),
       });
     } catch (error) {
       singleSurahSamples.push({
@@ -106,7 +110,9 @@ async function main() {
     singleSurahEndpoint: {
       status: singleSurahSamples.length > 0 && singleSurahSamples.every((sample) => sample.status === "metadata_verified")
         ? "metadata_verified"
-        : "unavailable_or_unrecognized_schema",
+        : singleSurahSamples.some((sample) => sample.status !== "unavailable")
+          ? "metadata_available_integrity_unavailable"
+          : "unavailable",
       sampleSurahs: singleSurahSamples,
       note: "Metadata-only samples from first, middle, and last available surahs. An HTTP 200 response alone is not counted as verified metadata; no audio bytes were downloaded.",
     },
