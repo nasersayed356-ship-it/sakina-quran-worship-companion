@@ -1,0 +1,60 @@
+name: Quality checks
+
+on:
+  push:
+    branches:
+      - feature/adhan-muezzin-download-library
+  pull_request:
+    branches:
+      - main
+      - design/emerald-gold-ivory-system
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sakina-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Tests, lint, and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install locked dependencies
+        id: install
+        run: bun install --frozen-lockfile
+
+      - name: Type-check reciter catalogue audit script
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        run: bunx tsc --noEmit -p tsconfig.audit.json
+
+      - name: Run automated tests
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        run: bun run test
+
+      - name: Run ESLint rules (formatting-only rule reported separately)
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        run: >-
+          bun run lint -- --rule '{"prettier/prettier":"off"}'
+
+      - name: Build production application
+        id: build
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        run: bun run build
+
+      - name: Upload generated Cloudflare runtime config for review
+        if: ${{ always() && steps.install.outcome == 'success' && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-generated-runtime-config
+          path: .output/server/wrangler.json
+          if-no-files-found: error
+          retention-days: 3

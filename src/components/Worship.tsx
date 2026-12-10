@@ -4,11 +4,12 @@ import { MapPin, RotateCcw, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/hooks/use-settings";
 import {
-  PRAYER_NAMES, formatCountdown, formatTime, khatmaPortions, loadKhatma, loadTasbih, nextPrayer, nightTimes,
-  prayerTimes, qiblaBearing, saveKhatma, saveTasbih, type KhatmaPlan,
+  PRAYER_NAMES, formatCountdown, formatTime, khatmaPortions, loadKhatma, loadTasbihWithStatus, nextPrayer, nightTimes,
+  prayerTimes, qiblaBearing, loadKhatmaWithStatus, saveKhatma, saveTasbih, type KhatmaPlan, type KhatmaLoadStatus, type TasbihLoadStatus,
 } from "@/lib/worship";
 
 import { NumericInput } from "@/components/NumericInput";
+import { AdhanDownloadCard } from "@/components/AdhanDownloadCard";
 import { arabicDigits } from "@/lib/numerals";
 
 function useNow(ms = 30000) {
@@ -51,6 +52,7 @@ export function PrayerTimesView() {
         {(Object.keys(PRAYER_NAMES) as (keyof typeof PRAYER_NAMES)[]).map((k) => <li key={k} className={"flex justify-between p-4 " + (k === next.key && t[k] === next.time ? "font-bold text-primary" : "")}>
           <span>{PRAYER_NAMES[k]}</span><span className="tabular-nums">{formatTime(t[k])}</span></li>)}
       </ul>
+      <AdhanDownloadCard />
       <p className="text-xs text-muted-foreground">الموقع: {loc.label ?? "محفوظ"} (<bdi dir="ltr">{arabicDigits(loc.latitude)}، {arabicDigits(loc.longitude)}</bdi>) · <Link className="underline" to="/settings">تغيير</Link></p>
       <CalcNote />
     </div>;
@@ -128,10 +130,32 @@ const TASBIH = [
 ];
 export function TasbihView() {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  const [storageStatus, setStorageStatus] = useState<TasbihLoadStatus | "loading">("loading");
   const [error, setError] = useState(false);
-  useEffect(() => setCounts(loadTasbih(window.localStorage)), []);
-  const set = (next: Record<string, number>) => { setCounts(next); setError(!saveTasbih(window.localStorage, next)); };
-  if (!counts) return null;
+  useEffect(() => {
+    try {
+      const result = loadTasbihWithStatus(window.localStorage);
+      setCounts(result.counts);
+      setStorageStatus(result.status);
+    } catch {
+      setCounts({});
+      setStorageStatus("unavailable");
+    }
+  }, []);
+  const set = (next: Record<string, number>) => {
+    try {
+      const saved = saveTasbih(window.localStorage, next);
+      setCounts(next);
+      setError(!saved);
+    } catch {
+      setError(true);
+    }
+  };
+  if (storageStatus === "loading" || !counts) return <p role="status">جارٍ استعادة عدّاد التسبيح…</p>;
+  if (storageStatus === "corrupt" || storageStatus === "unavailable") return <div className={card} role="alert">
+    <p className="font-medium">تعذّر استعادة عدّاد التسبيح المحفوظ.</p>
+    <p className="mt-2 text-sm text-muted-foreground">{storageStatus === "corrupt" ? "حافظنا على البيانات القديمة ولم نستبدلها بعدّادات جديدة. لا تمسح بيانات المتصفح أو تخزين الموقع." : "تعذّر الوصول إلى تخزين الجهاز؛ تحقق من إعدادات المتصفح ثم أعد فتح الصفحة."}</p>
+  </div>;
   return <div className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-3">{TASBIH.map((d) => { const c = counts[d.id] ?? 0; return <div key={d.id} className={card + " text-center space-y-2"}>
       <p className="font-display text-2xl">{d.text}</p>
@@ -145,13 +169,38 @@ export function TasbihView() {
 }
 
 export function KhatmaView({ counts, names }: { counts: number[]; names: string[] }) {
-  const [plan, setPlan] = useState<KhatmaPlan | null | undefined>(undefined);
+  const [plan, setPlan] = useState<KhatmaPlan | null>(null);
+  const [storageStatus, setStorageStatus] = useState<KhatmaLoadStatus | "loading">("loading");
   const [days, setDays] = useState("30");
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setPlan(loadKhatma(window.localStorage)), []);
+  useEffect(() => {
+    try {
+      const result = loadKhatmaWithStatus(window.localStorage);
+      setPlan(result.plan);
+      setStorageStatus(result.status);
+    } catch {
+      setPlan(null);
+      setStorageStatus("unavailable");
+    }
+  }, []);
   const portions = useMemo(() => plan ? khatmaPortions(counts, plan.days) : [], [plan, counts]);
-  const persist = (p: KhatmaPlan | null) => { if (saveKhatma(window.localStorage, p)) { setPlan(p); setError(null); } else setError("تعذّر الحفظ على الجهاز."); };
-  if (plan === undefined) return null;
+  const persist = (p: KhatmaPlan | null) => {
+    try {
+      if (saveKhatma(window.localStorage, p)) {
+        setPlan(p);
+        setStorageStatus(p ? "ok" : "missing");
+        setError(null);
+      } else setError("تعذّر الحفظ؛ لم نغيّر الخطة السابقة.");
+    } catch {
+      setError("تعذّر الوصول إلى التخزين؛ لم نغيّر الخطة السابقة.");
+    }
+  };
+  if (storageStatus === "loading") return <p role="status">جارٍ استعادة خطة الختمة…</p>;
+  if (!plan && storageStatus === "corrupt") return <div className={card + " space-y-2"} role="alert">
+    <p className="font-medium">تعذّرت قراءة خطة الختمة المحفوظة.</p>
+    <p className="text-sm text-muted-foreground">حافظنا على البيانات القديمة ولم نستبدلها بخطة جديدة. لا تمسح بيانات المتصفح أو تخزين الموقع؛ فقد يؤدي ذلك إلى فقدان الخطة.</p>
+  </div>;
+  if (!plan && storageStatus === "unavailable") return <p className={card} role="alert">تعذّر الوصول إلى تخزين الجهاز؛ لا يمكن استعادة الخطة أو ضمان حفظها الآن. تحقق من إعدادات المتصفح ومساحة التخزين ثم أعد فتح الصفحة.</p>;
   if (!plan) return <form className={card + " space-y-3"} onSubmit={(e) => { e.preventDefault(); const n = Number(days);
     if (!Number.isInteger(n) || n < 1 || n > 365) return setError("أدخل عددًا صحيحًا من ١ إلى ٣٦٥.");
     const d = new Date(); persist({ days: n, start: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, done: [] }); }}>
