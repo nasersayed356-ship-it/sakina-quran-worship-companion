@@ -465,6 +465,30 @@ describe("MP3Quran live recitation catalog", () => {
   });
 });
 
+describe("recitation media session integration", () => {
+  it("publishes lock-screen metadata and supported transport actions without making them required", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(player).toContain('"mediaSession" in navigator');
+    expect(player).toContain('title: `سورة ${track.name}`');
+    expect(player).toContain('artist: track.reciter.name');
+    expect(player).toContain('album: track.reciter.moshafName');
+    expect(player).toContain('bind("play", () => begin())');
+    expect(player).toContain('bind("pause", () => ref.current?.pause())');
+    expect(player).toContain('bind("previoustrack", () => move(-1))');
+    expect(player).toContain('bind("nexttrack", () => move(1))');
+    expect(player).toContain('bind("seekto"');
+    expect(player).toContain('session.setActionHandler(action, handler)');
+    expect(player).toContain('session.metadata = null');
+    expect(player).toContain('navigator.mediaSession.setPositionState');
+  });
+
+  it("keeps unsupported Media Session actions from breaking audio playback", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(player).toContain('catch { /* Unsupported action on this browser. */ }');
+    expect(player).toContain('catch {\n      // Some browsers expose Media Session without position-state support.');
+  });
+});
+
 describe("audio player accessibility", () => {
   it("keeps technical media elements out of the screen-reader and keyboard flow", () => {
     const recitations = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
