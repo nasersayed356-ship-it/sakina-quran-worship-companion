@@ -138,6 +138,69 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     begin();
   };
 
+  // Expose the active recitation to Android lock-screen and headset controls
+  // where the browser implements the Media Session API.
+  useEffect(() => {
+    if (!track || typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    const session = navigator.mediaSession;
+    try {
+      session.metadata = new MediaMetadata({
+        title: `سورة ${track.name}`,
+        artist: track.reciter.name,
+        album: track.reciter.moshafName,
+      });
+    } catch {
+      // Metadata is optional; playback itself must remain unaffected.
+    }
+
+    const bind = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try { session.setActionHandler(action, handler); } catch { /* Unsupported action on this browser. */ }
+    };
+    bind("play", () => begin());
+    bind("pause", () => ref.current?.pause());
+    bind("previoustrack", () => move(-1));
+    bind("nexttrack", () => move(1));
+    bind("seekbackward", (details) => {
+      const audio = ref.current;
+      if (audio && Number.isFinite(audio.duration)) audio.currentTime = Math.max(0, audio.currentTime - (details.seekOffset ?? 10));
+    });
+    bind("seekforward", (details) => {
+      const audio = ref.current;
+      if (audio && Number.isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, audio.currentTime + (details.seekOffset ?? 10));
+    });
+    bind("seekto", (details) => {
+      const audio = ref.current;
+      if (audio && details.seekTime !== undefined && Number.isFinite(details.seekTime)) {
+        audio.currentTime = Math.max(0, Math.min(details.seekTime, Number.isFinite(audio.duration) ? audio.duration : details.seekTime));
+      }
+    });
+
+    return () => {
+      for (const action of ["play", "pause", "previoustrack", "nexttrack", "seekbackward", "seekforward", "seekto"] as MediaSessionAction[]) {
+        bind(action, null);
+      }
+      session.metadata = null;
+      try { session.setPositionState(); } catch { /* Position state is optional. */ }
+    };
+  }, [track, begin, move]);
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    try {
+      if (duration > 0 && Number.isFinite(duration)) {
+        navigator.mediaSession.setPositionState({
+          duration,
+          playbackRate: ref.current?.playbackRate || 1,
+          position: Math.max(0, Math.min(time, duration)),
+        });
+      } else {
+        navigator.mediaSession.setPositionState();
+      }
+    } catch {
+      // Some browsers expose Media Session without position-state support.
+    }
+  }, [time, duration, playing]);
+
   return (
     <PlayerContext.Provider value={{ track, play }}>
       <div className={track ? "has-recitation" : undefined}>{children}</div>
