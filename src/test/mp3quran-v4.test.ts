@@ -160,6 +160,25 @@ describe("MP3Quran v4 recitation metadata adapter", () => {
       bytes: 100,
       sha256: digest,
     }, "original")).toBeNull();
+
+    // The live API currently returns numbered MP3Quran media hosts.
+    expect(parseV4AudioFile({
+      url: "https://server13.mp3quran.net/audio/001.mp3",
+      bytes: null,
+      sha256: null,
+      bitrate_kbps: null,
+    }, "original")).toEqual({
+      variant: "original",
+      url: "https://server13.mp3quran.net/audio/001.mp3",
+      bytes: null,
+      sha256: null,
+      bitrateKbps: null,
+    });
+    expect(parseV4AudioFile({
+      url: "https://server13.mp3quran.net.evil.example/audio.mp3",
+      bytes: 100,
+      sha256: digest,
+    }, "original")).toBeNull();
     expect(parseV4AudioFile({
       url: "https://cdn.mp3quran.net/audio.mp3?redirect=evil",
       bytes: 100,
