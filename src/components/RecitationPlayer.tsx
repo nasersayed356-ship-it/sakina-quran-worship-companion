@@ -186,6 +186,11 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    navigator.mediaSession.playbackState = !track ? "none" : playing ? "playing" : "paused";
+  }, [track, playing]);
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     try {
       if (duration > 0 && Number.isFinite(duration)) {
         navigator.mediaSession.setPositionState({
