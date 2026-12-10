@@ -591,3 +591,14 @@ describe("MP3Quran v4 recitation search", () => {
       .toEqual(["mohamed-refaat/r1", "mohamed-refaat/r2"]);
   });
 });
+
+describe("MP3Quran v4 per-surah query identity", () => {
+  it("keys metadata by the exact recitation code and surah", () => {
+    const hafs = v4SurahFilesQuery("mahmoud-husary/r1", 2);
+    const mujawwad = v4SurahFilesQuery("mahmoud-husary/r2", 2);
+    const nextSurah = v4SurahFilesQuery("mahmoud-husary/r1", 3);
+    expect(hafs.queryKey).toEqual(["mp3quran", "v4", "recitation", "mahmoud-husary/r1", "surah", 2, "files"]);
+    expect(mujawwad.queryKey).not.toEqual(hafs.queryKey);
+    expect(nextSurah.queryKey).not.toEqual(hafs.queryKey);
+  });
+});
