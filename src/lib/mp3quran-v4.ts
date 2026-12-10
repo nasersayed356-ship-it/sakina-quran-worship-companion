@@ -77,7 +77,12 @@ export function createV4PlaybackSelection(
   if (!Number.isInteger(surah) || !recitation.surahs.includes(surah)) {
     throw new Error("السورة غير مدرجة ضمن تغطية مجموعة التلاوة.");
   }
-  const audioFile = parseV4AudioFile(candidate, candidate.variant);
+  const audioFile = parseV4AudioFile({
+    url: candidate.url,
+    bytes: candidate.bytes,
+    sha256: candidate.sha256,
+    bitrate_kbps: candidate.bitrateKbps,
+  }, candidate.variant);
   if (!audioFile) throw new Error("رابط الملف الصوتي غير صالح أو خارج نطاق الخوادم المعتمدة.");
   return {
     recitationCode: recitation.code,
