@@ -385,6 +385,29 @@ export type V4Reciter = {
   nameLatin: string | null;
 };
 
+/** Render only explicitly recognized riwayah codes in Arabic; preserve unknown API codes verbatim. */
+export function formatV4Riwayah(code: string): string {
+  const labels: Record<string, string> = {
+    hafs_an_asim: "حفص عن عاصم",
+    warsh_an_nafi: "ورش عن نافع",
+    qalun_an_nafi: "قالون عن نافع",
+  };
+  return labels[code] ?? code;
+}
+
+/** Translate known catalogue style identifiers without guessing unknown values. */
+export function formatV4Style(style: V4RecitationStyle | null): string {
+  if (!style) return "غير محدد";
+  const labels: Record<V4RecitationStyle, string> = {
+    murattal: "مرتّل",
+    mujawwad: "مجوّد",
+    muallim: "معلّم",
+    featured: "مختارة",
+    archival: "أرشيفية",
+  };
+  return labels[style];
+}
+
 /** Search localized reciter names and recitation metadata consistently with the v3 library. */
 export function searchV4Recitations(
   recitations: V4Recitation[],
