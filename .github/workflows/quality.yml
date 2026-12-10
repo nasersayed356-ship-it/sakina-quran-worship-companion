@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+      - design/emerald-gold-ivory-system
 
 permissions:
   contents: read
