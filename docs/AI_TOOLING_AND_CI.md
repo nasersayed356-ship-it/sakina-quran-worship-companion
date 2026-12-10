@@ -10,7 +10,7 @@ Use AI tools to accelerate implementation without allowing multiple agents to ma
 - `.github/copilot-instructions.md`: GitHub Copilot-specific guidance.
 - `.github/skills/code-review/SKILL.md`: security and reliability review checklist.
 - Branch protection by process: work on `feature/adhan-muezzin-download-library`; no merge, deployment, production configuration change, or main-branch write without explicit approval.
-- Existing verification scripts: `bun run test`, `bun run lint`, and `bun run build`.
+- Verification scripts: `bun run test`, `bun run lint`, and `bun run build`.
 
 ## Recommended tool responsibilities
 
@@ -20,28 +20,27 @@ Use AI tools to accelerate implementation without allowing multiple agents to ma
 | GitHub Copilot | In-editor completion and pull-request review | Must follow repository instructions; suggestions are not approval |
 | Context7 (optional, not connected by this repository) | Retrieve version-matched library documentation before using unfamiliar APIs | Documentation only; verify against installed versions |
 | Playwright (optional, not configured yet) | Browser end-to-end tests for navigation, responsive layouts, accessibility flows, and PWA behavior | Browser automation does not replace physical Android testing |
-| Vitest / ESLint / Vite | Unit tests, static linting, and production build | Required checks must be run and their output inspected |
+| Vitest / ESLint / Vite | Unit tests, static linting, and production build | CI results must be inspected for the exact commit |
 
 Do not add multiple autonomous coding agents that can write to the same branch concurrently. If parallel review is used, reviewers should be read-only and return findings; one designated implementer applies changes sequentially.
 
-## CI readiness: currently blocked
+## Current GitHub Actions quality workflow
 
-A GitHub Actions workflow is intentionally not added yet.
+The branch now contains `.github/workflows/quality.yml`. It runs on pushes to `feature/adhan-muezzin-download-library` and pull requests targeting `main`.
 
-The committed `bun.lock` contains package tarball URLs under the Google Artifact Registry host `europe-west1-npm.pkg.dev`. Google documents that third-party clients must authenticate to Artifact Registry and that package downloads require the Artifact Registry Reader permission. A default GitHub-hosted runner therefore cannot be assumed to have access to these tarballs.
+The workflow:
+1. Checks out the triggering commit.
+2. Sets up Bun.
+3. Installs the lockfile-pinned dependencies with `bun install --frozen-lockfile`.
+4. Type-checks the reciter catalogue audit script using `tsconfig.audit.json`.
+5. Runs `bun run test`.
+6. Runs ESLint with the formatting-only Prettier rule disabled for this CI step.
+7. Builds the production application.
+8. Uploads the generated Cloudflare runtime configuration as a short-lived review artifact.
 
-Before enabling CI, the repository owner must arrange a secure, short-lived authentication path for GitHub Actions (prefer workload identity federation/OIDC over a long-lived service-account key), with read-only Artifact Registry access. Do not put credentials in the repository, commit an `.npmrc` containing tokens, or weaken the lockfile's pinned integrity values.
+The workflow declares only `contents: read` permissions. It does not deploy, publish, merge, or modify production. Its concurrency group cancels an older run for the same Git ref when a newer run starts.
 
-After access is configured and tested, add a workflow that:
-1. Checks out the exact commit.
-2. Installs the approved Bun version.
-3. Installs dependencies with `bun ci` / `bun install --frozen-lockfile`.
-4. Runs `bun run test`.
-5. Runs `bun run lint`.
-6. Runs `bun run build`.
-7. Publishes check results only; it must not deploy or modify production.
-
-Do not bypass `bunfig.toml`'s 24-hour package-age guard or rewrite `bun.lock` merely to make CI pass.
+A successful workflow run verifies only the checks and commit shown in that run. It does not prove browser behavior, Android installation, offline content availability, audio rights, or production deployment readiness. The workflow does not currently run a full application-wide standalone TypeScript check or browser end-to-end suite; the production build and automated tests are separate gates, not substitutes for device testing.
 
 ## Required review gates for every change
 
@@ -55,35 +54,16 @@ Do not bypass `bunfig.toml`'s 24-hour package-age guard or rewrite `bun.lock` me
 
 ## Current limitations
 
-- No CI workflow is configured in this branch.
-- No Playwright dependency or browser E2E suite is configured by this document.
-- No physical Android test is implied by a successful web build.
+- No Playwright dependency or browser E2E suite is configured.
+- No physical Android test is implied by a successful CI run.
+- CI success does not validate the deployed website or resolve a GitHub Pages 404.
 - Context7 and other external AI integrations are not connected merely because they are listed here.
 - AI review cannot guarantee zero defects; independent tests and human review remain necessary.
+- The Cloudflare runtime-config artifact is for review only; its presence is not a deployment.
 
-## Exact Artifact Registry CI bootstrap
+## Package registry and credential safety
 
-The current lockfile's tarballs use the HTTPS host `europe-west1-npm.pkg.dev`. Bun supports a user-level `.npmrc` selected with `NPM_CONFIG_USERCONFIG`, environment-variable expansion in `.npmrc`, and host/path-scoped `_authToken` credentials. This allows CI to create a temporary credential file without committing a token or changing `bun.lock`.
+The lockfile may reference packages hosted outside the public npm registry. The current quality workflow has completed dependency installation successfully on the recorded CI runs, without adding cloud identity permissions or package credentials to the workflow.
 
-Repository administrator setup (outside this code repository):
+If a future lockfile change causes dependency installation to require private registry authentication, stop and review the exact registry host and access requirements before changing CI. Prefer short-lived, narrowly scoped federation where appropriate. Never commit tokens, service-account keys, credential-bearing `.npmrc` files, or weaken lockfile integrity values to bypass an installation failure. Any new cloud identity permissions must be reviewed independently and must not grant deployment or production access.
 
-1. In Google Cloud, create or select a dedicated CI identity and a Workload Identity Federation pool/provider that trusts only this GitHub repository. Restrict the provider condition to the exact repository identity and the approved feature branch/workflow; do not trust all repositories under the owner.
-2. Grant that identity only `roles/artifactregistry.reader` on the package repository used by the lockfile. No writer, administrator, deployment, or production permissions are needed.
-3. In GitHub repository Actions variables, set:
-   - `GCP_WORKLOAD_IDENTITY_PROVIDER`: full Workload Identity Provider resource name.
-   - `GCP_SERVICE_ACCOUNT`: dedicated service-account email used for federation.
-   These are identifiers, not private keys. Never store a service-account JSON key.
-4. The workflow must request only `contents: read` and `id-token: write`, authenticate with `google-github-actions/auth` using `token_format: access_token`, and use a short-lived token.
-5. Immediately before dependency installation, create a runner-temporary npm config with restrictive file permissions. Configure the credential for `//europe-west1-npm.pkg.dev/:_authToken` as `oauth2accesstoken:<short-lived-access-token>`, set `NPM_CONFIG_USERCONFIG` to that temporary file, and do not print the token or upload the file as an artifact.
-6. Run `bun ci`, then tests, lint, and build. Delete the temporary config even on failure. Do not cache credentials; cache only Bun's package cache if needed.
-7. Validate the federation condition with a workflow run on the approved branch before enabling pull-request triggers. Fork-originated pull requests must not receive cloud identity.
-
-The workflow must not be committed until the repository variables and Google Cloud federation/IAM policy are configured and the action versions are pinned to reviewed immutable commit SHAs. This avoids adding a knowingly failing CI workflow or widening cloud access to make it pass.
-
-### Source references used for this procedure
-
-- Google Artifact Registry npm authentication: access tokens and third-party client authentication.
-- Google Artifact Registry IAM: Reader is sufficient for package downloads.
-- GitHub Actions OIDC for Google Cloud: short-lived federation, `id-token: write`, and provider attribute conditions.
-- Bun `.npmrc` support: `NPM_CONFIG_USERCONFIG`, environment expansion, and registry-scoped credentials.
-- Bun CI install: `bun ci` is equivalent to `bun install --frozen-lockfile`.
