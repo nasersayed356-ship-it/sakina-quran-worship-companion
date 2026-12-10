@@ -480,6 +480,7 @@ describe("recitation media session integration", () => {
     expect(player).toContain('session.setActionHandler(action, handler)');
     expect(player).toContain('session.metadata = null');
     expect(player).toContain('navigator.mediaSession.setPositionState');
+    expect(player).toContain('navigator.mediaSession.playbackState = !track ? "none" : playing ? "playing" : "paused"');
   });
 
   it("keeps Media Session handlers stable across playback-progress renders", () => {
