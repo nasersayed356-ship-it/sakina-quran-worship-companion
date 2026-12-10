@@ -12,6 +12,7 @@ import {
   searchV4Recitations,
   formatV4Riwayah,
   formatV4Style,
+  createV4PlaybackSelection,
 } from "@/lib/mp3quran-v4";
 
 
@@ -485,6 +486,58 @@ describe("MP3Quran v4 per-surah metadata fetch", () => {
   });
 });
 
+
+describe("MP3Quran v4 prepared playback selection", () => {
+  const recitation = {
+    code: "mahmoud-husary/r1",
+    riwayahs: ["hafs_an_asim"],
+    style: "murattal" as const,
+    complete: true,
+    surahs: [1, 2, 114],
+  };
+  const reciter = {
+    code: "mahmoud-husary",
+    name: "محمود خليل الحصري",
+    nameLatin: "Mahmoud Khalil Al-Hussary",
+  };
+  const audioFile = {
+    variant: "original" as const,
+    url: "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/002.mp3",
+    bytes: 123456,
+    sha256: "d".repeat(64),
+    bitrateKbps: 128,
+  };
+
+  it("preserves the exact v4 recitation identity and Arabic metadata", () => {
+    expect(createV4PlaybackSelection(recitation, reciter, 2, audioFile)).toEqual({
+      recitationCode: "mahmoud-husary/r1",
+      reciterCode: "mahmoud-husary",
+      reciterName: "محمود خليل الحصري",
+      surah: 2,
+      riwayahs: ["hafs_an_asim"],
+      style: "murattal",
+      audioFile,
+    });
+  });
+
+  it("does not infer an unavailable reciter name", () => {
+    expect(createV4PlaybackSelection(recitation, null, 2, audioFile).reciterName).toBeNull();
+  });
+
+  it("rejects mismatched reciter identity and surahs outside declared coverage", () => {
+    expect(() => createV4PlaybackSelection(recitation, { ...reciter, code: "another-reciter" }, 2, audioFile))
+      .toThrow("لا تطابق");
+    expect(() => createV4PlaybackSelection(recitation, reciter, 3, audioFile))
+      .toThrow("غير مدرجة");
+  });
+
+  it("revalidates the candidate URL instead of trusting a typed object", () => {
+    expect(() => createV4PlaybackSelection(recitation, reciter, 2, {
+      ...audioFile,
+      url: "https://evil.example/audio.mp3",
+    })).toThrow("رابط الملف الصوتي");
+  });
+});
 
 describe("MP3Quran v4 Arabic catalogue labels", () => {
   it("translates recognized riwayahs and preserves unknown API codes", () => {
