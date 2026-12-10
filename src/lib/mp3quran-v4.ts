@@ -131,20 +131,31 @@ export function parseV4SurahFiles(payload: unknown, expectedSurah: number): Part
     if (parsed) files[variant] = parsed;
   }
   if (Object.keys(files).length === 0) {
-    const describe = (value: unknown): unknown => {
+    const describe = (value: unknown, depth = 0): unknown => {
+      if (value === null) return { type: "null" };
       if (Array.isArray(value)) {
-        return { type: "array", length: value.length, sampleTypes: value.slice(0, 2).map((entry) => typeof entry) };
+        return {
+          type: "array",
+          length: value.length,
+          ...(depth < 3 ? { sample: value.slice(0, 2).map((entry) => describe(entry, depth + 1)) } : {}),
+        };
       }
       if (record(value)) {
+        const keys = Object.keys(value).sort();
         return {
           type: "object",
-          keys: Object.keys(value).sort(),
-          fields: Object.fromEntries(Object.entries(value).map(([key, nested]) => [
-            key,
-            Array.isArray(nested) ? { type: "array", length: nested.length }
-              : record(nested) ? { type: "object", keys: Object.keys(nested).sort() }
-              : { type: typeof nested },
-          ])),
+          keys,
+          ...(depth < 3 ? {
+            fields: Object.fromEntries(keys.map((key) => [
+              key,
+              key === "url" && typeof value[key] === "string"
+                ? (() => {
+                    try { return { type: "string", host: new URL(value[key] as string).hostname }; }
+                    catch { return { type: "string", validUrl: false }; }
+                  })()
+                : describe(value[key], depth + 1),
+            ])),
+          } : {}),
         };
       }
       return { type: typeof value };
