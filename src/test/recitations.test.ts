@@ -482,6 +482,14 @@ describe("recitation media session integration", () => {
     expect(player).toContain('navigator.mediaSession.setPositionState');
   });
 
+  it("keeps Media Session handlers stable across playback-progress renders", () => {
+    const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
+    expect(player).toContain("const begin = useCallback(() => {");
+    expect(player).toContain("const startTrack = useCallback((next: Track) => {");
+    expect(player).toContain("const move = useCallback((step: -1 | 1) => {");
+    expect(player).toContain("}, [track, begin, move]);");
+  });
+
   it("keeps unsupported Media Session actions from breaking audio playback", () => {
     const player = readFileSync("src/components/RecitationPlayer.tsx", "utf8");
     expect(player).toContain('catch { /* Unsupported action on this browser. */ }');
