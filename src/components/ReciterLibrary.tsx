@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useRecitations } from "@/components/RecitationPlayer";
 import { recitationsQuery, searchReciters, type Reciter } from "@/lib/recitations";
 import { searchSurahs, type QuranData } from "@/lib/quran";
-import { v4RecitationsQuery, v4RecitersQuery } from "@/lib/mp3quran-v4";
+import { searchV4Recitations, v4RecitationsQuery, v4RecitersQuery } from "@/lib/mp3quran-v4";
 
 
 const RARE_RECITATION_SOURCES = [
@@ -633,9 +633,7 @@ export function ReciterLibrary() {
   const v4Reciters = useQuery({ ...v4RecitersQuery, enabled: showV4 });
   const v4ReciterByCode = new Map((v4Reciters.data ?? []).map((reciter) => [reciter.code, reciter]));
   const list = searchReciters(data ?? [], query);
-  const v4List = (v4.data ?? []).filter((entry) =>
-    `${entry.code} ${v4ReciterByCode.get(entry.code.split("/")[0] ?? "")?.name ?? ""} ${v4ReciterByCode.get(entry.code.split("/")[0] ?? "")?.nameLatin ?? ""} ${entry.riwayahs.join(" ")} ${entry.style ?? ""}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-  );
+  const v4List = searchV4Recitations(v4.data ?? [], v4Reciters.data ?? [], query);
   return <div className="space-y-6">
     <PageHeader title="القرّاء والتلاوات" icon={Headphones} status={data ? "ready" : "partial"} />
     <div className="relative"><Search className="absolute start-3 top-3 size-4 text-muted-foreground" /><Input aria-label="بحث عن قارئ أو رواية" placeholder="بحث عن قارئ أو رواية" className="ps-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
