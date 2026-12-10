@@ -374,6 +374,8 @@ describe("MP3Quran live recitation catalog", () => {
     const hafs = reciterById(entries, "120");
     if (!hafs) throw new Error("Missing test moshaf");
     expect(audioUrl({ ...hafs, server: "https://evil.example/audio/" }, 1)).toBeNull();
+    expect(audioUrl({ ...hafs, server: "https://evil.mp3quran.net/audio/" }, 1)).toBeNull();
+    expect(audioUrl({ ...hafs, server: "https://cdn.mp3quran.net/audio/" }, 1)).toBeNull();
     expect(audioUrl({ ...hafs, server: "http://server7.mp3quran.net/sample/" }, 1)).toBeNull();
     expect(audioUrl({ ...hafs, server: "https://server7.mp3quran.net/sample/?redirect=evil" }, 1)).toBeNull();
   });
