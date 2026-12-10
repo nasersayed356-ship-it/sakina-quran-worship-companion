@@ -47,6 +47,49 @@ function validCode(value: unknown): value is string {
     /^[a-z0-9]+(?:-[a-z0-9]+)*\/r[1-9][0-9]*$/.test(value);
 }
 
+/**
+ * A prepared v4 playback candidate. This is created only after the caller has
+ * fetched per-surah metadata and selected a validated audio variant. Its
+ * recitation code remains the identity; it is never converted into a v3 moshaf.
+ */
+export type V4PlaybackSelection = {
+  recitationCode: string;
+  reciterCode: string;
+  reciterName: string | null;
+  surah: number;
+  riwayahs: string[];
+  style: V4RecitationStyle | null;
+  audioFile: V4AudioFile;
+};
+
+/** Build a playback candidate without guessing names or accepting unchecked URLs. */
+export function createV4PlaybackSelection(
+  recitation: V4Recitation,
+  reciter: V4Reciter | null,
+  surah: number,
+  candidate: V4AudioFile,
+): V4PlaybackSelection {
+  if (!validCode(recitation.code)) throw new Error("رمز التلاوة غير صالح.");
+  const reciterCode = recitation.code.split("/")[0] ?? "";
+  if (reciter && reciter.code !== reciterCode) {
+    throw new Error("هوية القارئ لا تطابق رمز مجموعة التلاوة.");
+  }
+  if (!Number.isInteger(surah) || !recitation.surahs.includes(surah)) {
+    throw new Error("السورة غير مدرجة ضمن تغطية مجموعة التلاوة.");
+  }
+  const audioFile = parseV4AudioFile(candidate, candidate.variant);
+  if (!audioFile) throw new Error("رابط الملف الصوتي غير صالح أو خارج نطاق الخوادم المعتمدة.");
+  return {
+    recitationCode: recitation.code,
+    reciterCode,
+    reciterName: reciter?.name ?? null,
+    surah,
+    riwayahs: [...recitation.riwayahs],
+    style: recitation.style,
+    audioFile,
+  };
+}
+
 /** Parse one page of GET /v4/recitations. Pagination is deliberately caller-owned. */
 export function parseV4Recitations(payload: unknown): V4Recitation[] {
   if (!record(payload) || !Array.isArray(payload.data)) {
