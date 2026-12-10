@@ -84,7 +84,7 @@ function safeCdnUrl(value: unknown): string | null {
     const url = new URL(value);
     if (
       url.protocol !== "https:" ||
-      url.hostname !== CDN_HOST ||
+      !(url.hostname === CDN_HOST || /^server[0-9]+\.mp3quran\.net$/.test(url.hostname)) ||
       url.username ||
       url.password ||
       url.port ||
