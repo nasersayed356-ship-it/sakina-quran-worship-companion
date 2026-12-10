@@ -63,7 +63,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     }
   }, [track]);
 
-  const begin = () => {
+  const begin = useCallback(() => {
     const audio = ref.current;
     if (!audio) return;
     const attempt = ++playAttemptRef.current;
@@ -75,7 +75,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
       setPlaying(false);
       setError(true);
     });
-  };
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -91,7 +91,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Keep play() synchronous with the user's gesture; this matters on Android.
-  const startTrack = (next: Track) => {
+  const startTrack = useCallback((next: Track) => {
     const audio = ref.current;
     if (!audio) return;
     const url = audioUrl(next.reciter, next.surah);
@@ -111,18 +111,18 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     sourceRef.current = url;
     audio.src = url;
     begin();
-  };
+  }, [begin]);
 
   const play = (next: Track) => {
     if (track?.reciter.id === next.reciter.id && track.surah === next.surah) begin();
     else startTrack(next);
   };
 
-  const move = (step: -1 | 1) => {
+  const move = useCallback((step: -1 | 1) => {
     if (!track) return;
     const surah = nextAvailableSurah(track.reciter, track.surah, step);
     if (surah) startTrack({ ...track, surah, name: names.current[surah - 1] ?? `السورة ${surah.toLocaleString("ar-EG-u-nu-arab")}` });
-  };
+  }, [track, startTrack]);
 
   const close = () => {
     ++playAttemptRef.current;
