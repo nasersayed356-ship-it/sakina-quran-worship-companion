@@ -32,7 +32,7 @@ function safeAudioServer(value: unknown): string | null {
   if (typeof value !== "string") return null;
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || url.port || url.search || url.hash || !(url.hostname === "mp3quran.net" || url.hostname.endsWith(".mp3quran.net"))) return null;
+    if (url.protocol !== "https:" || url.username || url.password || url.port || url.search || url.hash || !(url.hostname === "mp3quran.net" || /^server[0-9]*\\.mp3quran\\.net$/.test(url.hostname))) return null;
     return url.href.endsWith("/") ? url.href : `${url.href}/`;
   } catch {
     return null;
