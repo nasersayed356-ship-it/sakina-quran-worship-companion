@@ -10,6 +10,8 @@ import {
   parseV4Recitations,
   parseV4SurahFiles,
   searchV4Recitations,
+  formatV4Riwayah,
+  formatV4Style,
 } from "@/lib/mp3quran-v4";
 
 
@@ -483,6 +485,20 @@ describe("MP3Quran v4 per-surah metadata fetch", () => {
   });
 });
 
+
+describe("MP3Quran v4 Arabic catalogue labels", () => {
+  it("translates recognized riwayahs and preserves unknown API codes", () => {
+    expect(formatV4Riwayah("hafs_an_asim")).toBe("حفص عن عاصم");
+    expect(formatV4Riwayah("warsh_an_nafi")).toBe("ورش عن نافع");
+    expect(formatV4Riwayah("new_api_code")).toBe("new_api_code");
+  });
+
+  it("translates known styles and labels missing style explicitly", () => {
+    expect(formatV4Style("murattal")).toBe("مرتّل");
+    expect(formatV4Style("mujawwad")).toBe("مجوّد");
+    expect(formatV4Style(null)).toBe("غير محدد");
+  });
+});
 
 describe("MP3Quran v4 recitation search", () => {
   const recitations = [
