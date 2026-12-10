@@ -9,6 +9,7 @@ import {
   parseV4AudioFile,
   parseV4Recitations,
   parseV4SurahFiles,
+  searchV4Recitations,
 } from "@/lib/mp3quran-v4";
 
 
@@ -479,5 +480,45 @@ describe("MP3Quran v4 per-surah metadata fetch", () => {
       status: 200,
       json: async () => ({ data: { surah: 2, files: {} } }),
     }))).rejects.toThrow("غير متطابقة");
+  });
+});
+
+
+describe("MP3Quran v4 recitation search", () => {
+  const recitations = [
+    {
+      code: "mohamed-refaat/r1",
+      riwayahs: ["hafs_an_asim"],
+      style: "murattal" as const,
+      complete: true,
+      surahs: [1, 2, 3],
+    },
+    {
+      code: "mohamed-refaat/r2",
+      riwayahs: ["warsh_an_nafi"],
+      style: "mujawwad" as const,
+      complete: false,
+      surahs: [1, 18],
+    },
+  ];
+  const reciters = [{
+    code: "mohamed-refaat",
+    name: "محمد رفعت",
+    nameLatin: "Mohamed Refaat",
+  }];
+
+  it("normalizes Arabic diacritics and searches Arabic and Latin reciter names", () => {
+    expect(searchV4Recitations(recitations, reciters, "مُحَمَّد رِفْعَت").map((entry) => entry.code))
+      .toEqual(["mohamed-refaat/r1", "mohamed-refaat/r2"]);
+    expect(searchV4Recitations(recitations, reciters, "MOHAMED REFAAT")).toHaveLength(2);
+  });
+
+  it("searches riwayah metadata without merging distinct recitation codes", () => {
+    expect(searchV4Recitations(recitations, reciters, "warsh").map((entry) => entry.code))
+      .toEqual(["mohamed-refaat/r2"]);
+    expect(searchV4Recitations(recitations, reciters, "mujawwad").map((entry) => entry.code))
+      .toEqual(["mohamed-refaat/r2"]);
+    expect(searchV4Recitations(recitations, reciters, "").map((entry) => entry.code))
+      .toEqual(["mohamed-refaat/r1", "mohamed-refaat/r2"]);
   });
 });
