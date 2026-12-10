@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { normalizeSearch } from "@/lib/quran";
 
 /**
  * Isolated, read-only MP3Quran v4 metadata adapter.
@@ -383,6 +384,28 @@ export type V4Reciter = {
   name: string;
   nameLatin: string | null;
 };
+
+/** Search localized reciter names and recitation metadata consistently with the v3 library. */
+export function searchV4Recitations(
+  recitations: V4Recitation[],
+  reciters: V4Reciter[],
+  query: string,
+): V4Recitation[] {
+  const normalizedQuery = normalizeSearch(query);
+  const reciterByCode = new Map(reciters.map((reciter) => [reciter.code, reciter]));
+  return recitations.filter((entry) => {
+    const reciterCode = entry.code.split("/")[0] ?? "";
+    const reciter = reciterByCode.get(reciterCode);
+    const searchable = [
+      entry.code,
+      reciter?.name ?? "",
+      reciter?.nameLatin ?? "",
+      ...entry.riwayahs,
+      entry.style ?? "",
+    ].join(" ");
+    return normalizeSearch(searchable).includes(normalizedQuery);
+  });
+}
 
 /** Parse localized reciter identities; never infer a person's name from a code. */
 export function parseV4Reciters(payload: unknown): V4Reciter[] {
