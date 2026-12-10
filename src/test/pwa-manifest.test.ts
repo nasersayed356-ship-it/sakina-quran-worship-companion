@@ -441,4 +441,72 @@ describe("SAKINA service worker safety boundary", () => {
     expect(worker).toContain("const excess = evictable.length - MAX_CACHE_ENTRIES;");
     expect(worker).toContain("evictable.slice(0, excess)");
   });
+
+  it("returns the cached Arabic fallback only when a same-origin navigation fails at the network layer", async () => {
+    const fallbackUrl = "https://sakina.example/offline.html";
+    const fallback = new Response("<main>offline fallback</main>", {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+    const harness = createWorkerHarness(
+      worker,
+      [["sakina-static-v4", [[fallbackUrl, fallback]]]],
+      async () => { throw new TypeError("network unavailable"); },
+    );
+    let responsePromise: Promise<Response> | undefined;
+    harness.listeners.get("fetch")?.({
+      request: {
+        url: "https://sakina.example/reader",
+        method: "GET",
+        mode: "navigate",
+        headers: { has: () => false },
+      },
+      respondWith(promise: Promise<Response>) { responsePromise = promise; },
+    });
+
+    const response = await responsePromise;
+    expect(response?.status).toBe(503);
+    expect(response?.headers.get("cache-control")).toBe("no-store");
+    await expect(response?.text()).resolves.toContain("offline fallback");
+  });
+
+  it("does not replace an HTTP error response with the offline fallback", async () => {
+    const fallbackUrl = "https://sakina.example/offline.html";
+    const fallback = new Response("offline fallback", { status: 200 });
+    const serverError = new Response("server error", { status: 503 });
+    const harness = createWorkerHarness(
+      worker,
+      [["sakina-static-v4", [[fallbackUrl, fallback]]]],
+      async () => serverError,
+    );
+    let responsePromise: Promise<Response> | undefined;
+    harness.listeners.get("fetch")?.({
+      request: {
+        url: "https://sakina.example/reader",
+        method: "GET",
+        mode: "navigate",
+        headers: { has: () => false },
+      },
+      respondWith(promise: Promise<Response>) { responsePromise = promise; },
+    });
+
+    await expect(responsePromise).resolves.toBe(serverError);
+  });
+
+  it("does not intercept cross-origin navigations", () => {
+    const harness = createWorkerHarness(worker);
+    let intercepted = false;
+    harness.listeners.get("fetch")?.({
+      request: {
+        url: "https://external.example/path",
+        method: "GET",
+        mode: "navigate",
+        headers: { has: () => false },
+      },
+      respondWith() { intercepted = true; },
+    });
+
+    expect(intercepted).toBe(false);
+  });
+
 });
