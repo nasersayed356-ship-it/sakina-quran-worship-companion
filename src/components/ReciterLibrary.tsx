@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useRecitations } from "@/components/RecitationPlayer";
 import { recitationsQuery, searchReciters, type Reciter } from "@/lib/recitations";
 import { searchSurahs, type QuranData } from "@/lib/quran";
-import { searchV4Recitations, v4RecitationsQuery, v4RecitersQuery } from "@/lib/mp3quran-v4";
+import { formatV4Riwayah, formatV4Style, searchV4Recitations, v4RecitationsQuery, v4RecitersQuery } from "@/lib/mp3quran-v4";
 
 
 const RARE_RECITATION_SOURCES = [
@@ -654,7 +654,7 @@ export function ReciterLibrary() {
           <p className="font-medium">{v4ReciterByCode.get(entry.code.split("/")[0] ?? "")?.name ?? "تعذّر جلب اسم القارئ"}</p>
           {v4ReciterByCode.get(entry.code.split("/")[0] ?? "")?.nameLatin && <p className="text-xs text-muted-foreground">{v4ReciterByCode.get(entry.code.split("/")[0] ?? "")?.nameLatin}</p>}
           <p dir="ltr" className="mt-1 break-all font-mono text-xs text-muted-foreground">{entry.code}</p>
-          <p className="mt-1 text-muted-foreground">الروايات: {entry.riwayahs.length ? entry.riwayahs.join("، ") : "غير محددة"} · النمط: {entry.style ?? "غير محدد"}</p>
+          <p className="mt-1 text-muted-foreground">الروايات: {entry.riwayahs.length ? entry.riwayahs.map(formatV4Riwayah).join("، ") : "غير محددة"} · النمط: {formatV4Style(entry.style)}</p>
           <p className="mt-1 text-muted-foreground">{entry.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة مدرجة في التغطية · {entry.complete === true ? "المصدر يصف التغطية بالكاملة" : entry.complete === false ? "التغطية غير كاملة وفق المصدر" : "حالة الاكتمال غير محددة"}</p>
         </article>)}</div>}
         <p className="text-xs leading-5 text-muted-foreground">{v4Reciters.isError ? "تعذّر جلب أسماء القراء؛ عُرضت الأكواد بدلًا منها. " : ""}الأسماء العربية مأخوذة من فهرس القراء الرسمي ومربوطة بكود القارئ، بينما تظل كل رواية/نمط تسجيل مجموعة مستقلة. بيانات الرواية والنمط والتغطية كما وردت في الفهرس. لم نتحقق من ملفات الصوت أو نسبتها أو حقوق استخدامها، ولا يعني وصف المصدر «كامل» اختبار الملفات الـ114.</p>
