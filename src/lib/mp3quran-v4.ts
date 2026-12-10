@@ -567,3 +567,15 @@ export const v4RecitationsQuery = queryOptions({
   retry: 1,
   refetchOnWindowFocus: false,
 });
+
+/** Query factory for one selected v4 recitation/surah manifest; metadata only, never audio bytes. */
+export function v4SurahFilesQuery(code: string, surah: number) {
+  return queryOptions({
+    queryKey: ["mp3quran", "v4", "recitation", code, "surah", surah, "files"] as const,
+    queryFn: ({ signal }) => fetchV4SurahFiles(code, surah, fetch, signal),
+    staleTime: 60 * 60 * 1000,
+    gcTime: 6 * 60 * 60 * 1000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+}
