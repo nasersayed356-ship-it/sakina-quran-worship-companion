@@ -1,0 +1,40 @@
+name: Recitation branch quality
+
+on:
+  push:
+    branches:
+      - feat/recitation-catalog-model-2026-12-07
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sakina-recitation-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Type-check, tests, lint, and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: TypeScript check
+        run: bunx tsc --noEmit
+
+      - name: Run unit tests
+        run: bun run test:unit
+
+      - name: Run ESLint
+        run: bun run lint -- --rule '{"prettier/prettier":"off"}'
+
+      - name: Build production application
+        run: bun run build
