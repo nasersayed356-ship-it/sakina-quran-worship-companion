@@ -132,6 +132,7 @@ export function audioUrlForRecitation(recitation: Recitation, surah: number): st
 }
 
 export function audioUrl(reciter: Reciter, surah: number): string | null {
+  if (!Number.isInteger(surah) || !reciter.surahs.includes(surah)) return null;
   const recitation = RECITATIONS.find((item) => item.reciterId === reciter.id);
   return recitation ? audioUrlForRecitation(recitation, surah) : null;
 }
