@@ -16,7 +16,7 @@ export const Route = createFileRoute("/audio/reciter/$reciterId")({
   head: ({ params }) => {
     const name = reciterById(params.reciterId)?.name ?? "القارئ";
     const title = `${name} — تلاوات القرآن | سكينة`;
-    const description = `الاستماع لسور القرآن الكريم بصوت ${name} برواية حفص عن عاصم.`;
+    const description = `الاستماع للتسجيلات المتاحة في فهرس ${name}.`;
     return { meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] };
   },
   component: DetailPage,
