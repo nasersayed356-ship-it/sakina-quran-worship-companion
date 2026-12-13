@@ -30,18 +30,19 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).then((response) => {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
         if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(APP_SHELL, copy));
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(APP_SHELL, response.clone());
         }
         return response;
-      }).catch(async () => {
+      } catch {
         const cache = await caches.open(CACHE_NAME);
         return (await cache.match(request)) || (await cache.match(APP_SHELL));
-      }),
-    );
+      }
+    })());
     return;
   }
 
