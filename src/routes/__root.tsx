@@ -17,6 +17,7 @@ import { SettingsProvider } from "@/hooks/use-settings";
 import { Toaster } from "@/components/ui/sonner";
 import { RecitationProvider } from "@/components/RecitationPlayer";
 import { Button } from "@/components/ui/button";
+import { registerPwaServiceWorker } from "@/lib/pwa";
 
 function NotFoundComponent() {
   return (
@@ -112,6 +113,13 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    void registerPwaServiceWorker().catch((error: unknown) => {
+      console.warn("تعذّر تسجيل خدمة العمل دون اتصال.", error);
+    });
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
