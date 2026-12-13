@@ -1,14 +1,3 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
-
 ## Architecture rules (SAKINA)
 - UI is Arabic-first RTL: `<html lang="ar" dir="rtl">`; use logical Tailwind classes (ms/me/ps/pe/start/end), never left/right. Why: RTL correctness.
 - Numeric presentation uses explicit Arabic-Indic formatting and NumericInput normalizes input to existing numeric state; never transform stored data or Quran text. Why: consistent digits without calculation or persistence changes.
@@ -21,7 +10,7 @@
 - Quran loading uses a lazy bundled data import through the route's Query loader; no runtime external Quran API. Why: remove external-service dependency without claiming full offline boot support.
 - Unbuilt sections render `FeaturePlaceholder` with no interactive controls. Why: no fake functionality.
 - Personal recordings stay on-device unless the user explicitly consents to upload. Why: privacy.
-- See docs/ARCHITECTURE.md for storage split and the Android packaging path.
+- See docs/ARCHITECTURE.md and docs/PWA_OFFLINE.md for storage boundaries, offline scope, and the Android packaging path.
 - Public recitations use a verified bundled MP3Quran catalog and direct user-initiated streaming through a root-scoped audio provider; pause sibling audio elements before playback. Why: route navigation must not recreate the player or allow unintended simultaneous audio.
 - Favorites reads the existing Quran reading/bookmark store rather than duplicating saved verses. Why: preserve saved data and keep bookmarks and favorites consistent.
 - Custom audio controls expose Arabic labels; local blob URLs are created and revoked in effects. Why: native control language is outside app control and render-time URL allocation leaks resources.
