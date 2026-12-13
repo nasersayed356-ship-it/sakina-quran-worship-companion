@@ -13,14 +13,10 @@ TanStack Start (React 19, SSR) + Tailwind v4. Arabic-first RTL. Installable web 
 | Quran text and surah metadata | Bundled Tanzil Uthmani 1.1 + official metadata, checksum-verified; see QURAN_SOURCE.md | Done |
 | Quran bookmarks and reading position | localStorage `sakina.quran.reading.v1`, validated against Quran dataset | Done |
 | Recitation audio | Streamed from MP3Quran.net (18 verified reciters); see AUDIO_SOURCE.md | Done; no download/offline |
-| Cross-device sync, accounts, backups | Backend (Lovable Cloud) | Optional, later |
+| Cross-device sync, accounts, backups | Supabase backend configuration exists; account UI, auth and sync flows are not implemented | Planned; not active |
 
 ## Offline
-Phase 2 retains manifest-only installability. Loaded Quran data works in an open
-page without internet; cold offline boot/reload is not guaranteed. No service worker yet: a guarded,
-build-generated worker (vite-plugin-pwa, NetworkFirst for pages, never in preview)
-will be added once there is cacheable content, and will only cache app assets and
-content whose license permits offline storage.
+A production-only service worker is registered using Vite's BASE_URL, including the GitHub Pages repository subpath. It pre-caches the app entry page, manifest, and icons; uses network-first navigation with an offline app-shell fallback; and caches same-origin static assets after successful responses. It deliberately excludes MP3 streams, API/Supabase responses, and personal recordings. This is an app-shell offline foundation, not full offline feature parity. Browser/device acceptance checks remain pending; see `docs/PWA_OFFLINE.md`.
 
 ## Android path (not yet built — no APK/AAB exists)
 1. Trusted Web Activity (Bubblewrap) wrapping the published PWA — fastest; needs
