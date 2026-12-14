@@ -4,12 +4,21 @@ import { RECITERS, audioUrl, nextAvailableSurah, reciterById, searchReciters } f
 describe("Verified recitation catalog", () => {
   it("contains all verified reciters and preserves their official server paths", () => {
     expect(RECITERS.map((r) => r.id)).toEqual(["sudais", "shuraim", "maher", "afasy", "abdulbasit", "minshawi", "husary", "mustafa-ismail", "shatri", "fares", "tablawi", "banna", "naina", "ajmi", "saad-ghamdi", "qatami", "yasser-dosari", "ali-hudhaifi", "abdullah-basfar", "muhammad-ayyub", "hani-rifai", "abdulmohsen-qasim", "khalifa-tunaiji", "yasser-salama", "hazza"]);
-    const addedReciters = ["ali-hudhaifi", "abdullah-basfar", "muhammad-ayyub", "hani-rifai", "abdulmohsen-qasim", "khalifa-tunaiji", "yasser-salama"];
-    for (const id of addedReciters) {
+    const addedReciterPaths = {
+      "ali-hudhaifi": "ali-hudhaifi/r1",
+      "abdullah-basfar": "abdullah-basfar/r1",
+      "muhammad-ayyub": "muhammad-ayyub/r1",
+      "hani-rifai": "hani-rifai/r1",
+      "abdulmohsen-qasim": "abdulmohsen-qasim/r1",
+      "khalifa-tunaiji": "khalifa-tunaiji/r1",
+      "yasser-salama": "yasser-salama/r1",
+    };
+    for (const [id, path] of Object.entries(addedReciterPaths)) {
       const reciter = reciterById(id);
       if (!reciter) throw new Error(`Missing reciter: ${id}`);
-      expect(audioUrl(reciter, 1)).toMatch(/^https:\/\/cdn\.mp3quran\.net\/audio\/[a-z0-9-]+\/r1\/001\.mp3$/);
-      expect(audioUrl(reciter, 114)).toMatch(/^https:\/\/cdn\.mp3quran\.net\/audio\/[a-z0-9-]+\/r1\/114\.mp3$/);
+      expect(reciter.path).toBe(path);
+      expect(audioUrl(reciter, 1)).toBe(`https://cdn.mp3quran.net/audio/${path}/001.mp3`);
+      expect(audioUrl(reciter, 114)).toBe(`https://cdn.mp3quran.net/audio/${path}/114.mp3`);
     }
     const r = reciterById("sudais");
     if (!r) throw new Error("Missing reciter");
