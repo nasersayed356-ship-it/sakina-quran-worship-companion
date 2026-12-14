@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Bookmark, Copy, Share2, ArrowRight, ArrowLeft, Search, X, WifiOff } from "lucide-react";
+import { BookOpen, Bookmark, Copy, Share2, ArrowRight, ArrowLeft, Search, X, WifiOff, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,8 @@ import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validPosition
 import { emptyReading, loadReading, saveReading, toggleBookmark, verseKey, type ReadingState, type VersePosition } from "@/lib/quran-storage";
 import { cn } from "@/lib/utils";
 import { SurahRecitation } from "@/components/SurahRecitation";
+import { QuranStudyTools } from "@/components/QuranStudyTools";
+import { QuranNotesLibrary } from "@/components/QuranNotesLibrary";
 
 import { NumericInput } from "@/components/NumericInput";
 
@@ -21,6 +23,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   const [reading, setReading] = useState<ReadingState>(emptyReading);
   const [position, setPosition] = useState<VersePosition | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
+  const [hiddenVerseIds, setHiddenVerseIds] = useState<number[]>([]);
   const [showBookmarks, setShowBookmarks] = useState(false);
   const [offline, setOffline] = useState(false);
   const [canShare, setCanShare] = useState(false);
@@ -67,11 +70,12 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   };
   const open = (p: VersePosition) => {
     if (!validPosition(data, p)) return;
-    if (p.surah !== position?.surah) { setSelected([]); setFrom("1"); setTo("1"); }
+    if (p.surah !== position?.surah) { setSelected([]); setHiddenVerseIds([]); setFrom("1"); setTo("1"); }
     setPosition(p); setJump(String(p.ayah));
     persist({ ...readingRef.current, last: p });
   };
   const surah = position ? data.surahs[position.surah - 1] : undefined;
+  const selectedVerses = surah ? surah.verses.filter((verse) => selected.includes(verse.id)) : [];
   const copy = async (ids: number[]) => {
     if (!surah) return;
     try {
@@ -104,7 +108,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
       {offline && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><WifiOff className="size-4" />أنت غير متصل؛ النص المحمّل متاح في هذه الصفحة.</p>}
       {storageError && <p role="alert" className="text-sm text-destructive">التخزين غير متاح؛ لن تُحفظ العلامات وموضع القراءة بعد إغلاق الصفحة.</p>}
       <div className="flex flex-wrap gap-2">
-        <Button variant={!surah && !showBookmarks ? "default" : "outline"} onClick={() => { setPosition(null); setSelected([]); setShowBookmarks(false); }}><BookOpen />فهرس السور</Button>
+        <Button variant={!surah && !showBookmarks ? "default" : "outline"} onClick={() => { setPosition(null); setSelected([]); setHiddenVerseIds([]); setShowBookmarks(false); }}><BookOpen />فهرس السور</Button>
         <Button variant={showBookmarks ? "default" : "outline"} onClick={() => setShowBookmarks(!showBookmarks)}><Bookmark />العلامات ({ar(reading.bookmarks.length)})</Button>
         {!surah && reading.last && <Button variant="secondary" onClick={() => { if (reading.last) open(reading.last); }}><BookOpen />متابعة القراءة</Button>}
       </div>
@@ -117,6 +121,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
         </li>)}</ul>}
       </section>}
 
+      {!surah && <QuranNotesLibrary data={data} onOpen={(p) => open(p)} />}
       {!surah ? <section aria-label="فهرس السور">
         <div className="relative mb-4"><Search className="absolute start-3 top-2.5 size-4 text-muted-foreground" /><Input className="ps-9" aria-label="البحث عن سورة" placeholder="اسم السورة أو رقمها" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
         <p className="mb-3 text-sm text-muted-foreground">{ar(filtered.length)} سورة</p>
@@ -148,6 +153,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
           {canShare && <Button variant="outline" onClick={share}><Share2 />مشاركة</Button>}
           <Button size="icon" variant="ghost" aria-label="إلغاء التحديد" title="إلغاء التحديد" onClick={() => setSelected([])}><X /></Button>
         </div>}
+        {selected.length > 0 && <QuranStudyTools surah={surah.id} selectedVerses={selectedVerses} hiddenVerseIds={hiddenVerseIds} onHiddenVerseIdsChange={setHiddenVerseIds} />}
         <div className="divide-y divide-border">{surah.verses.map((v) => {
           const p = { surah: surah.id, ayah: v.id };
           const bookmarked = reading.bookmarks.some((b) => verseKey(b) === verseKey(p));
@@ -160,7 +166,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
                 <Button variant="ghost" size="icon" aria-label={`${bookmarked ? "إزالة" : "إضافة"} علامة الآية ${ar(v.id)}`} title={bookmarked ? "إزالة من المفضلة" : "حفظ في المفضلة والعلامات"} aria-pressed={bookmarked} onClick={() => mark(p)}><Bookmark className={cn(bookmarked && "fill-gold text-gold")} /></Button>
               </div>
             </div>
-            <p className="font-quran break-words text-start" dir="rtl" lang="ar" data-verse-text>{v.text} <span className="whitespace-nowrap text-gold" aria-label={`الآية ${ar(v.id)}`}>﴿{ar(v.id)}﴾</span></p>
+            {hiddenVerseIds.includes(v.id) ? <div className="rounded-md bg-secondary/50 p-4 text-center"><p className="mb-2 text-sm text-muted-foreground">الآية مخفية لاختبار الحفظ</p><Button type="button" variant="outline" size="sm" onClick={() => setHiddenVerseIds((ids) => ids.filter((id) => id !== v.id))}><Eye />إظهار الآية {ar(v.id)}</Button></div> : <p className="font-quran break-words text-start" dir="rtl" lang="ar" data-verse-text>{v.text} <span className="whitespace-nowrap text-gold" aria-label={`الآية ${ar(v.id)}`}>﴿{ar(v.id)}﴾</span></p>}
           </article>;
         })}</div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
