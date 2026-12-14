@@ -3,6 +3,7 @@ import { CalendarDays } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { formatGregorianAr, formatHijri } from "@/lib/hijri";
+import { buildCalendarDays } from "@/lib/calendar";
 import { useSettings } from "@/hooks/use-settings";
 
 export const Route = createFileRoute("/calendar")({
@@ -23,7 +24,7 @@ function CalendarPage() {
   const { settings } = useSettings();
   const [today, setToday] = useState<Date | null>(null);
   useEffect(() => setToday(new Date()), []);
-  const days = today ? Array.from({ length: 14 }, (_, i) => new Date(today.getTime() + i * 86_400_000)) : [];
+  const days = today ? buildCalendarDays(today, 14) : [];
 
   return (
     <div className="space-y-6">
