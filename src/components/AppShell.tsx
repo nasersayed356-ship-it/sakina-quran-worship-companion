@@ -53,7 +53,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 function Brand() {
   return (
     <Link to="/" className="flex items-center gap-3">
-      <img src="/icons/icon-192.png" alt="" width={40} height={40} className="size-10 rounded-xl" />
+      <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" width={40} height={40} className="size-10 rounded-xl" />
       <div>
         <div className="font-display text-2xl leading-none text-gold">سكينة</div>
         <div className="mt-1 text-xs text-sidebar-foreground/70">رفيقك في القرآن والذكر</div>

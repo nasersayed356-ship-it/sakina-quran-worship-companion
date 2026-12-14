@@ -87,3 +87,14 @@
 - [ ] Visual identity redesign: emerald/night-blue/gold/ivory/turquoise, unified Design System, icon and splash; presentation-only, preserving every function, data, source and route.
 - [ ] «الأذان – نداء الصلاة» adhan library; verify real attributed recordings, rights, preview/selection/alert limits; no assumption recitation audio is adhan.
 - [ ] Each request needs its own source/licensing verification, implementation report and explicit approval; no publish, rollback or new project.
+
+
+# PWA offline foundation — continuation 2026-12-13
+- [x] Add production-only service-worker registration using Vite BASE_URL for root hosting and GitHub Pages subpath hosting.
+- [x] Add versioned app-shell cache for the entry page, manifest, icons, and same-origin static assets.
+- [x] Use network-first navigation with cached entry-page fallback for offline deep links.
+- [x] Keep audio/media, Supabase/API responses, and personal recordings out of the service-worker cache.
+- [x] Add unit tests for service-worker URL/scope resolution and document the offline boundary.
+- [ ] Run CI on this continuation branch and resolve any failures.
+- [ ] Verify install, first load, offline launch, deep links, and update behavior in desktop Chrome and Android Chrome.
+- [ ] Do not claim full offline feature parity or native Android support until those checks pass.
