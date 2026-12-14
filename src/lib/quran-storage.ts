@@ -13,6 +13,16 @@ const readingSchema = z.object({
 export type ReadingState = z.infer<typeof readingSchema>;
 export const emptyReading: ReadingState = { last: null, bookmarks: [] };
 
+/** Validate persisted JSON before allowing a later write to replace it. */
+export function isValidReadingPayload(raw: string | null): boolean {
+  if (raw === null) return true;
+  try {
+    return readingSchema.safeParse(JSON.parse(raw)).success;
+  } catch {
+    return false;
+  }
+}
+
 export function loadReading(storage: Pick<Storage, "getItem">): ReadingState {
   try {
     const raw = storage.getItem(READING_STORAGE_KEY);
@@ -45,4 +55,8 @@ export function toggleBookmark(state: ReadingState, position: VersePosition): Re
       ? state.bookmarks.filter((b) => verseKey(b) !== key)
       : [...state.bookmarks, position],
   };
+}
+/** Apply an explicitly requested verse as the last reading position. */
+export function withLastPosition(state: ReadingState, position: VersePosition): ReadingState {
+  return { ...state, last: position };
 }
