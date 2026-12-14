@@ -19,9 +19,9 @@ export const Route = createFileRoute("/favorites")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { title: "المفضلة | سكينة" },
-      { name: "description", content: "ما حفظته من آيات وأذكار وتلاوات." },
+      { name: "description", content: "الآيات القرآنية التي حفظتها للرجوع إليها." },
       { property: "og:title", content: "المفضلة | سكينة" },
-      { property: "og:description", content: "ما حفظته من آيات وأذكار وتلاوات." },
+      { property: "og:description", content: "آياتك القرآنية المحفوظة." },
     ],
   }),
   component: FavoritesPage,
@@ -29,5 +29,5 @@ export const Route = createFileRoute("/favorites")({
 
 function FavoritesPage() {
   const { data } = useSuspenseQuery(favoritesQuery);
-  return <div className="space-y-6"><PageHeader title="المفضلة" icon={Heart} status="partial" /><FavoriteVerses data={data} /></div>;
+  return <div className="space-y-6"><PageHeader title="المفضلة" icon={Heart} status="partial" description="الآيات التي أضفتها إلى مفضلتك، ويمكنك العودة إلى موضعها في المصحف." /><FavoriteVerses data={data} /></div>;
 }
