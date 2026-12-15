@@ -47,8 +47,14 @@ export function FavoriteVerses({ data }: { data: QuranData }) {
           <Button variant="ghost" size="icon" title="إزالة من المفضلة" aria-label={`إزالة ${verseKey(p)} من المفضلة`} onClick={() => {
             try {
               const next = toggleBookmark(loadReading(window.localStorage), p);
-              if (saveReading(window.localStorage, next)) setReading(next);
-              else toast.error("تعذّر حفظ التغيير على الجهاز");
+              // Removing a verse is an explicit user action, so it may normalize
+              // recoverable entries while preserving every valid bookmark.
+              if (saveReading(window.localStorage, next, true)) {
+                setReading(next);
+                setStorageNotice(null);
+              } else {
+                toast.error("تعذّر حفظ التغيير؛ احتفظنا بسجل المفضلة الأصلي دون استبداله");
+              }
             } catch {
               toast.error("تعذّر الوصول إلى التخزين المحلي على هذا الجهاز");
             }
