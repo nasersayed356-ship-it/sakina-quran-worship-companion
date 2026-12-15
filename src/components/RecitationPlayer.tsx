@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { audioUrl, nextAvailableSurah, type Reciter } from "@/lib/recitations";
 import { pauseOtherAudio } from "@/lib/audio-playback";
 
