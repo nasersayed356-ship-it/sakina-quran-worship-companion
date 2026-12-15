@@ -53,10 +53,15 @@ function readProgress(): { done: string[]; invalid: boolean } {
 
 export function WakingAdhkar() {
   const [done, setDone] = useState<string[]>([]);
-  const [storageWarning, setStorageWarning] = useState(false);\n  const [invalidStoredProgress, setInvalidStoredProgress] = useState(false);
+  const [storageWarning, setStorageWarning] = useState(false);
+  const [invalidStoredProgress, setInvalidStoredProgress] = useState(false);
 
   useEffect(() => {
-    const refreshForCurrentDay = () => {\n      const progress = readProgress();\n      setDone(progress.done);\n      setInvalidStoredProgress(progress.invalid);\n    };
+    const refreshForCurrentDay = () => {
+      const progress = readProgress();
+      setDone(progress.done);
+      setInvalidStoredProgress(progress.invalid);
+    };
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") refreshForCurrentDay();
     };
@@ -95,7 +100,8 @@ export function WakingAdhkar() {
     setDone(next);
     try {
       window.localStorage.setItem(WAKING_ADHKAR_STORAGE_KEY, JSON.stringify({ date: todayKey(), done: next }));
-      setStorageWarning(false);\n      setInvalidStoredProgress(false);
+      setStorageWarning(false);
+      setInvalidStoredProgress(false);
     } catch {
       setStorageWarning(true);
     }
@@ -152,7 +158,8 @@ export function WakingAdhkar() {
         <p className="text-xs text-muted-foreground">المصدر: سورة آل عمران، الآيات ١٩٠–٢٠٠. النص مطابق لبيانات المصحف العثماني المعتمدة داخل سكينة.</p>
       </section>
 
-      {invalidStoredProgress && <p role="alert" className="text-sm text-destructive">تعذّر التحقق من سجل الأذكار المحفوظ. أوقفنا التعديل حتى لا نستبدل بياناتك القديمة؛ احتفظ بنسخة من بيانات المتصفح أو استعد نسخة احتياطية سليمة.</p>}\n      {storageWarning && <p role="alert" className="text-sm text-destructive">تعذّر حفظ التقدم على هذا الجهاز؛ سيظل ظاهرًا خلال الجلسة الحالية فقط.</p>}
+      {invalidStoredProgress && <p role="alert" className="text-sm text-destructive">تعذّر التحقق من سجل الأذكار المحفوظ. أوقفنا التعديل حتى لا نستبدل بياناتك القديمة؛ احتفظ بنسخة من بيانات المتصفح أو استعد نسخة احتياطية سليمة.</p>}
+      {storageWarning && <p role="alert" className="text-sm text-destructive">تعذّر حفظ التقدم على هذا الجهاز؛ سيظل ظاهرًا خلال الجلسة الحالية فقط.</p>}
       <p className="text-xs leading-6 text-muted-foreground">يُحفظ إنجازك محليًا على هذا الجهاز، ويتجدد سجل الإنجاز تلقائيًا مع بداية يوم جديد. هذه بداية موثقة للقسم وليست كامل أبواب الأذكار.</p>
     </section>
   );
