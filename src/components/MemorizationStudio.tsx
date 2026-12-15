@@ -49,6 +49,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
+  const mountedRef = useRef(false);
   const streamRef = useRef<MediaStream | null>(null);
   const audioUrlsRef = useRef<Record<string, string>>({});
   const chunksRef = useRef<Blob[]>([]);
@@ -86,6 +87,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setRecorder("unsupported");
     }
@@ -97,6 +99,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       /* storage unavailable; review list stays empty for this session */
     }
     return () => {
+      mountedRef.current = false;
       // Stop capture even when the user leaves the page while recording.
       const activeRecorder = mediaRef.current;
       if (activeRecorder) {
@@ -126,6 +129,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     let stream: MediaStream | null = null;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       const media = new MediaRecorder(stream);
       mediaRef.current = media;
@@ -150,6 +157,12 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       media.start();
       setRecorder("recording");
     } catch (err) {
+      const failedRecorder = mediaRef.current;
+      if (failedRecorder) {
+        failedRecorder.ondataavailable = null;
+        failedRecorder.onstop = null;
+        if (failedRecorder.state !== "inactive") failedRecorder.stop();
+      }
       stream?.getTracks().forEach((track) => track.stop());
       if (streamRef.current === stream) streamRef.current = null;
       mediaRef.current = null;
