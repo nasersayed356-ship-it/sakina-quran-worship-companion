@@ -4,6 +4,7 @@ import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
 import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup, serializeSakinaBackup } from "@/lib/backup";
 import { defaultSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
 import { READING_STORAGE_KEY } from "@/lib/quran-storage";
+import { WAKING_ADHKAR_STORAGE_KEY } from "@/lib/waking-adhkar";
 import { saveRecording, getRecordingAudio, listRecordings } from "@/lib/recordings-db";
 import type { RecordingMeta } from "@/lib/memorization";
 
@@ -48,6 +49,34 @@ describe("SAKINA local backup", () => {
     expect(parsed.recordings).toHaveLength(1);
     expect(parsed.recordings[0]?.meta.id).toBe(recording.id);
     expect(parsed.recordings[0]?.audioBase64.length).toBeGreaterThan(0);
+  });
+
+  it("backs up and restores daily waking adhkar progress", async () => {
+    const sourceStorage = memoryStorage();
+    const progress = { date: "2026-12-15", done: ["wake-1", "wake-3"] };
+    sourceStorage.setItem(WAKING_ADHKAR_STORAGE_KEY, JSON.stringify(progress));
+
+    const backup = await createSakinaBackup(sourceStorage);
+    expect(backup.localData[WAKING_ADHKAR_STORAGE_KEY]).toBe(JSON.stringify(progress));
+
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const targetStorage = memoryStorage();
+    const restored = await restoreSakinaBackup(backup, targetStorage);
+    expect(restored.restoredKeys).toContain(WAKING_ADHKAR_STORAGE_KEY);
+    expect(targetStorage.getItem(WAKING_ADHKAR_STORAGE_KEY)).toBe(JSON.stringify(progress));
+  });
+
+  it("rejects malformed waking adhkar progress instead of silently omitting it", () => {
+    const malformed = JSON.stringify({
+      format: "sakina-local-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      localData: {
+        [WAKING_ADHKAR_STORAGE_KEY]: JSON.stringify({ date: "2026-12-15", done: ["wake-1", "unknown"] }),
+      },
+      recordings: [],
+    });
+    expect(() => parseSakinaBackup(malformed)).toThrow("بيانات محلية تالفة");
   });
 
   it("refuses to create a backup when a supported local data set is corrupt", async () => {
