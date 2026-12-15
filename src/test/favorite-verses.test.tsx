@@ -1,13 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FavoriteVerses } from "@/components/FavoriteVerses";
 import { READING_STORAGE_KEY } from "@/lib/quran-storage";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
 }));
 vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, onClick, asChild, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }) =>
+  Button: ({ children, onClick, asChild, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }) =>
     asChild ? <>{children}</> : <button onClick={onClick} {...props}>{children}</button>,
 }));
 
