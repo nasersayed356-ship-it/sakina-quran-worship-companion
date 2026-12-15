@@ -13,3 +13,10 @@ export function buildCalendarDays(start: Date, count: number): Date[] {
     return day;
   });
 }
+
+/** Return the next local midnight, respecting the device's local timezone and DST. */
+export function getNextLocalMidnight(now: Date): Date {
+  const next = new Date(now.getTime());
+  next.setHours(24, 0, 0, 0);
+  return next;
+}
