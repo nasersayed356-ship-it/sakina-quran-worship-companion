@@ -31,7 +31,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 
 import { NumericInput } from "@/components/NumericInput";
 import { arabicDigits } from "@/lib/numerals";
-import type { Tilawa, TilawaSession, Microphone, PreparedMicrophone } from "@tilawa/core/web";
+import type { Tilawa, TilawaSession, Microphone } from "@tilawa/core/web";
 
 const ar = (n: number) => n.toLocaleString("ar-EG-u-nu-arab");
 
@@ -59,7 +59,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const smartEngineRef = useRef<Tilawa | null>(null);
   const smartSessionRef = useRef<TilawaSession | null>(null);
   const smartMicRef = useRef<Microphone | null>(null);
-  const smartPreparedRef = useRef<PreparedMicrophone | null>(null);
   const smartAbortRef = useRef<AbortController | null>(null);
   // Library
   const [storageOk, setStorageOk] = useState(true);
@@ -143,8 +142,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       Object.values(audioUrlsRef.current).forEach((url) => URL.revokeObjectURL(url));
       audioUrlsRef.current = {};
       smartAbortRef.current?.abort();
-      smartPreparedRef.current?.release();
-      smartPreparedRef.current = null;
       const smartMic = smartMicRef.current;
       const smartSession = smartSessionRef.current;
       const smartEngine = smartEngineRef.current;
@@ -229,7 +226,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const startSmartRecitation = async () => {
     const sdk = smartSdkRef.current;
     if (!sdk || !rangeOk || !surah || smartStatus === "loading" || smartStatus === "listening") return;
-    let prepared: PreparedMicrophone | null = null;
     let session: TilawaSession | null = null;
     setSmartStatus("loading");
     setSmartProgress(null);
@@ -238,9 +234,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     setSmartSummary(null);
     setSmartNotice("");
     try {
-      // Must happen synchronously in the tap so mobile browsers can keep the audio context alive.
-      prepared = sdk.prepareMicrophone();
-      smartPreparedRef.current = prepared;
       const abort = new AbortController();
       smartAbortRef.current = abort;
       let engine = smartEngineRef.current;
@@ -256,7 +249,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         });
         if (!mountedRef.current) {
           await engine.dispose();
-          prepared.release();
           return;
         }
         smartEngineRef.current = engine;
@@ -286,8 +278,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           }
         }
       });
-      const microphone = await engine.listen(session, { prepared });
-      smartPreparedRef.current = null;
+      const microphone = await engine.listen(session);
       if (!mountedRef.current) {
         await microphone.stop().catch(() => []);
         session.dispose();
@@ -297,8 +288,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       setSmartStatus("listening");
       setSmartNotice("التسميع يعمل على جهازك. لا يُرفع صوتك ولا يُفعّل تقييم التجويد.");
     } catch (error) {
-      prepared?.release();
-      if (smartPreparedRef.current === prepared) smartPreparedRef.current = null;
       session?.dispose();
       if (smartSessionRef.current === session) smartSessionRef.current = null;
       if (!mountedRef.current) return;
@@ -566,7 +555,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         )}
         <div className="flex flex-wrap items-center gap-3">
           {recorder !== "recording" ? (
-            <Button onClick={startRecording} disabled={recorder === "requesting" || recorder === "unsupported" || !rangeOk}>
+            <Button onClick={startRecording} disabled={recorder === "requesting" || recorder === "unsupported" || !rangeOk || smartStatus === "loading" || smartStatus === "listening" || smartStatus === "stopping"}>
               <Mic />
               {recorder === "requesting" ? "جارٍ طلب الإذن…" : pending ? "تسجيل مرة أخرى" : "بدء التسجيل"}
             </Button>
@@ -636,7 +625,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
               {smartStatus === "stopping" ? "جارٍ إنهاء الجلسة…" : "إيقاف التسميع الذكي"}
             </Button>
           ) : (
-            <Button onClick={startSmartRecitation} disabled={!smartSdkReady || !rangeOk || smartStatus === "loading"}>
+            <Button onClick={startSmartRecitation} disabled={!smartSdkReady || !rangeOk || smartStatus === "loading" || recorder === "recording" || recorder === "requesting"}>
               <Mic />
               {smartStatus === "loading" ? "جارٍ تجهيز المحرك والميكروفون…" : smartStatus === "sdk-loading" ? "جارٍ تحميل مكوّن التسميع…" : smartStatus === "error" ? "إعادة المحاولة" : "بدء التسميع الذكي"}
             </Button>
@@ -657,7 +646,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         {smartNotice && <p className="text-sm text-muted-foreground" role="status" aria-live="polite">{smartNotice}</p>}
         {smartPosition && (
           <div className="rounded-xl border border-border p-3 text-sm" aria-live="polite">
-            **موضع القراءة الحالي:** سورة {data.surahs[smartPosition.surah - 1]?.name ?? ar(smartPosition.surah)} · الآية {ar(smartPosition.ayah)} · الكلمة {ar(smartPosition.word)}
+            <strong>موضع القراءة الحالي:</strong> سورة {data.surahs[smartPosition.surah - 1]?.name ?? ar(smartPosition.surah)} · الآية {ar(smartPosition.ayah)} · الكلمة {ar(smartPosition.word)}
           </div>
         )}
         {smartWarnings.length > 0 && (
