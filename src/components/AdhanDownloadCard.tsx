@@ -297,39 +297,6 @@ export function AdhanDownloadCard() {
       </div>
 
       <div className="mt-4 rounded-xl border border-border p-3">
-        <p className="font-medium">مشهد أذان صباحي من القاهرة — غير منسوب لمؤذن بعينه</p>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          تسجيل ميداني لصوت أذان الصباح في القاهرة بتاريخ ٢٢ مايو ٢٠١٣، منشور في أرشيف Masmaa بترخيص CC0. لا يحدد مؤذنًا فرديًا، لذلك يُعرض كمشهد صوتي مستقل وليس ضمن قائمة أصوات الشيوخ.
-        </p>
-        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.masmaa.org/en/audio/morning-call-to-prayer-in-cairo" target="_blank" rel="noopener noreferrer">
-          الاستماع إلى تسجيل أذان الصباح في القاهرة — Masmaa
-          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
-        </a>
-      </div>
-
-      <div className="mt-4 rounded-xl border border-border p-3">
-        <p className="font-medium">المشهد المسائي مع أذان العشاء — خان الخليلي، القاهرة</p>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          تسجيل ميداني بتاريخ ٢٧ مارس ٢٠٢٠ من مقهى على سطح مبنى في خان الخليلي. يوثّق بث أذان العشاء من إذاعة القرآن الكريم بالقاهرة عند ٧:١٤ مساءً مع أصوات المقهى والحي. الترخيص المعروض CC0. هذا مشهد صوتي محيط وليس تسجيل مؤذن منفرد.
-        </p>
-        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.masmaa.org/en/archive/6" target="_blank" rel="noopener noreferrer">
-          فتح أرشيف Masmaa — تسجيل خان الخليلي
-          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
-        </a>
-      </div>
-
-      <div className="mt-4 rounded-xl border border-border p-3">
-        <p className="font-medium">الأجواء القرآنية في الجيزة — تلاوة ضمن مشهد الشارع</p>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          تسجيل ميداني من سطح مبنى مطل على طريق المنصورية مساء ٢٤ يناير ٢٠١٩؛ يجمع تلاوة قرآنية وصوتًا دينيًا مع حركة المرور وأصوات الشارع. ترخيص الصفحة CC0. ليس أذانًا ولا تسجيلًا لمؤذن، لذلك يُعرض هنا كمرجع لقسم مستقل للأجواء القرآنية والبيئات الصوتية، لا ضمن مكتبة الأذان.
-        </p>
-        <a className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href="https://www.masmaa.org/ar/audio/%D8%A7%D9%84%D8%AA%D9%84%D8%A7%D9%88%D8%A9-%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%A6%D9%8A%D8%A9-%D9%88%D8%B6%D8%AC%D9%8A%D8%AC-%D8%A7%D9%84%D8%B4%D8%A7%D8%B1%D8%B9-%D8%A7%D9%84%D8%AC%D9%8A%D8%B2%D8%A9" target="_blank" rel="noopener noreferrer">
-          الاستماع إلى التلاوة المسائية وضجيج الشارع — الجيزة، Masmaa
-          <ExternalLink className="size-3.5 opacity-70" aria-hidden />
-        </a>
-      </div>
-
-      <div className="mt-4 rounded-xl border border-border p-3">
         <p className="font-medium">صفحات تعريفية لمؤذنين مصريين رُصدت في الفهرس</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
           بطاقة الشيخ عبد المنعم عبد المبدئ تصفه صراحةً بأنه قارئ ومؤذن مصري. أما بطاقة أحمد الحداد فتصفه بأنه قارئ مصري فقط ولا تذكر صفة المؤذن؛ لذلك نعرضها مرجعًا لقارئ مصري لا إثباتًا لكونه مؤذنًا. الصفحتان ليستا رابطَي تسجيل أذان بعينه، ولا نضيف لهما زر تنزيل.
