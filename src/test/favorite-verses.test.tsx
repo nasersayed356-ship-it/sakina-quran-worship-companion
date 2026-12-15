@@ -1,0 +1,52 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FavoriteVerses } from "@/components/FavoriteVerses";
+import { READING_STORAGE_KEY } from "@/lib/quran-storage";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+}));
+vi.mock("@/components/ui/button", () => ({
+  Button: ({ children, onClick, asChild, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }) =>
+    asChild ? <>{children}</> : <button onClick={onClick} {...props}>{children}</button>,
+}));
+
+const data = {
+  surahs: [{
+    id: 1, name: "الفاتحة", transliteration: "Al-Fatihah", revelation: "Meccan" as const,
+    count: 1, verses: [{ id: 1, text: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ" }],
+  }],
+};
+
+describe("FavoriteVerses", () => {
+  beforeEach(() => window.localStorage.clear());
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+  it("refreshes the displayed favorites when another tab changes Quran reading storage", async () => {
+    window.localStorage.setItem(READING_STORAGE_KEY, JSON.stringify({
+      last: null, bookmarks: [{ surah: 1, ayah: 1 }],
+    }));
+    render(<FavoriteVerses data={data} />);
+    expect(await screen.findByText(/بِسْمِ اللَّهِ/)).toBeInTheDocument();
+
+    const updated = JSON.stringify({ last: null, bookmarks: [] });
+    window.localStorage.setItem(READING_STORAGE_KEY, updated);
+    fireEvent(window, new StorageEvent("storage", {
+      key: READING_STORAGE_KEY, newValue: updated, storageArea: window.localStorage,
+    }));
+
+    await waitFor(() => expect(screen.getByText("لا توجد آيات محفوظة في المفضلة.")).toBeInTheDocument());
+  });
+
+  it("refreshes when another tab clears local storage", async () => {
+    window.localStorage.setItem(READING_STORAGE_KEY, JSON.stringify({
+      last: null, bookmarks: [{ surah: 1, ayah: 1 }],
+    }));
+    render(<FavoriteVerses data={data} />);
+    expect(await screen.findByText(/بِسْمِ اللَّهِ/)).toBeInTheDocument();
+
+    window.localStorage.clear();
+    fireEvent(window, new StorageEvent("storage", { key: null, newValue: null }));
+    await waitFor(() => expect(screen.getByText("لا توجد آيات محفوظة في المفضلة.")).toBeInTheDocument());
+  });
+});
