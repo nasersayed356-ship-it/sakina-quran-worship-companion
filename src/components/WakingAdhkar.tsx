@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { WAKING_ADHKAR_STORAGE_KEY } from "@/lib/waking-adhkar";
+import { WAKING_ADHKAR_STORAGE_KEY, wakingAdhkarProgressSchema } from "@/lib/waking-adhkar";
 
 const ITEMS = [
   {
@@ -39,26 +39,24 @@ function todayKey() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
-function readDone(): string[] {
+function readProgress(): { done: string[]; invalid: boolean } {
   try {
     const raw = window.localStorage.getItem(WAKING_ADHKAR_STORAGE_KEY);
-    if (!raw) return [];
-    const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== "object" || Array.isArray(value)) return [];
-    const record = value as { date?: unknown; done?: unknown };
-    if (record.date !== todayKey() || !Array.isArray(record.done)) return [];
-    return [...new Set(record.done.filter((id): id is string => typeof id === "string" && ITEMS.some((item) => item.id === id)))];
+    if (!raw) return { done: [], invalid: false };
+    const parsed = wakingAdhkarProgressSchema.safeParse(JSON.parse(raw));
+    if (!parsed.success) return { done: [], invalid: true };
+    return { done: parsed.data.date === todayKey() ? parsed.data.done : [], invalid: false };
   } catch {
-    return [];
+    return { done: [], invalid: true };
   }
 }
 
 export function WakingAdhkar() {
   const [done, setDone] = useState<string[]>([]);
-  const [storageWarning, setStorageWarning] = useState(false);
+  const [storageWarning, setStorageWarning] = useState(false);\n  const [invalidStoredProgress, setInvalidStoredProgress] = useState(false);
 
   useEffect(() => {
-    const refreshForCurrentDay = () => setDone(readDone());
+    const refreshForCurrentDay = () => {\n      const progress = readProgress();\n      setDone(progress.done);\n      setInvalidStoredProgress(progress.invalid);\n    };
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") refreshForCurrentDay();
     };
@@ -97,7 +95,7 @@ export function WakingAdhkar() {
     setDone(next);
     try {
       window.localStorage.setItem(WAKING_ADHKAR_STORAGE_KEY, JSON.stringify({ date: todayKey(), done: next }));
-      setStorageWarning(false);
+      setStorageWarning(false);\n      setInvalidStoredProgress(false);
     } catch {
       setStorageWarning(true);
     }
@@ -129,7 +127,7 @@ export function WakingAdhkar() {
           <article key={item.id} className="space-y-3 rounded-xl border border-border bg-card p-4">
             <div className="flex items-start justify-between gap-3">
               <span className="text-sm text-muted-foreground">الذكر { (index + 1).toLocaleString("ar-EG-u-nu-arab") }</span>
-              <Button size="sm" variant={completed ? "secondary" : "outline"} aria-pressed={completed} onClick={() => toggle(item.id)}>
+              <Button size="sm" variant={completed ? "secondary" : "outline"} aria-pressed={completed} disabled={invalidStoredProgress} onClick={() => toggle(item.id)}>
                 {completed ? "تمّ الذكر ✓" : "تحديد كمكتمل"}
               </Button>
             </div>
@@ -154,7 +152,7 @@ export function WakingAdhkar() {
         <p className="text-xs text-muted-foreground">المصدر: سورة آل عمران، الآيات ١٩٠–٢٠٠. النص مطابق لبيانات المصحف العثماني المعتمدة داخل سكينة.</p>
       </section>
 
-      {storageWarning && <p role="alert" className="text-sm text-destructive">تعذّر حفظ التقدم على هذا الجهاز؛ سيظل ظاهرًا خلال الجلسة الحالية فقط.</p>}
+      {invalidStoredProgress && <p role="alert" className="text-sm text-destructive">تعذّر التحقق من سجل الأذكار المحفوظ. أوقفنا التعديل حتى لا نستبدل بياناتك القديمة؛ احتفظ بنسخة من بيانات المتصفح أو استعد نسخة احتياطية سليمة.</p>}\n      {storageWarning && <p role="alert" className="text-sm text-destructive">تعذّر حفظ التقدم على هذا الجهاز؛ سيظل ظاهرًا خلال الجلسة الحالية فقط.</p>}
       <p className="text-xs leading-6 text-muted-foreground">يُحفظ إنجازك محليًا على هذا الجهاز، ويتجدد سجل الإنجاز تلقائيًا مع بداية يوم جديد. هذه بداية موثقة للقسم وليست كامل أبواب الأذكار.</p>
     </section>
   );
