@@ -20,7 +20,7 @@ describe("WakingAdhkar", () => {
     expect(screen.getByRole("heading", { name: "أذكار الاستيقاظ من النوم" })).toBeInTheDocument();
     expect(screen.getByText(/الحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا/)).toBeInTheDocument();
     expect(screen.getByText(/ابن ماجه \(3878\)/)).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("٠ / ٣");
+    expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveTextContent("٠ / ٣");
   });
 
   it("persists completion and restores it on the next visit", async () => {
@@ -31,12 +31,12 @@ describe("WakingAdhkar", () => {
       const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null");
       expect(saved.done).toEqual(["wake-1"]);
     });
-    expect(screen.getByRole("status")).toHaveTextContent("١ / ٣");
+    expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveTextContent("١ / ٣");
     first.unmount();
 
     render(<WakingAdhkar />);
     await waitFor(() => expect(screen.getByRole("button", { name: "تمّ الذكر ✓" })).toHaveAttribute("aria-pressed", "true"));
-    expect(screen.getByRole("status")).toHaveTextContent("١ / ٣");
+    expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveTextContent("١ / ٣");
   });
 
   it("ignores stale dates and unknown stored item identifiers", async () => {
@@ -45,7 +45,7 @@ describe("WakingAdhkar", () => {
       done: ["wake-1", "not-a-real-item"],
     }));
     render(<WakingAdhkar />);
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("٠ / ٣"));
+    await waitFor(() => expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveTextContent("٠ / ٣"));
   });
 
   it("allows a completed item to be unchecked", async () => {
@@ -53,8 +53,21 @@ describe("WakingAdhkar", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "تحديد كمكتمل" })[0]!);
     fireEvent.click(await screen.findByRole("button", { name: "تمّ الذكر ✓" }));
 
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("٠ / ٣"));
+    await waitFor(() => expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveTextContent("٠ / ٣"));
     expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null").done).toEqual([]);
+  });
+
+  it("resets the visible progress after the local day changes while the page is open", async () => {
+    vi.setSystemTime(new Date(2026, 11, 15, 10, 0, 0));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: "2026-12-15", done: ["wake-1"] }));
+    render(<WakingAdhkar />);
+
+    await waitFor(() => expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveAttribute("aria-valuenow", "1"));
+
+    vi.setSystemTime(new Date(2026, 11, 16, 0, 1, 0));
+    fireEvent.focus(window);
+
+    await waitFor(() => expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveAttribute("aria-valuenow", "0"));
   });
 
   it("warns clearly when local storage cannot save progress", async () => {
@@ -65,6 +78,6 @@ describe("WakingAdhkar", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "تحديد كمكتمل" })[0]!);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("تعذّر حفظ التقدم على هذا الجهاز");
-    expect(screen.getByRole("status")).toHaveTextContent("١ / ٣");
+    expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveTextContent("١ / ٣");
   });
 });
