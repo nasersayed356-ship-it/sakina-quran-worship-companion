@@ -31,7 +31,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 
 import { NumericInput } from "@/components/NumericInput";
 import { arabicDigits } from "@/lib/numerals";
-import type { Tilawa, TilawaSession, Microphone } from "@tilawa/core/web";
+import type { Tilawa, TilawaSession, Microphone, PreparedMicrophone } from "@tilawa/core/web";
 
 const ar = (n: number) => n.toLocaleString("ar-EG-u-nu-arab");
 
@@ -59,6 +59,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const smartEngineRef = useRef<Tilawa | null>(null);
   const smartSessionRef = useRef<TilawaSession | null>(null);
   const smartMicRef = useRef<Microphone | null>(null);
+  const smartPreparedRef = useRef<PreparedMicrophone | null>(null);
   const smartAbortRef = useRef<AbortController | null>(null);
   // Library
   const [storageOk, setStorageOk] = useState(true);
@@ -145,6 +146,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       Object.values(audioUrlsRef.current).forEach((url) => URL.revokeObjectURL(url));
       audioUrlsRef.current = {};
       smartAbortRef.current?.abort();
+      smartPreparedRef.current?.release();
+      smartPreparedRef.current = null;
       const smartMic = smartMicRef.current;
       const smartSession = smartSessionRef.current;
       const smartEngine = smartEngineRef.current;
@@ -214,6 +217,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       stream?.getTracks().forEach((track) => track.stop());
       if (streamRef.current === stream) streamRef.current = null;
       mediaRef.current = null;
+      if (!mountedRef.current) return;
       if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError")) setRecorder("denied");
       else {
         setRecorder("error");
@@ -230,6 +234,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     const sdk = smartSdkRef.current;
     if (!sdk || !rangeOk || !surah || smartStatus === "loading" || smartStatus === "listening") return;
     let session: TilawaSession | null = null;
+    let prepared: PreparedMicrophone | null = null;
     setSmartStatus("loading");
     setSmartProgress(null);
     setSmartWarnings([]);
@@ -283,7 +288,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           }
         }
       });
-      const microphone = await engine.listen(session);
+      // Request microphone access only after model download; keep the pending stream cancellable on unmount.
+      prepared = sdk.prepareMicrophone();
+      smartPreparedRef.current = prepared;
+      const microphone = await engine.listen(session, { prepared });
+      smartPreparedRef.current = null;
       if (!mountedRef.current) {
         await microphone.stop().catch(() => []);
         session.dispose();
@@ -293,6 +302,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       setSmartStatus("listening");
       setSmartNotice("التسميع يعمل على جهازك. لا يُرفع صوتك ولا يُفعّل تقييم التجويد.");
     } catch (error) {
+      prepared?.release();
+      if (smartPreparedRef.current === prepared) smartPreparedRef.current = null;
       session?.dispose();
       if (smartSessionRef.current === session) smartSessionRef.current = null;
       if (!mountedRef.current) return;
@@ -316,6 +327,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     setSmartStatus("stopping");
     try {
       await microphone.stop();
+      if (!mountedRef.current) { session.dispose(); return; }
       const mistakes = session.mistakes();
       setSmartSummary(mistakes.length);
       session.dispose();
@@ -329,6 +341,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       session.dispose();
       smartMicRef.current = null;
       smartSessionRef.current = null;
+      if (!mountedRef.current) return;
       setSmartStatus("error");
       setSmartNotice("توقفت الجلسة مع تعذّر إكمال تحليلها؛ أعد المحاولة بعد التحقق من الميكروفون.");
     }
@@ -621,7 +634,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             يتابع موضع القراءة ويرصد الكلمات الزائدة أو الناقصة أو المستبدلة داخل المقطع المحدد. يعمل النموذج على جهازك؛ لا يُرسل التسجيل الصوتي إلى خادم.
           </p>
           <p className="text-xs text-muted-foreground">
-            أول تشغيل يحتاج اتصالاً لتنزيل النموذج ومرجع القراءة وتخزينهما محلياً (قد يتجاوز إجمالي التنزيل ٣٠ ميجابايت على الهاتف). بعد اكتمال التخزين يمكن إعادة الاستخدام دون اتصال، مع احتمال أن يمسح المتصفح الملفات المؤقتة.
+            أول تشغيل يحتاج اتصالاً لتنزيل النموذج ومرجع القراءة من مستضيف Tilawa الرسمي وتخزينهما محلياً (قد يتجاوز إجمالي التنزيل ٣٠ ميجابايت على الهاتف). بعد اكتمال التخزين يمكن إعادة الاستخدام دون اتصال، مع احتمال أن يمسح المتصفح الملفات المؤقتة.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
