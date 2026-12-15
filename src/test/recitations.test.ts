@@ -410,6 +410,22 @@ describe("MP3Quran live recitation catalog", () => {
   });
 
 
+  it("accepts only decimal integer tokens in the source surah list", () => {
+    const entries = parseRecitersResponse({
+      reciters: [{
+        id: 7,
+        name: "قارئ",
+        moshaf: [{
+          id: 70,
+          name: "مصدر",
+          server: "https://server.mp3quran.net/a/",
+          surah_list: "1,1e2,1.0,+2, 003,114,115",
+        }],
+      }],
+    });
+    expect(entries[0]?.surahs).toEqual([1, 3, 114]);
+  });
+
   it("uses surah_list as the coverage source even if surah_total disagrees", () => {
     const entries = parseRecitersResponse({
       reciters: [{
