@@ -30,7 +30,7 @@ describe("WakingAdhkar", () => {
     expect(screen.getByText(/إِنَّ فِى خَلْقِ ٱلسَّمَـٰوَٰتِ/)).toBeInTheDocument();
     expect(screen.getByText(/يَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟/)).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveAttribute("aria-valuemax", "3");
-    expect(screen.getByText(/الآيات ١٩٠–٢٠٠/)).toBeInTheDocument();
+    expect(screen.getAllByText(/الآيات ١٩٠–٢٠٠/).length).toBeGreaterThan(0);
   });
 
   it("persists completion and restores it on the next visit", async () => {
