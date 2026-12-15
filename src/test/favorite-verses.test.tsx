@@ -58,6 +58,24 @@ describe("FavoriteVerses", () => {
     expect(screen.getByText("لا توجد آيات محفوظة في المفضلة.")).toBeInTheDocument();
   });
 
+  it("normalizes recoverable malformed entries only after the user explicitly removes a verse", async () => {
+    const original = JSON.stringify({
+      last: null,
+      bookmarks: [{ surah: 1, ayah: 1 }, { surah: 999, ayah: 1 }],
+    });
+    window.localStorage.setItem(READING_STORAGE_KEY, original);
+    render(<FavoriteVerses data={data} />);
+    expect(await screen.findByText(/بِسْمِ اللَّهِ/)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("بعض بيانات المفضلة غير صالحة");
+
+    fireEvent.click(screen.getByRole("button", { name: "إزالة 1:1 من المفضلة" }));
+    await waitFor(() => expect(screen.getByText("لا توجد آيات محفوظة في المفضلة.")).toBeInTheDocument());
+    expect(JSON.parse(window.localStorage.getItem(READING_STORAGE_KEY) ?? "null")).toEqual({
+      last: null, bookmarks: [],
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("shows valid saved verses and warns when malformed favorite entries were recovered", async () => {
     window.localStorage.setItem(READING_STORAGE_KEY, JSON.stringify({
       last: null,
