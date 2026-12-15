@@ -71,6 +71,14 @@ describe("WakingAdhkar", () => {
     await waitFor(() => expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveAttribute("aria-valuenow", "0"));
   });
 
+  it("synchronizes progress changed in another browser tab", async () => {
+    render(<WakingAdhkar />);
+    const saved = JSON.stringify({ date: new Date().getFullYear() + "-" + String(new Date().getMonth() + 1).padStart(2, "0") + "-" + String(new Date().getDate()).padStart(2, "0"), done: ["wake-2"] });
+    fireEvent(window, new StorageEvent("storage", { key: STORAGE_KEY, newValue: saved }));
+    await waitFor(() => expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveAttribute("aria-valuenow", "1"));
+    expect(screen.getByRole("button", { name: "تمّ الذكر ✓" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("warns clearly when local storage cannot save progress", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Storage is unavailable", "QuotaExceededError");
