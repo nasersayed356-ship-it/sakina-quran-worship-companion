@@ -423,6 +423,24 @@ describe("MP3Quran live recitation catalog", () => {
   });
 
 
+  it("rejects out-of-range declared totals without changing actual surah coverage", () => {
+    const entries = parseRecitersResponse({
+      reciters: [{
+        id: 9,
+        name: "قارئ",
+        moshaf: [
+          { id: 91, name: "عدد سالب", server: "https://server.mp3quran.net/a/", surah_total: -1, surah_list: "1,2" },
+          { id: 92, name: "عدد أكبر من المصحف", server: "https://server.mp3quran.net/b/", surah_total: 115, surah_list: "1,2" },
+          { id: 93, name: "عدد كسري", server: "https://server.mp3quran.net/c/", surah_total: 2.5, surah_list: "1,2" },
+          { id: 94, name: "عدد صحيح", server: "https://server.mp3quran.net/d/", surah_total: 2, surah_list: "1,2" },
+        ],
+      }],
+    });
+
+    expect(entries.map((entry) => entry.declaredSurahTotal)).toEqual([null, null, null, 2]);
+    expect(entries.every((entry) => entry.surahs.join(",") === "1,2")).toBe(true);
+  });
+
   it("ignores duplicate moshaf IDs because the API defines them as unique", () => {
     const entries = parseRecitersResponse({
       reciters: [
