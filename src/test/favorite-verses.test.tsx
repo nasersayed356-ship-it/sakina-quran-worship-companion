@@ -39,6 +39,18 @@ describe("FavoriteVerses", () => {
     await waitFor(() => expect(screen.getByText("لا توجد آيات محفوظة في المفضلة.")).toBeInTheDocument());
   });
 
+  it("removes a saved verse and persists the updated favorites list", async () => {
+    window.localStorage.setItem(READING_STORAGE_KEY, JSON.stringify({
+      last: null, bookmarks: [{ surah: 1, ayah: 1 }],
+    }));
+    render(<FavoriteVerses data={data} />);
+    expect(await screen.findByText(/بِسْمِ اللَّهِ/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "إزالة 1:1 من المفضلة" }));
+    await waitFor(() => expect(screen.getByText("لا توجد آيات محفوظة في المفضلة.")).toBeInTheDocument());
+    expect(JSON.parse(window.localStorage.getItem(READING_STORAGE_KEY) ?? "null").bookmarks).toEqual([]);
+  });
+
   it("warns instead of silently presenting corrupted favorites as an ordinary empty list", async () => {
     window.localStorage.setItem(READING_STORAGE_KEY, "{not valid json");
     render(<FavoriteVerses data={data} />);
