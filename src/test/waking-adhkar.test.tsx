@@ -13,6 +13,7 @@ describe("WakingAdhkar", () => {
     cleanup();
     vi.restoreAllMocks();
     vi.setSystemTime();
+    vi.useRealTimers();
   });
 
   it("shows the three sourced waking adhkar and starts with zero progress", () => {
