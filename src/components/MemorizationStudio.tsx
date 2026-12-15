@@ -232,21 +232,18 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const startSmartRecitation = async () => {
     const sdk = smartSdkRef.current;
-    if (!sdk || !rangeOk || !surah || smartStatus === "loading" || smartStatus === "listening") return;
-    let session: TilawaSession | null = null;
-    let prepared: PreparedMicrophone | null = null;
-    setSmartStatus("loading");
-    setSmartProgress(null);
-    setSmartWarnings([]);
-    setSmartPosition(null);
-    setSmartSummary(null);
-    setSmartNotice("");
-    try {
+    if (!sdk || !rangeOk || !surah || smartStatus === "loading" || smartStatus === "listening" || smartStatus === "stopping") return;
+
+    // First tap downloads and prepares the model. A second explicit tap opens the microphone
+    // synchronously in the user gesture, which is required by some mobile browsers.
+    if (!smartEngineRef.current) {
+      setSmartStatus("loading");
+      setSmartProgress(null);
+      setSmartNotice("يُجهّز محرك التسميع؛ لن يُفتح الميكروفون في أثناء التنزيل.");
       const abort = new AbortController();
       smartAbortRef.current = abort;
-      let engine = smartEngineRef.current;
-      if (!engine) {
-        engine = await sdk.createTilawa({
+      try {
+        const engine = await sdk.createTilawa({
           tier: "auto",
           telemetry: false,
           signal: abort.signal,
@@ -261,7 +258,36 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         }
         smartEngineRef.current = engine;
         try { await navigator.storage?.persist?.(); } catch { /* browser storage persistence is optional */ }
+        setSmartStatus("ready");
+        setSmartNotice("اكتمل تجهيز المحرك. اضغط «بدء التسميع» الآن للسماح باستخدام الميكروفون.");
+      } catch (error) {
+        if (!mountedRef.current) return;
+        setSmartStatus("error");
+        const message = error instanceof Error ? error.message : "";
+        setSmartNotice(message.includes("AbortError")
+          ? "أُلغي تجهيز المحرك؛ يمكنك المحاولة مرة أخرى."
+          : "تعذّر تنزيل أو تهيئة المحرك. تحقق من الاتصال والمساحة المتاحة ثم أعد المحاولة.");
+        toast.error("تعذّر تجهيز محرك التسميع");
+      } finally {
+        smartAbortRef.current = null;
       }
+      return;
+    }
+
+    const engine = smartEngineRef.current;
+    if (!engine) return;
+    let session: TilawaSession | null = null;
+    let prepared: PreparedMicrophone | null = null;
+    setSmartStatus("loading");
+    setSmartProgress(null);
+    setSmartWarnings([]);
+    setSmartPosition(null);
+    setSmartSummary(null);
+    setSmartNotice("جارٍ طلب إذن الميكروفون وبدء جلسة التسميع…");
+    try {
+      // Called before the first await in this tap so mobile browsers can activate audio correctly.
+      prepared = sdk.prepareMicrophone();
+      smartPreparedRef.current = prepared;
       session = engine.startMemorization(
         { surah: range.surah, fromAyah: range.from, toAyah: range.to },
         { confirm: { after: "next-word" } },
@@ -288,9 +314,6 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           }
         }
       });
-      // Request microphone access only after model download; keep the pending stream cancellable on unmount.
-      prepared = sdk.prepareMicrophone();
-      smartPreparedRef.current = prepared;
       const microphone = await engine.listen(session, { prepared });
       smartPreparedRef.current = null;
       if (!mountedRef.current) {
@@ -313,10 +336,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         ? "لم يُسمح باستخدام الميكروفون. فعّل الإذن من إعدادات الموقع ثم أعد المحاولة."
         : message.includes("insecure-context")
           ? "يلزم فتح سكينة عبر اتصال آمن HTTPS لاستخدام الميكروفون."
-          : "تعذّر تشغيل محرك التسميع. تحقق من الاتصال والمساحة المتاحة ثم أعد المحاولة.");
+          : "تعذّر تشغيل جلسة التسميع. تحقق من الميكروفون ثم أعد المحاولة.");
       toast.error("تعذّر بدء التسميع الذكي");
-    } finally {
-      smartAbortRef.current = null;
     }
   };
 
@@ -646,7 +667,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           ) : (
             <Button onClick={startSmartRecitation} disabled={!smartSdkReady || !rangeOk || smartStatus === "loading" || recorder === "recording" || recorder === "requesting"}>
               <Mic />
-              {smartStatus === "loading" ? "جارٍ تجهيز المحرك والميكروفون…" : smartStatus === "sdk-loading" ? "جارٍ تحميل مكوّن التسميع…" : smartStatus === "error" ? "إعادة المحاولة" : "بدء التسميع الذكي"}
+              {smartStatus === "loading" ? (smartProgress ? "جارٍ تنزيل المحرك…" : "جارٍ تفعيل الميكروفون…") : smartStatus === "sdk-loading" ? "جارٍ تحميل مكوّن التسميع…" : smartStatus === "error" ? (smartEngineRef.current ? "إعادة طلب الميكروفون" : "إعادة المحاولة") : smartEngineRef.current ? "بدء التسميع" : "تحميل محرك التسميع"}
             </Button>
           )}
           {smartStatus === "listening" && <span className="text-sm text-emerald-600" role="status">يستمع الآن</span>}
