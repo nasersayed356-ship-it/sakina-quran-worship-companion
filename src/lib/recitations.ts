@@ -67,7 +67,7 @@ export function parseRecitersResponse(payload: unknown): Reciter[] {
         moshafName: rawMoshaf.name,
         server,
         surahs,
-        declaredSurahTotal: Number.isInteger(rawMoshaf.surah_total) ? rawMoshaf.surah_total as number : null,
+        declaredSurahTotal: typeof rawMoshaf.surah_total === "number" && Number.isInteger(rawMoshaf.surah_total) && rawMoshaf.surah_total >= 1 && rawMoshaf.surah_total <= 114 ? rawMoshaf.surah_total : null,
         moshafType: Number.isInteger(rawMoshaf.moshaf_type) ? rawMoshaf.moshaf_type as number : null,
       });
     }
