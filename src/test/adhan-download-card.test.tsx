@@ -132,32 +132,12 @@ describe("AdhanDownloadCard", () => {
   });
 
 
-  it("lists the CC0 Cairo morning adhan soundscape separately from named muezzins", () => {
+  it("excludes ambient recordings and soundscapes from the adhan library", () => {
     render(<AdhanDownloadCard />);
-    const link = screen.getByRole("link", { name: /الاستماع إلى تسجيل أذان الصباح في القاهرة — Masmaa/ });
-    expect(link).toHaveAttribute("href", "https://www.masmaa.org/en/audio/morning-call-to-prayer-in-cairo");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByText(/لا يحدد مؤذنًا فرديًا/)).toBeInTheDocument();
-  });
-
-  it("links to the CC0 Khan El Khalili Isha adhan soundscape separately", () => {
-    render(<AdhanDownloadCard />);
-    const link = screen.getByRole("link", { name: /فتح أرشيف Masmaa — تسجيل خان الخليلي/ });
-    expect(link).toHaveAttribute("href", "https://www.masmaa.org/en/archive/6");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByText(/ليس تسجيل مؤذن منفرد/)).toBeInTheDocument();
-  });
-
-  it("lists the Giza Quranic street soundscape separately from adhan recordings", () => {
-    render(<AdhanDownloadCard />);
-    const link = screen.getByRole("link", { name: /الاستماع إلى التلاوة المسائية وضجيج الشارع — الجيزة، Masmaa/ });
-    expect(link).toHaveAttribute("href", "https://www.masmaa.org/ar/audio/%D8%A7%D9%84%D8%AA%D9%84%D8%A7%D9%88%D8%A9-%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%A6%D9%8A%D8%A9-%D9%88%D8%B6%D8%AC%D9%8A%D8%AC-%D8%A7%D9%84%D8%B4%D8%A7%D8%B1%D8%B9-%D8%A7%D9%84%D8%AC%D9%8A%D8%B2%D8%A9");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getByText(/ليس أذانًا ولا تسجيلًا لمؤذن/)).toBeInTheDocument();
-    expect(screen.getByText(/ترخيص الصفحة CC0/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Masmaa/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /ضجيج الشارع/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/مشهد صوتي محيط/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ترخيص الصفحة CC0/)).not.toBeInTheDocument();
   });
 
   it("links to verified Egyptian muezzin profile pages without presenting them as adhan files", () => {
