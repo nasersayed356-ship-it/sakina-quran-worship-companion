@@ -50,22 +50,31 @@ describe("WakingAdhkar", () => {
     expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveTextContent("١ / ٣");
   });
 
-  it("ignores stale dates and unknown stored item identifiers", async () => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      date: "2000-01-01",
-      done: ["wake-1", "not-a-real-item"],
-    }));
+  it("resets a valid but stale daily record without treating it as corrupt", async () => {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: "2000-01-01", done: ["wake-1"] }));
     render(<WakingAdhkar />);
     await waitFor(() => expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveTextContent("٠ / ٣"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("deduplicates repeated stored identifiers so progress cannot exceed the checklist", async () => {
+  it("protects malformed or unknown saved identifiers from being overwritten", async () => {
+    const original = JSON.stringify({ date: "2026-12-15", done: ["wake-1", "not-a-real-item"] });
+    window.localStorage.setItem(STORAGE_KEY, original);
+    render(<WakingAdhkar />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("أوقفنا التعديل حتى لا نستبدل بياناتك القديمة");
+    expect(screen.getAllByRole("button", { name: "تحديد كمكتمل" })[0]).toBeDisabled();
+    fireEvent.click(screen.getAllByRole("button", { name: "تحديد كمكتمل" })[0]!);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(original);
+  });
+
+  it("protects duplicate saved identifiers instead of silently rewriting the record", async () => {
     const now = new Date();
     const date = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ date, done: ["wake-1", "wake-1", "wake-2", "wake-2", "unknown"] }));
+    const original = JSON.stringify({ date, done: ["wake-1", "wake-1", "wake-2"] });
+    window.localStorage.setItem(STORAGE_KEY, original);
     render(<WakingAdhkar />);
-    await waitFor(() => expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveAttribute("aria-valuenow", "2"));
-    expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveTextContent("٢ / ٣");
+    expect(await screen.findByRole("alert")).toHaveTextContent("تعذّر التحقق من سجل الأذكار");
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(original);
   });
 
   it("allows a completed item to be unchecked", async () => {
