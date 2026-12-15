@@ -5,9 +5,9 @@ import { khatmaProgress, verseOfTheDay } from "@/lib/daily";
 import { useEffect, useState, type ReactNode } from "react";
 import { useSettings } from "@/hooks/use-settings";
 import { validateQuran } from "@/lib/quran";
-import { emptyReading, readReading, type ReadingState, type ReadingLoadStatus } from "@/lib/quran-storage";
-import { readReviewList, type ReviewItem, type ReviewListLoadStatus } from "@/lib/memorization";
-import { formatCountdown, formatTime, khatmaDayIndex, khatmaPortions, loadKhatmaWithStatus, nextPrayer, PRAYER_NAMES, type KhatmaPlan, type KhatmaLoadStatus } from "@/lib/worship";
+import { emptyReading, readReading, READING_STORAGE_KEY, type ReadingState, type ReadingLoadStatus } from "@/lib/quran-storage";
+import { readReviewList, REVIEW_STORAGE_KEY, type ReviewItem, type ReviewListLoadStatus } from "@/lib/memorization";
+import { formatCountdown, formatTime, KHATMA_KEY, khatmaDayIndex, khatmaPortions, loadKhatmaWithStatus, nextPrayer, PRAYER_NAMES, type KhatmaPlan, type KhatmaLoadStatus } from "@/lib/worship";
 
 const quranQuery = { queryKey: ["quran", "tanzil-uthmani-1.1"], queryFn: async () => validateQuran((await import("@/data/quran/quran.json")).default), staleTime: Infinity };
 
@@ -31,17 +31,29 @@ export function DailyCompanion() {
 
   useEffect(() => {
     setNow(new Date());
-    try {
-      const storage = window.localStorage;
-      const khatma = loadKhatmaWithStatus(storage);
-      const reading = readReading(storage);
-      const review = readReviewList(storage);
-      setLocal({ reading: reading.state, readingStatus: reading.status, khatma: khatma.plan, khatmaStatus: khatma.status, review: review.items, reviewStatus: review.status });
-    } catch {
-      setLocal({ reading: emptyReading, readingStatus: "unavailable", khatma: null, khatmaStatus: "unavailable", review: [], reviewStatus: "unavailable" });
-    }
+    const refreshLocal = () => {
+      try {
+        const storage = window.localStorage;
+        const khatma = loadKhatmaWithStatus(storage);
+        const reading = readReading(storage);
+        const review = readReviewList(storage);
+        setLocal({ reading: reading.state, readingStatus: reading.status, khatma: khatma.plan, khatmaStatus: khatma.status, review: review.items, reviewStatus: review.status });
+      } catch {
+        setLocal({ reading: emptyReading, readingStatus: "unavailable", khatma: null, khatmaStatus: "unavailable", review: [], reviewStatus: "unavailable" });
+      }
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || [READING_STORAGE_KEY, KHATMA_KEY, REVIEW_STORAGE_KEY].includes(event.key)) {
+        refreshLocal();
+      }
+    };
+    refreshLocal();
+    window.addEventListener("storage", onStorage);
     const id = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(id);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      clearInterval(id);
+    };
   }, []);
 
   if (!now || !local) return <p role="status" className="text-sm text-muted-foreground">جارٍ تجهيز رفيقك اليومي…</p>;
