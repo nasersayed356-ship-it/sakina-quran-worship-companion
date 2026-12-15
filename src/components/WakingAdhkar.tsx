@@ -53,9 +53,14 @@ export function WakingAdhkar() {
     refreshForCurrentDay();
     window.addEventListener("focus", refreshForCurrentDay);
     document.addEventListener("visibilitychange", refreshWhenVisible);
+    const refreshFromAnotherTab = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) refreshForCurrentDay();
+    };
+    window.addEventListener("storage", refreshFromAnotherTab);
     return () => {
       window.removeEventListener("focus", refreshForCurrentDay);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener("storage", refreshFromAnotherTab);
     };
   }, []);
 
