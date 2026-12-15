@@ -89,6 +89,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     [surahId, from, to],
   );
   const rangeOk = validRange(data, range);
+  const smartCurrentVerse = smartPosition
+    ? data.surahs[smartPosition.surah - 1]?.verses[smartPosition.ayah - 1]
+    : undefined;
   useEffect(() => {
     let active = true;
     import("@tilawa/core/web").then((sdk) => {
@@ -272,8 +275,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             ].slice(-12));
             setSmartNotice("رُصد موضع يحتاج إلى مراجعة في النص؛ راجع الآية المحددة.");
           } else if (event.state === "resolved") {
+            setSmartWarnings((previous) => previous.filter((item) => item.id !== event.id));
             setSmartNotice("أحسنت؛ رصد المحرك تصحيحك للموضع أثناء التلاوة.");
           } else if (event.state === "uncertain") {
+            setSmartWarnings((previous) => previous.filter((item) => item.id !== event.id));
             setSmartNotice("الصوت غير واضح للحكم على موضع؛ لن نحتسبه خطأ مؤكداً.");
           }
         }
@@ -473,6 +478,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             <select
               className="flex h-9 w-48 rounded-md border border-input bg-background px-3 text-sm"
               aria-label="اختيار السورة"
+              disabled={smartStatus === "loading" || smartStatus === "listening" || smartStatus === "stopping"}
               value={surahId}
               onChange={(e) => {
                 setSurahId(Number(e.target.value));
@@ -489,11 +495,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           </label>
           <label className="space-y-1 text-xs">
             من آية
-            <NumericInput className="w-20" aria-label="من آية" value={from} onValueChange={setFrom} />
+            <NumericInput className="w-20" aria-label="من آية" disabled={smartStatus === "loading" || smartStatus === "listening" || smartStatus === "stopping"} value={from} onValueChange={setFrom} />
           </label>
           <label className="space-y-1 text-xs">
             إلى آية
-            <NumericInput className="w-20" aria-label="إلى آية" value={to} onValueChange={setTo} />
+            <NumericInput className="w-20" aria-label="إلى آية" disabled={smartStatus === "loading" || smartStatus === "listening" || smartStatus === "stopping"} value={to} onValueChange={setTo} />
           </label>
           {!testActive && (
             <Button variant="outline" onClick={() => setShowText(!showText)} disabled={!rangeOk}>
@@ -645,8 +651,16 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         )}
         {smartNotice && <p className="text-sm text-muted-foreground" role="status" aria-live="polite">{smartNotice}</p>}
         {smartPosition && (
-          <div className="rounded-xl border border-border p-3 text-sm" aria-live="polite">
-            <strong>موضع القراءة الحالي:</strong> سورة {data.surahs[smartPosition.surah - 1]?.name ?? ar(smartPosition.surah)} · الآية {ar(smartPosition.ayah)} · الكلمة {ar(smartPosition.word)}
+          <div className="space-y-2 rounded-xl border border-border p-3 text-sm" aria-live="polite">
+            <p><strong>موضع القراءة الحالي:</strong> سورة {data.surahs[smartPosition.surah - 1]?.name ?? ar(smartPosition.surah)} · الآية {ar(smartPosition.ayah)} · الكلمة {ar(smartPosition.word)}</p>
+            {smartCurrentVerse && (
+              <p className="font-quran break-words text-start text-lg leading-loose" dir="rtl" lang="ar">
+                {smartCurrentVerse.text} <span className="whitespace-nowrap text-gold">﴿{ar(smartPosition.ayah)}﴾</span>
+              </p>
+            )}
+            <Link className="text-primary underline underline-offset-4" to="/quran" search={{ surah: smartPosition.surah, ayah: smartPosition.ayah }}>
+              فتح الآية في المصحف
+            </Link>
           </div>
         )}
         {smartWarnings.length > 0 && (
@@ -657,6 +671,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
                 <li key={warning.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm">
                   <span>{warning.errorClass === "wrong_word" ? "كلمة مختلفة" : warning.errorClass === "omitted_word" ? "كلمة سقطت" : warning.errorClass === "added_word" ? "كلمة زائدة" : warning.errorClass === "skipped_passage" ? "انتقال أو تجاوز موضع" : "موضع يحتاج إلى مراجعة"}</span>
                   <span className="text-muted-foreground">الآية {ar(warning.location.ayah)} · الكلمة {ar(warning.location.word)}</span>
+                  <Link className="text-primary underline underline-offset-4" to="/quran" search={{ surah: warning.location.surah, ayah: warning.location.ayah }}>فتح الآية</Link>
                 </li>
               ))}
             </ul>
