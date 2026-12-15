@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCalendarDays } from "@/lib/calendar";
+import { buildCalendarDays, getNextLocalMidnight } from "@/lib/calendar";
 
 describe("buildCalendarDays", () => {
   it("builds consecutive local dates across month and year boundaries", () => {
@@ -18,6 +18,15 @@ describe("buildCalendarDays", () => {
     const days = buildCalendarDays(start, 3);
     expect(days.map((day) => day.getDate())).toEqual([28, 29, 1]);
     expect(start.getDate()).toBe(28);
+  });
+
+  it("calculates the next local midnight without assuming a fixed 24-hour offset", () => {
+    const now = new Date(2026, 11, 15, 23, 59, 30, 250);
+    const next = getNextLocalMidnight(now);
+    expect([next.getFullYear(), next.getMonth(), next.getDate(), next.getHours(), next.getMinutes(), next.getSeconds(), next.getMilliseconds()]).toEqual([
+      2026, 11, 16, 0, 0, 0, 0,
+    ]);
+    expect(now.getDate()).toBe(15);
   });
 
   it("supports an empty range and rejects invalid counts", () => {
