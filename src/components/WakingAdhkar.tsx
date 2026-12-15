@@ -67,6 +67,20 @@ export function WakingAdhkar() {
     refreshForCurrentDay();
     window.addEventListener("focus", refreshForCurrentDay);
     document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    // Refresh at local midnight even if the page remains open and untouched.
+    let midnightTimer: ReturnType<typeof window.setTimeout> | undefined;
+    const scheduleMidnightRefresh = () => {
+      const now = new Date();
+      const nextMidnight = new Date(now);
+      nextMidnight.setHours(24, 0, 0, 0);
+      midnightTimer = window.setTimeout(() => {
+        refreshForCurrentDay();
+        scheduleMidnightRefresh();
+      }, Math.max(1, nextMidnight.getTime() - now.getTime()));
+    };
+    scheduleMidnightRefresh();
+
     const refreshFromAnotherTab = (event: StorageEvent) => {
       if (event.key === STORAGE_KEY || event.key === null) refreshForCurrentDay();
     };
@@ -74,6 +88,7 @@ export function WakingAdhkar() {
     return () => {
       window.removeEventListener("focus", refreshForCurrentDay);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
+      if (midnightTimer !== undefined) window.clearTimeout(midnightTimer);
       window.removeEventListener("storage", refreshFromAnotherTab);
     };
   }, []);
