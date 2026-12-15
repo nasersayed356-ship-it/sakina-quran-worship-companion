@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { WAKING_ADHKAR_WAKING_ADHKAR_STORAGE_KEY } from "@/lib/waking-adhkar";
+import { WAKING_ADHKAR_STORAGE_KEY } from "@/lib/waking-adhkar";
 
 const ITEMS = [
   {
