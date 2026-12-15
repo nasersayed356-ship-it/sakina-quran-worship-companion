@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { QURAN_VERSE_COUNTS, validPositionByCounts } from "@/lib/quran";
 import { settingsSchema } from "@/lib/settings";
+import { WAKING_ADHKAR_STORAGE_KEY, wakingAdhkarProgressSchema } from "@/lib/waking-adhkar";
 import { readReading, READING_STORAGE_KEY } from "@/lib/quran-storage";
 import { readReviewList, recordingMetaSchema, REVIEW_STORAGE_KEY } from "@/lib/memorization";
 import { loadKhatmaWithStatus, loadTasbihWithStatus, KHATMA_KEY, TASBIH_KEY } from "@/lib/worship";
@@ -21,6 +22,7 @@ const BACKUP_KEYS = [
   KHATMA_KEY,
   TASBIH_KEY,
   REVIEW_STORAGE_KEY,
+  WAKING_ADHKAR_STORAGE_KEY,
 ] as const;
 
 const localDataSchema = z.object({
@@ -29,6 +31,7 @@ const localDataSchema = z.object({
   [KHATMA_KEY]: z.string().optional(),
   [TASBIH_KEY]: z.string().optional(),
   [REVIEW_STORAGE_KEY]: z.string().optional(),
+  [WAKING_ADHKAR_STORAGE_KEY]: z.string().optional(),
 }).strict();
 
 const backupSchema = z.object({
@@ -97,6 +100,8 @@ function parseStoredValue(key: typeof BACKUP_KEYS[number], raw: string): boolean
         validBackupVerseRange(item.surah, item.from, item.to),
       );
     }
+    case WAKING_ADHKAR_STORAGE_KEY:
+      return wakingAdhkarProgressSchema.safeParse(value).success;
   }
   return false;
 }
