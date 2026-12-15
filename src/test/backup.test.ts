@@ -51,6 +51,30 @@ describe("SAKINA local backup", () => {
     expect(parsed.recordings[0]?.audioBase64.length).toBeGreaterThan(0);
   });
 
+  it("backs up every registered local progress store without omitting user data", async () => {
+    const storage = memoryStorage();
+    const localEntries = {
+      [SETTINGS_STORAGE_KEY]: JSON.stringify(defaultSettings),
+      [READING_STORAGE_KEY]: JSON.stringify({ last: { surah: 2, ayah: 10 }, bookmarks: [{ surah: 1, ayah: 1 }] }),
+      ["sakina.khatma.v1"]: JSON.stringify({ days: 30, start: "2026-12-15", done: [0, 1] }),
+      ["sakina.tasbih.v1"]: JSON.stringify({ subhanallah: 33, alhamdulillah: 33 }),
+      ["sakina.memorization.review.v1"]: JSON.stringify([{
+        id: "review-backup-1", surah: 1, surahName: "الفاتحة",
+        from: 1, to: 7, note: "مراجعة", createdAt: "2026-12-15T08:00:00.000Z",
+        status: "needs-review",
+      }]),
+      [WAKING_ADHKAR_STORAGE_KEY]: JSON.stringify({ date: "2026-12-15", done: ["wake-1", "wake-3"] }),
+    };
+    for (const [key, value] of Object.entries(localEntries)) storage.setItem(key, value);
+
+    const backup = await createSakinaBackup(storage);
+
+    for (const [key, value] of Object.entries(localEntries)) {
+      expect(backup.localData[key as keyof typeof backup.localData]).toBe(value);
+    }
+    expect(Object.keys(backup.localData).sort()).toEqual(Object.keys(localEntries).sort());
+  });
+
   it("backs up and restores daily waking adhkar progress", async () => {
     const sourceStorage = memoryStorage();
     const progress = { date: "2026-12-15", done: ["wake-1", "wake-3"] };
