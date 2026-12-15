@@ -36,23 +36,29 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Audit v3 metadata and sample audio endpoints
         id: v3-audit
+        continue-on-error: true
         run: bun run audit:reciters -- --probe-samples > reciter-catalog-audit.json
       - name: Compare live v3 and v4 reciter catalogues
         if: always()
+        id: compare-audit
+        continue-on-error: true
         run: bun run audit:reciters:compare > reciter-catalog-comparison.json
       - name: Verify one live v4 bulk surah manifest
         if: always()
+        id: v4-manifest
+        continue-on-error: true
         run: bun run audit:reciters:v4-manifest > reciter-v4-manifest-audit.json
       - name: Summarize live audit availability
         if: always()
         env:
           V3_AUDIT_OUTCOME: ${{ steps.v3-audit.outcome }}
+          COMPARE_OUTCOME: ${{ steps.compare-audit.outcome }}
+          V4_MANIFEST_OUTCOME: ${{ steps.v4-manifest.outcome }}
         run: |
-          if [ "$V3_AUDIT_OUTCOME" = "success" ]; then
-            echo "- MP3Quran v3 metadata and sample endpoint audit: **passed**." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "- MP3Quran v3 metadata and sample endpoint audit: **unavailable or failed**. This external-source result is not evidence of an application regression; inspect its log and artifact." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          echo "- MP3Quran v3 metadata and sample endpoint audit: **$V3_AUDIT_OUTCOME**." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Live v3/v4 catalogue comparison: **$COMPARE_OUTCOME**." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Live v4 bulk surah manifest: **$V4_MANIFEST_OUTCOME**." >> "$GITHUB_STEP_SUMMARY"
+          echo "- These are external catalogue availability checks; inspect the uploaded JSON artifact before making claims about reciter coverage. Application tests, lint, and production build run in the separate Quality checks workflow." >> "$GITHUB_STEP_SUMMARY"
       - name: Upload audit report
         if: always() && (hashFiles('reciter-catalog-audit.json') != '' || hashFiles('reciter-catalog-comparison.json') != '' || hashFiles('reciter-v4-manifest-audit.json') != '')
         uses: actions/upload-artifact@v4
