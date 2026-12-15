@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WakingAdhkar } from "@/components/WakingAdhkar";
 
@@ -78,6 +78,21 @@ describe("WakingAdhkar", () => {
     fireEvent.focus(window);
 
     await waitFor(() => expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveAttribute("aria-valuenow", "0"));
+  });
+
+  it("resets progress automatically at local midnight without requiring focus", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 15, 23, 59, 30));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: "2026-12-15", done: ["wake-1"] }));
+
+    render(<WakingAdhkar />);
+    expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveAttribute("aria-valuenow", "1");
+
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+
+    expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveAttribute("aria-valuenow", "0");
   });
 
   it("synchronizes progress changed in another browser tab", async () => {
