@@ -23,7 +23,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function parseSurahList(value: unknown): number[] {
   if (typeof value !== "string") return [];
   return [...new Set(value.split(",")
-    .map((part) => Number(part.trim()))
+    .map((part) => part.trim())
+    .filter((part) => /^\\d+$/.test(part))
+    .map(Number)
     .filter((surah) => Number.isInteger(surah) && surah >= 1 && surah <= 114))]
     .sort((a, b) => a - b);
 }
