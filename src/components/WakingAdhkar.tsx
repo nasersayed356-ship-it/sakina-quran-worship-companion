@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-
-const STORAGE_KEY = "sakina.adhkar.waking.v1";
+import { WAKING_ADHKAR_WAKING_ADHKAR_STORAGE_KEY } from "@/lib/waking-adhkar";
 
 const ITEMS = [
   {
@@ -42,7 +41,7 @@ function todayKey() {
 
 function readDone(): string[] {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(WAKING_ADHKAR_STORAGE_KEY);
     if (!raw) return [];
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object" || Array.isArray(value)) return [];
@@ -82,7 +81,7 @@ export function WakingAdhkar() {
     scheduleMidnightRefresh();
 
     const refreshFromAnotherTab = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY || event.key === null) refreshForCurrentDay();
+      if (event.key === WAKING_ADHKAR_STORAGE_KEY || event.key === null) refreshForCurrentDay();
     };
     window.addEventListener("storage", refreshFromAnotherTab);
     return () => {
@@ -97,7 +96,7 @@ export function WakingAdhkar() {
     const next = done.includes(id) ? done.filter((item) => item !== id) : [...done, id];
     setDone(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: todayKey(), done: next }));
+      window.localStorage.setItem(WAKING_ADHKAR_STORAGE_KEY, JSON.stringify({ date: todayKey(), done: next }));
       setStorageWarning(false);
     } catch {
       setStorageWarning(true);
