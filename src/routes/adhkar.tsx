@@ -19,5 +19,23 @@ export const Route = createFileRoute("/adhkar")({
 });
 
 function AdhkarPage() {
-  return <div className="space-y-6"><PageHeader title="الأذكار" icon={Sparkles} status="partial" description="أذكار الاستيقاظ والسبحة، مع النص والتخريج وحفظ التقدم." /><WakingAdhkar /><TasbihView /></div>;
+  return (
+    <div className="space-y-6">
+      <PageHeader title="الأذكار" icon={Sparkles} status="partial" description="أذكار الاستيقاظ والسبحة، مع النص والتخريج وحفظ التقدم." />
+      <WakingAdhkar />
+      <TasbihView />
+      <section className="space-y-3 rounded-xl border border-border bg-card p-4" aria-labelledby="verified-adhkar-sources">
+        <div>
+          <h2 id="verified-adhkar-sources" className="text-lg font-semibold">مصادر الأذكار الموثقة</h2>
+          <p className="text-sm text-muted-foreground">روابط مباشرة إلى أبواب حصن المسلم الأصلية. أُضيفت كمرجع مؤقت إلى حين استكمال عرض هذه الأبواب داخل سكينة ومراجعة نصوصها وتخريجها.</p>
+        </div>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          <li><a className="text-primary underline underline-offset-4" href="https://hisnmuslim.com/i/ar/27" target="_blank" rel="noopener noreferrer">أذكار الصباح والمساء</a></li>
+          <li><a className="text-primary underline underline-offset-4" href="https://hisnmuslim.com/i/ar/0" target="_blank" rel="noopener noreferrer">أذكار النوم</a></li>
+          <li><a className="text-primary underline underline-offset-4" href="https://hisnmuslim.com/i/ar/25" target="_blank" rel="noopener noreferrer">الأذكار بعد السلام من الصلاة</a></li>
+          <li><a className="text-primary underline underline-offset-4" href="https://hisnmuslim.com/" target="_blank" rel="noopener noreferrer">الفهرس الكامل لحصن المسلم</a></li>
+        </ul>
+      </section>
+    </div>
+  );
 }
