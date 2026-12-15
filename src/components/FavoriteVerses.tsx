@@ -3,18 +3,26 @@ import { Link } from "@tanstack/react-router";
 import { BookOpen, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { emptyReading, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark, verseKey, type ReadingState } from "@/lib/quran-storage";
+import { emptyReading, loadReading, readReading, READING_STORAGE_KEY, saveReading, toggleBookmark, verseKey, type ReadingState } from "@/lib/quran-storage";
 import { validPosition, type QuranData } from "@/lib/quran";
 
 export function FavoriteVerses({ data }: { data: QuranData }) {
   const [reading, setReading] = useState<ReadingState>(emptyReading);
   const [ready, setReady] = useState(false);
+  const [storageNotice, setStorageNotice] = useState<string | null>(null);
   useEffect(() => {
     const refresh = () => {
       try {
-        setReading(loadReading(window.localStorage));
+        const result = readReading(window.localStorage);
+        setReading(result.state);
+        setStorageNotice(
+          result.status === "unavailable" ? "التخزين المحلي غير متاح؛ قد لا تظهر الآيات المحفوظة على هذا الجهاز." :
+          result.status === "corrupt" ? "تعذّرت قراءة سجل المفضلة بسبب تلف بياناته؛ لم نحذف السجل الأصلي." :
+          result.status === "recovered" ? "بعض بيانات المفضلة غير صالحة؛ عُرضت البيانات السليمة فقط وحُفظ السجل الأصلي دون استبدال." :
+          null,
+        );
       } catch {
-        // Storage can be blocked by browser privacy settings; keep the safe empty state.
+        setStorageNotice("تعذّر الوصول إلى التخزين المحلي في هذا المتصفح.");
       }
     };
     refresh();
@@ -28,6 +36,7 @@ export function FavoriteVerses({ data }: { data: QuranData }) {
   if (!ready) return <p role="status">جارٍ تحميل الآيات المحفوظة…</p>;
   const bookmarks = reading.bookmarks.filter((p) => validPosition(data, p));
   return <section className="space-y-4" aria-label="الآيات المفضلة">
+    {storageNotice && <p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">{storageNotice}</p>}
     {!bookmarks.length ? <p className="py-8 text-center text-muted-foreground">لا توجد آيات محفوظة في المفضلة.</p> : bookmarks.map((p) => {
       const s = data.surahs[p.surah - 1];
       const v = s?.verses[p.ayah - 1];
