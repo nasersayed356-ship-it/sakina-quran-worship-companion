@@ -26,7 +26,7 @@ describe("DailyCompanion cross-tab refresh", () => {
 
   it("refreshes the displayed reading position when another tab changes local storage", async () => {
     render(<DailyCompanion />);
-    expect(await screen.findByText("الفاتحة — الآية ١")).toBeInTheDocument();
+    expect(await screen.findByText("سورة ١ — الآية ١")).toBeInTheDocument();
 
     const updated = JSON.stringify({
       last: { surah: 1, ayah: 2 },
@@ -40,13 +40,13 @@ describe("DailyCompanion cross-tab refresh", () => {
     }));
 
     await waitFor(() => {
-      expect(screen.getByText("الفاتحة — الآية ٢")).toBeInTheDocument();
+      expect(screen.getByText("سورة ١ — الآية ٢")).toBeInTheDocument();
     });
   });
 
   it("refreshes all device-local cards when another tab clears storage", async () => {
     render(<DailyCompanion />);
-    expect(await screen.findByText("الفاتحة — الآية ١")).toBeInTheDocument();
+    expect(await screen.findByText("سورة ١ — الآية ١")).toBeInTheDocument();
 
     window.localStorage.clear();
     fireEvent(window, new StorageEvent("storage", { key: null, newValue: null }));
