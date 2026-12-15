@@ -48,7 +48,7 @@ function readDone(): string[] {
     if (!value || typeof value !== "object" || Array.isArray(value)) return [];
     const record = value as { date?: unknown; done?: unknown };
     if (record.date !== todayKey() || !Array.isArray(record.done)) return [];
-    return record.done.filter((id): id is string => typeof id === "string" && ITEMS.some((item) => item.id === id));
+    return [...new Set(record.done.filter((id): id is string => typeof id === "string" && ITEMS.some((item) => item.id === id)))];
   } catch {
     return [];
   }
