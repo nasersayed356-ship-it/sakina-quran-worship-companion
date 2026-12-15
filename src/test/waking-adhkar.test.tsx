@@ -24,6 +24,15 @@ describe("WakingAdhkar", () => {
     expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveTextContent("٠ / ٣");
   });
 
+  it("shows the complete Quran passage from Aal Imran 190 through 200 separately from the adhkar checklist", () => {
+    render(<WakingAdhkar />);
+    expect(screen.getByRole("heading", { name: "آيات من سورة آل عمران" })).toBeInTheDocument();
+    expect(screen.getByText(/إِنَّ فِى خَلْقِ ٱلسَّمَـٰوَٰتِ/)).toBeInTheDocument();
+    expect(screen.getByText(/يَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟/)).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "تقدم أذكار الاستيقاظ" })).toHaveAttribute("aria-valuemax", "3");
+    expect(screen.getByText(/الآيات ١٩٠–٢٠٠/)).toBeInTheDocument();
+  });
+
   it("persists completion and restores it on the next visit", async () => {
     const first = render(<WakingAdhkar />);
     fireEvent.click(screen.getAllByRole("button", { name: "تحديد كمكتمل" })[0]!);
