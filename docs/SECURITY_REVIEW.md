@@ -537,3 +537,16 @@ This is a repository-source inventory, not a live Supabase database audit. No re
 - Supabase client/auth modules exist, but the reviewed branch has no demonstrated account UI, cloud-sync function, app data table, migration, RLS policy, or SQL policy test. The current experience must therefore be described as local storage plus user-controlled backup, not cross-device cloud sync.
 - Added `docs/ACCOUNT_AND_SYNC_DESIGN.md` as a design-only specification: category-by-category consent, local-first behavior, location and recordings excluded by default, ownership-bound RLS, server-side token verification, conflict handling, and a staged release plan.
 - No application runtime code, local storage format, Auth setting, remote database, RLS policy, or user data was changed. No build, lint, unit, SQL, browser, Android, or deployment test was run.
+
+
+## Automated regression coverage — 2026-12-15
+
+Added `src/test/server-security-headers.test.ts` to exercise the shared server response boundary. The tests assert that the baseline headers are present on:
+
+- successful SSR responses;
+- normalized h3 generic 500 error pages;
+- catastrophic SSR exceptions converted to the application error page.
+
+The assertions cover `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY`. The test suite and production build passed in CI on commit `ba07ea996689a9071423384e2bac8cbc55d023ed`.
+
+This is automated unit-level regression coverage only. It does not replace checking actual response headers through the final Cloudflare deployment, nor does it establish a Content Security Policy. CSP remains deferred until generated SSR script/style nonce or hash handling and all runtime origins are verified.
