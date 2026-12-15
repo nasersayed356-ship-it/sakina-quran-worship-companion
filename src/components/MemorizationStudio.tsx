@@ -683,6 +683,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         <p className="text-xs text-muted-foreground">
           هذه النسخة للتسميع والحفظ برواية حفص فقط. لا تُصدر حكماً على التجويد أو المخارج أو الحركات، ولا تستبدل نص المصحف الموثّق؛ التنبيهات الآلية قابلة للخطأ وتحتاج مراجعتك.
         </p>
+        <a className="text-xs text-primary underline underline-offset-4" href={`${import.meta.env.BASE_URL}licenses/THIRD_PARTY_NOTICES.md`} target="_blank" rel="noreferrer">
+          تراخيص محرك التسميع ومصادره
+        </a>
       </section>
 
       {/* Library */}
