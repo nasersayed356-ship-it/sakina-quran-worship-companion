@@ -45,7 +45,18 @@ export function WakingAdhkar() {
   const [storageWarning, setStorageWarning] = useState(false);
 
   useEffect(() => {
-    setDone(readDone());
+    const refreshForCurrentDay = () => setDone(readDone());
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") refreshForCurrentDay();
+    };
+
+    refreshForCurrentDay();
+    window.addEventListener("focus", refreshForCurrentDay);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.removeEventListener("focus", refreshForCurrentDay);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
   }, []);
 
   const toggle = (id: string) => {
@@ -66,7 +77,15 @@ export function WakingAdhkar() {
           <h2 id="waking-adhkar-title" className="text-lg font-semibold">أذكار الاستيقاظ من النوم</h2>
           <p className="text-sm text-muted-foreground">ثلاثة أذكار من حصن المسلم، مع تخريج كل ذكر.</p>
         </div>
-        <span className="rounded-full bg-secondary px-3 py-1 text-sm tabular-nums" role="status">
+        <span
+          className="rounded-full bg-secondary px-3 py-1 text-sm tabular-nums"
+          role="progressbar"
+          aria-label="تقدم أذكار الاستيقاظ"
+          aria-valuemin={0}
+          aria-valuemax={ITEMS.length}
+          aria-valuenow={done.length}
+          aria-valuetext={`${done.length.toLocaleString("ar-EG-u-nu-arab")} من ${ITEMS.length.toLocaleString("ar-EG-u-nu-arab")}`}
+        >
           {done.length.toLocaleString("ar-EG-u-nu-arab")} / {ITEMS.length.toLocaleString("ar-EG-u-nu-arab")}
         </span>
       </div>
