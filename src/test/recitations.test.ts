@@ -484,6 +484,35 @@ describe("MP3Quran live recitation catalog", () => {
     expect(() => parseRecitersResponse({ reciters: [] })).toThrow("لم يتضمن فهرس MP3Quran");
   });
 
+  it("keeps the Minshawi teaching mushaf as its own complete dynamic recording", () => {
+    const surahList = Array.from({ length: 114 }, (_, index) => index + 1).join(",");
+    const entries = parseRecitersResponse({
+      reciters: [{
+        id: 112,
+        name: "محمد صديق المنشاوي",
+        moshaf: [{
+          id: 114,
+          name: "المصحف المعلم - المصحف المعلم",
+          server: "https://server10.mp3quran.net/minsh/Almusshaf-Al-Mo-lim/",
+          surah_total: 114,
+          surah_list: surahList,
+        }],
+      }],
+    });
+    const teaching = searchReciters(entries, "المصحف المعلم")[0];
+    expect(teaching?.name).toBe("محمد صديق المنشاوي");
+    expect(teaching?.surahs).toHaveLength(114);
+    expect(audioUrl(teaching!, 114)).toBe("https://server10.mp3quran.net/minsh/Almusshaf-Al-Mo-lim/114.mp3");
+  });
+
+  it("keeps the verified Husary teaching-mushaf catalogue as a source link, not a fabricated MP3Quran entry", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    expect(library).toContain("المصحف المعلم — محمود خليل الحصري");
+    expect(library).toContain("https://audio.islamweb.com/audio/quran/souras/463/");
+    expect(library).toContain("114 مادة مفهرسة");
+    expect(library).toContain("لم نتحقق من حقوق تنزيل أو إعادة نشر التسجيلات");
+  });
+
   it("searches by both reciter name and moshaf/rewayah name", () => {
     const entries = parseRecitersResponse(payload);
     expect(searchReciters(entries, "قارئ تجريبي").map((entry) => entry.id)).toEqual(["120", "121"]);
