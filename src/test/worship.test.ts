@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "@/data/quran/quran.json";
-import { khatmaPortions, loadKhatma, loadKhatmaWithStatus, KHATMA_KEY, loadTasbihWithStatus, TASBIH_KEY, nextPrayer, prayerTimes, qiblaBearing, saveKhatma, saveTasbih, POST_PRAYER_ADHKAR } from "@/lib/worship";
+import { khatmaPortions, loadKhatma, loadKhatmaWithStatus, KHATMA_KEY, loadTasbihWithStatus, TASBIH_KEY, nextPrayer, nightTimes, prayerTimes, qiblaBearing, saveKhatma, saveTasbih, POST_PRAYER_ADHKAR } from "@/lib/worship";
 
 const makkah = { latitude: 21.4225, longitude: 39.8262 };
 const cairo = { latitude: 30.0444, longitude: 31.2357 };
@@ -21,6 +21,22 @@ describe("Worship calculations", () => {
     expect(qiblaBearing(cairo)).toBeGreaterThan(134);
     expect(qiblaBearing(cairo)).toBeLessThan(138);
     expect(Number.isFinite(qiblaBearing(makkah))).toBe(true);
+  });
+});
+
+describe("Qiyam night interval", () => {
+  it("uses today's Maghrib and the following day's Fajr for midpoint and last third", () => {
+    const date = new Date(2026, 9, 30, 12, 0, 0);
+    const today = prayerTimes(cairo, date, s);
+    const tomorrowDate = new Date(date);
+    tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+    const tomorrowFajr = prayerTimes(cairo, tomorrowDate, s).fajr;
+    const actual = nightTimes(cairo, date, s);
+    const duration = tomorrowFajr.getTime() - today.maghrib.getTime();
+    expect(actual.maghrib.getTime()).toBe(today.maghrib.getTime());
+    expect(actual.fajr.getTime()).toBe(tomorrowFajr.getTime());
+    expect(Math.abs(actual.midnight.getTime() - (today.maghrib.getTime() + duration / 2))).toBeLessThan(60_000);
+    expect(Math.abs(actual.lastThird.getTime() - (today.maghrib.getTime() + duration * (2 / 3)))).toBeLessThan(60_000);
   });
 });
 
