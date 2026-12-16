@@ -1,154 +1,79 @@
-# Sakina Quran Worship Companion
-
-Yes, begin building SAKINA, but I want a functional application,
-
-not merely a visual prototype.
-
-
-
-Start with Phase 1 and establish a production-oriented architecture
-
-that can support both a responsive web application and a future
-
-standalone Android application.
-
-
-
-IMPORTANT REQUIREMENTS:
-
-
-
-1. Build an Arabic-first application with correct RTL layout,
-
-   responsive design, and the visual identity described in my
-
-   original specification: royal blue, gold, and emerald green.
-
-
-
-2. Create a complete navigation structure for:
-
-   Home, Quran, Memorization & Recording, Qiyam Al-Layl,
-
-   Adhkar, Prayer Times, Qibla, Khatma Planner, Audio Library,
-
-   Calendar, Favorites, and Settings.
-
-
-
-3. Implement real functionality wherever possible.
-
-   Do not create fake buttons, simulated success messages,
-
-   or features that only look functional.
-
-
-
-4. Establish a reliable data architecture and persistent storage.
-
-   Explain which data is stored locally and which data requires a
-
-   backend or external service.
-
-
-
-5. For Quran content, use a verified source.
-
-   Never generate or reconstruct Quranic verses with AI.
-
-   Preserve Arabic text, diacritics, verse order, and verse numbers.
-
-   If the verified dataset is not available, clearly identify
-
-   the missing dependency instead of inventing content.
-
-
-
-6. Design the memorization and audio recording workflow carefully.
-
-   Test browser microphone permissions, recording, playback,
-
-   persistence, and deletion wherever supported.
-
-   Never upload personal recordings without explicit consent.
-
-
-
-7. Make the PWA installable where supported, with an appropriate
-
-   manifest, icons, theme colors, and service worker.
-
-   Implement offline caching only for resources that can safely
-
-   and legally be cached.
-
-
-
-8. Keep the architecture maintainable and document the technical
-
-   path for packaging the application as a standalone Android app
-
-   in the future. Do not claim that an APK or AAB has been created.
-
-
-
-9. Separate completed features from placeholders and features
-
-   requiring external APIs, verified datasets, additional code,
-
-   or native Android integration.
-
-
-
-10. Do not attempt to implement the entire application in one step.
-
-    First build and verify Phase 1:
-
-    - Project foundation
-
-    - Arabic RTL design system
-
-    - Navigation
-
-    - Responsive application shell
-
-    - Persistent settings
-
-    - PWA configuration
-
-    - Initial tests
-
-
-
-Before proceeding to the next phase, provide a concise report of
-
-what is actually implemented, what has been tested, and what
-
-remains.
-
-
-
-Start Phase 1 now.
-
-This project was built with [Lovable](https://lovable.dev).
-
-**Live app**: https://sakina-quran-worship-companion.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/3586c3b5-6952-47c3-a84b-952473c0de80).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+# سَكِينَة — SAKINA Quran & Worship Companion
+
+SAKINA is an Arabic-first Quran and worship companion designed for responsive use in desktop and mobile browsers, with Progressive Web App (PWA) installation where the hosting environment and browser support it.
+
+## Product principles
+
+- Arabic-first interface with right-to-left layout.
+- Emerald, gold, and ivory visual identity.
+- Preserve verified Quran text and metadata; never generate or alter Quranic text.
+- Distinguish verified content, external references, and features that still need review.
+- Do not claim audio download or redistribution rights unless the specific recording's license or permission has been verified.
+- Keep personal recordings and local worship data under the user's control; do not upload them without explicit consent.
+- Avoid fake controls, simulated success states, and unverified feature claims.
+- Maintain a clear separation between local browser storage and backend-dependent features.
+
+## Main application areas
+
+The current route structure includes:
+
+- Home
+- Quran reader
+- Memorization and personal recordings
+- Audio library
+- Adhkar
+- Prayer times
+- Qibla
+- Qiyam
+- Khatma planner
+- Calendar
+- Favorites
+- Settings
+
+A route existing in the codebase does not, by itself, mean every related integration or device capability has been fully verified. Refer to automated checks and hands-on device testing before describing a capability as production-ready.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+The repository uses Bun and the committed lockfile.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
+
+Quality checks:
+
+```sh
+bun run test
+bun run lint
+bun run build
+```
+
+The GitHub Actions workflow runs automated tests, ESLint, and the production build. Formatting checks are tracked separately from the ESLint rule set.
+
+## Runtime and hosting
+
+This application is built with TanStack Start and Nitro and produces client, server-side rendering (SSR), and Nitro build outputs.
+
+**GitHub Pages is a static-file host and cannot run the current SSR/server runtime as-is.** The app also currently uses root-scoped manifest and service-worker URLs (for example `/manifest.webmanifest` and `/sw.js`), which do not directly match a GitHub Pages project site served from a subpath.
+
+Do not treat a successful build as a successful deployment. A production host must support the generated server runtime, HTTPS, server-side environment variables, and the required routing behavior. The hosting target and its environment bindings must be configured and tested before publishing.
+
+## Environment and security
+
+Configure runtime environment variables in the chosen hosting provider's secret/environment settings. Never commit service-role credentials, private tokens, passwords, or other secrets.
+
+The Supabase service-role client is server-only and bypasses Row Level Security. It must never be imported into browser code or exposed to users. User-facing database access must follow the project's authenticated/RLS path.
+
+The checked-in local environment file currently contains public Supabase configuration only; keep private credentials out of tracked files and rotate any credential if it is ever exposed.
+
+## PWA and device verification
+
+PWA installation, service-worker updates, offline behavior, browser Back behavior, microphone recording, and notification behavior require hands-on testing on supported desktop browsers and Android devices. A successful CI build does not establish those device-level results.
+
+## Release discipline
+
+- Develop on the assigned feature branch.
+- Do not merge, publish, deploy, roll back, or replace the production version without explicit approval.
+- Verify the exact commit, automated checks, runtime configuration, and target-host behavior before a release.
+- Preserve existing user data and approved functionality when making changes.

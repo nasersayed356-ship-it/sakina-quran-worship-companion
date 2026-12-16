@@ -3,6 +3,7 @@ import { CalendarDays } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { formatGregorianAr, formatHijri } from "@/lib/hijri";
+import { buildCalendarDays, getNextLocalMidnight } from "@/lib/calendar";
 import { useSettings } from "@/hooks/use-settings";
 
 export const Route = createFileRoute("/calendar")({
@@ -22,8 +23,33 @@ export const Route = createFileRoute("/calendar")({
 function CalendarPage() {
   const { settings } = useSettings();
   const [today, setToday] = useState<Date | null>(null);
-  useEffect(() => setToday(new Date()), []);
-  const days = today ? Array.from({ length: 14 }, (_, i) => new Date(today.getTime() + i * 86_400_000)) : [];
+  useEffect(() => {
+    const refresh = () => setToday(new Date());
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    let midnightTimer: ReturnType<typeof window.setTimeout> | undefined;
+    const scheduleMidnightRefresh = () => {
+      const now = new Date();
+      midnightTimer = window.setTimeout(() => {
+        refresh();
+        scheduleMidnightRefresh();
+      }, Math.max(1, getNextLocalMidnight(now).getTime() - now.getTime()));
+    };
+    scheduleMidnightRefresh();
+
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      if (midnightTimer !== undefined) window.clearTimeout(midnightTimer);
+    };
+  }, []);
+  const days = today ? buildCalendarDays(today, 14) : [];
 
   return (
     <div className="space-y-6">

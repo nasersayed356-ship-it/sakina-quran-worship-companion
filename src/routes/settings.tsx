@@ -1,15 +1,9 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Settings as SettingsIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { Settings as SettingsIcon, RotateCcw, MapPin } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSettings } from "@/hooks/use-settings";
-import { arabicDigits } from "@/lib/numerals";
 import type { Settings } from "@/lib/settings";
 
 export const Route = createFileRoute("/settings")({
@@ -26,208 +20,138 @@ export const Route = createFileRoute("/settings")({
   component: SettingsPage,
 });
 
-const METHODS: { value: Settings["calculationMethod"]; label: string }[] = [
-  { value: "UmmAlQura", label: "أم القرى (مكة)" },
-  { value: "Egyptian", label: "الهيئة المصرية العامة للمساحة" },
-  { value: "MuslimWorldLeague", label: "رابطة العالم الإسلامي" },
-  { value: "Karachi", label: "جامعة العلوم الإسلامية، كراتشي" },
-  { value: "Dubai", label: "دبي" },
-  { value: "NorthAmerica", label: "أمريكا الشمالية (ISNA)" },
-];
-
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
-      <h2 className="font-semibold text-card-foreground">{title}</h2>
-      {children}
-    </section>
-  );
-}
+const fieldClass = "mt-2 min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-foreground";
+const sectionClass = "space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5";
 
 function SettingsPage() {
-  const { settings, update, reset } = useSettings();
-  const [locating, setLocating] = useState(false);
-  const navigate = useNavigate();
+  const { settings, update, reset, ready, persistenceAvailable } = useSettings();
+  const [locationStatus, setLocationStatus] = useState("");
+  const [resetStatus, setResetStatus] = useState("");
 
-  const locate = () => {
+  const updateNumber = (key: "uiFontScale" | "quranFontScale" | "hijriAdjustment", value: number) => {
+    update({ [key]: value });
+  };
+
+  const useCurrentLocation = () => {
     if (!("geolocation" in navigator)) {
-      toast.error("المتصفح لا يدعم تحديد الموقع");
+      setLocationStatus("المتصفح لا يدعم تحديد الموقع.");
       return;
     }
-    setLocating(true);
+    setLocationStatus("جارٍ تحديد الموقع…");
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        update({
-          location: {
-            latitude: Number(pos.coords.latitude.toFixed(4)),
-            longitude: Number(pos.coords.longitude.toFixed(4)),
-            label: "الموقع الحالي",
-          },
-        });
-        setLocating(false);
-        toast.success("تم حفظ الموقع على هذا الجهاز");
+      ({ coords }) => {
+        update({ location: { latitude: coords.latitude, longitude: coords.longitude, label: "الموقع الحالي" } });
+        setLocationStatus("تم حفظ إحداثيات موقعك على هذا الجهاز لاستخدامها في حساب المواقيت.");
       },
-      (err) => {
-        setLocating(false);
-        toast.error(err.code === err.PERMISSION_DENIED ? "تم رفض إذن الموقع" : "تعذّر تحديد الموقع");
+      (error) => {
+        setLocationStatus(
+          error.code === error.PERMISSION_DENIED
+            ? "لم يُسمح بالوصول إلى الموقع. يمكنك تفعيل الإذن من إعدادات المتصفح."
+            : "تعذّر تحديد الموقع الآن. تحقق من اتصال الجهاز وخدمة الموقع ثم حاول مجددًا.",
+        );
       },
-      { enableHighAccuracy: false, timeout: 15000 },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 },
     );
   };
 
+  const resetSettings = () => {
+    reset();
+    setResetStatus("أُعيدت إعدادات العرض والحساب إلى القيم الافتراضية. لم تُحذف بيانات الحفظ أو المفضلة.");
+  };
+
+  if (!ready) return <p role="status" className="py-8">جارٍ تحميل إعدادات سكينة…</p>;
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="الإعدادات"
-        icon={SettingsIcon}
-        status="ready"
-        description="تُحفظ جميع الإعدادات تلقائياً على هذا الجهاز فقط، ولا تُرسل لأي خادم."
-      />
+      <PageHeader title="الإعدادات" icon={SettingsIcon} status="ready" description="تحكم في مظهر سكينة وحجم النص وطريقة حساب مواقيت الصلاة." />
 
-      <Card title="سهولة الاستخدام">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <Label htmlFor="senior-mode">وضع كبار السن</Label>
-            <p className="mt-1 text-sm text-muted-foreground">خط أكبر، أزرار أوضح، وقائمة مبسطة بالأقسام الأساسية.</p>
-          </div>
-          <Switch id="senior-mode" dir="ltr" checked={settings.seniorMode} onCheckedChange={(v) => update({ seniorMode: v })} />
-        </div>
-        <Button
-          variant="outline"
-          onClick={() => {
-            update({ onboardingDone: false });
-            void navigate({ to: "/" });
-          }}
-        >
-          عرض المقدمة التعريفية مرة أخرى
-        </Button>
-      </Card>
+      {persistenceAvailable === false && (
+        <p role="status" className="rounded-xl border border-gold/40 bg-gold/10 p-3 text-sm leading-6">
+          تعذّر التأكد من حفظ الإعدادات في هذا المتصفح. ستظل التغييرات ظاهرة خلال الجلسة الحالية، لكن قد لا تبقى بعد إغلاق المتصفح.
+        </p>
+      )}
 
-      <Card title="المظهر">
+      <section className={sectionClass} aria-labelledby="appearance-title">
+        <h2 id="appearance-title" className="font-semibold text-card-foreground">المظهر وسهولة القراءة</h2>
+        <label className="block text-sm font-medium">
+          نمط العرض
+          <select className={fieldClass} value={settings.theme} onChange={(event) => update({ theme: event.target.value as Settings["theme"] })}>
+            <option value="system">حسب الجهاز</option>
+            <option value="light">فاتح</option>
+            <option value="dark">داكن</option>
+          </select>
+        </label>
+
+        <label className="block text-sm font-medium">
+          حجم خط الواجهة: {Math.round(settings.uiFontScale * 100)}٪
+          <input className="mt-3 w-full accent-primary" type="range" min="0.85" max="1.4" step="0.05" value={settings.uiFontScale}
+            onChange={(event) => updateNumber("uiFontScale", Number(event.target.value))} />
+        </label>
+
+        <label className="block text-sm font-medium">
+          حجم خط القرآن: {Math.round(settings.quranFontScale * 100)}٪
+          <input className="mt-3 w-full accent-primary" type="range" min="0.8" max="2" step="0.05" value={settings.quranFontScale}
+            onChange={(event) => updateNumber("quranFontScale", Number(event.target.value))} />
+        </label>
+
+        <label className="flex min-h-12 items-center gap-3 rounded-xl border border-border p-3 text-sm font-medium">
+          <input type="checkbox" className="size-5 accent-primary" checked={settings.seniorMode}
+            onChange={(event) => update({ seniorMode: event.target.checked })} />
+          وضع كبار السن (خط أكبر وأزرار أوضح وقائمة مبسطة)
+        </label>
+      </section>
+
+      <section className={sectionClass} aria-labelledby="prayer-settings-title">
+        <h2 id="prayer-settings-title" className="font-semibold text-card-foreground">إعدادات مواقيت الصلاة</h2>
+        <label className="block text-sm font-medium">
+          طريقة حساب المواقيت
+          <select className={fieldClass} value={settings.calculationMethod}
+            onChange={(event) => update({ calculationMethod: event.target.value as Settings["calculationMethod"] })}>
+            <option value="UmmAlQura">أم القرى</option>
+            <option value="Egyptian">الهيئة المصرية العامة للمساحة</option>
+            <option value="MuslimWorldLeague">رابطة العالم الإسلامي</option>
+            <option value="Karachi">كراتشي</option>
+            <option value="NorthAmerica">أمريكا الشمالية</option>
+            <option value="Dubai">دبي</option>
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          المذهب لحساب العصر
+          <select className={fieldClass} value={settings.madhab}
+            onChange={(event) => update({ madhab: event.target.value as Settings["madhab"] })}>
+            <option value="shafi">الشافعي (ظل واحد)</option>
+            <option value="hanafi">الحنفي (ظلّان)</option>
+          </select>
+        </label>
         <div className="space-y-2">
-          <Label>السمة</Label>
-          <Select value={settings.theme} onValueChange={(v) => update({ theme: v as Settings["theme"] })}>
-            <SelectTrigger className="w-full sm:w-64">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="system">حسب النظام</SelectItem>
-              <SelectItem value="light">فاتح</SelectItem>
-              <SelectItem value="dark">داكن</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-3">
-          <Label>حجم خط الواجهة: {arabicDigits(Math.round(settings.uiFontScale * 100))}٪</Label>
-          <Slider
-            dir="rtl"
-            min={0.85}
-            max={1.4}
-            step={0.05}
-            value={[settings.uiFontScale]}
-            onValueChange={([v]) => v !== undefined && update({ uiFontScale: v })}
-          />
-        </div>
-        <div className="space-y-3">
-          <Label>حجم خط المصحف: {arabicDigits(Math.round(settings.quranFontScale * 100))}٪</Label>
-          <Slider
-            dir="rtl"
-            min={0.8}
-            max={2}
-            step={0.1}
-            value={[settings.quranFontScale]}
-            onValueChange={([v]) => v !== undefined && update({ quranFontScale: v })}
-          />
-          <p className="rounded-lg bg-muted p-3 text-center font-quran text-foreground" aria-label="معاينة الخط">
-            معاينة حجم الخط
+          <p className="text-sm font-medium">الموقع المحفوظ</p>
+          <p className="text-sm text-muted-foreground">
+            {settings.location
+              ? `${settings.location.label ?? "موقع محفوظ"} — ${settings.location.latitude.toFixed(3)}, ${settings.location.longitude.toFixed(3)}`
+              : "لم يُحفظ موقع بعد. يمكن حساب المواقيت بعد تحديد موقعك."}
           </p>
-          <p className="text-xs text-muted-foreground">المعاينة نص عادي وليست آية؛ لن يُعرض نص قرآني إلا من مصدر موثّق.</p>
-        </div>
-      </Card>
-
-      <Card title="الموقع ومواقيت الصلاة">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={locate} disabled={locating}>
-            {locating ? "جارٍ التحديد…" : "تحديد موقعي"}
-          </Button>
-          {settings.location ? (
-            <>
-              <span className="text-sm text-muted-foreground" dir="ltr">
-                {arabicDigits(settings.location.latitude)}، {arabicDigits(settings.location.longitude)}
-              </span>
-              <Button variant="outline" size="sm" onClick={() => update({ location: null })}>
-                حذف الموقع
-              </Button>
-            </>
-          ) : (
-            <span className="text-sm text-muted-foreground">لم يُحدَّد موقع</span>
-          )}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>طريقة الحساب</Label>
-            <Select
-              value={settings.calculationMethod}
-              onValueChange={(v) => update({ calculationMethod: v as Settings["calculationMethod"] })}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {METHODS.map((m) => (
-                  <SelectItem key={m.value} value={m.value}>
-                    {m.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" onClick={useCurrentLocation}><MapPin className="me-2 size-4" />تحديد موقعي الحالي</Button>
+            {settings.location && <Button type="button" variant="outline" onClick={() => update({ location: null })}>مسح الموقع</Button>}
           </div>
-          <div className="space-y-2">
-            <Label>المذهب (لوقت العصر)</Label>
-            <Select value={settings.madhab} onValueChange={(v) => update({ madhab: v as Settings["madhab"] })}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="shafi">الجمهور (شافعي، مالكي، حنبلي)</SelectItem>
-                <SelectItem value="hanafi">حنفي</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {locationStatus && <p role="status" className="text-sm text-muted-foreground">{locationStatus}</p>}
         </div>
-        <p className="text-xs text-muted-foreground">تُستخدم هذه الإعدادات في مواقيت الصلاة وقيام الليل واتجاه القبلة، وتُحسب على جهازك فقط.</p>
-      </Card>
+      </section>
 
-      <Card title="التاريخ الهجري">
-        <div className="space-y-2">
-          <Label>تعديل التاريخ الهجري</Label>
-          <Select
-            value={String(settings.hijriAdjustment)}
-            onValueChange={(v) => update({ hijriAdjustment: Number(v) })}
-          >
-            <SelectTrigger className="w-full sm:w-64">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {[-2, -1, 0, 1, 2].map((n) => (
-                <SelectItem key={n} value={String(n)}>
-                  {n === 0 ? "بدون تعديل" : `${n > 0 ? "+" : ""}${arabicDigits(n)} يوم`}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </Card>
+      <section className={sectionClass} aria-labelledby="calendar-settings-title">
+        <h2 id="calendar-settings-title" className="font-semibold text-card-foreground">التقويم الهجري</h2>
+        <label className="block text-sm font-medium">
+          تعديل التاريخ: {settings.hijriAdjustment > 0 ? "+" : ""}{settings.hijriAdjustment} يوم
+          <input className="mt-3 w-full accent-primary" type="range" min="-2" max="2" step="1" value={settings.hijriAdjustment}
+            onChange={(event) => updateNumber("hijriAdjustment", Number(event.target.value))} />
+        </label>
+        <p className="text-xs leading-5 text-muted-foreground">يُستخدم التعديل في عرض التاريخ الهجري داخل سكينة، ولا يغيّر التاريخ الميلادي.</p>
+      </section>
 
-      <Button
-        variant="outline"
-        onClick={() => {
-          reset();
-          toast.success("تمت إعادة الإعدادات الافتراضية");
-        }}
-      >
-        إعادة الإعدادات الافتراضية
-      </Button>
+      <div className="space-y-2">
+        <Button type="button" variant="outline" onClick={resetSettings}><RotateCcw className="me-2 size-4" />استعادة الإعدادات الافتراضية</Button>
+        {resetStatus && <p role="status" className="text-sm text-muted-foreground">{resetStatus}</p>}
+      </div>
     </div>
   );
 }

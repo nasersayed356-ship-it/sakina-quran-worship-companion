@@ -1,11 +1,12 @@
-import { Link, useLocation } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
+import { Link, useLocation, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { ArrowRight, Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { NAV_ITEMS } from "@/lib/nav";
+import { isNavItemActive, NAV_ITEMS } from "@/lib/nav";
 import { useSettings } from "@/hooks/use-settings";
 import { cn } from "@/lib/utils";
+import { navigateBackOrHome } from "@/lib/navigation";
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
@@ -16,7 +17,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label="القائمة الرئيسية" className="flex flex-col gap-1">
       {items.map((item) => {
-        const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+        const active = isNavItemActive(pathname, item.to);
         return (
           <Link
             key={item.to}
@@ -41,7 +42,10 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           type="button"
           onClick={() => setShowAll((v) => !v)}
           aria-expanded={showAll}
-          className="mt-2 rounded-lg border border-sidebar-border px-3 py-2.5 text-start text-sm text-sidebar-foreground hover:bg-sidebar-accent"
+          className={cn(
+            "mt-2 rounded-lg border border-sidebar-border px-3 py-2.5 text-start text-sm text-sidebar-foreground hover:bg-sidebar-accent",
+            settings.seniorMode && "py-3.5 text-base font-medium",
+          )}
         >
           {showAll ? "عرض الأقسام الأساسية فقط" : "عرض جميع الأقسام"}
         </Button>
@@ -53,7 +57,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 function Brand() {
   return (
     <Link to="/" className="flex items-center gap-3">
-      <img src="/icons/icon-192.png" alt="" width={40} height={40} className="size-10 rounded-xl" />
+      <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" width={40} height={40} className="size-10 rounded-xl" />
       <div>
         <div className="font-display text-2xl leading-none text-gold">سكينة</div>
         <div className="mt-1 text-xs text-sidebar-foreground/70">رفيقك في القرآن والذكر</div>
@@ -65,10 +69,20 @@ function Brand() {
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const { settings } = useSettings();
+  const router = useRouter();
+  const canGoBack = useRouterState({ select: () => router.history.canGoBack() });
+  const navigate = useNavigate();
   const primary = NAV_ITEMS.filter((i) => i.primary);
 
   return (
     <div className="min-h-screen bg-background">
+      <a
+        href="#main-content"
+        className="sr-only focus-visible:fixed focus-visible:start-4 focus-visible:top-4 focus-visible:z-[60] focus-visible:block focus-visible:rounded-lg focus-visible:bg-primary focus-visible:px-4 focus-visible:py-3 focus-visible:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+      >
+        تخطي إلى المحتوى الرئيسي
+      </a>
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col gap-6 overflow-y-auto border-e border-sidebar-border bg-sidebar p-4 lg:flex">
         <Brand />
         <NavList />
@@ -79,9 +93,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger
             aria-label="فتح القائمة"
-            className="rounded-lg p-2 text-sidebar-foreground hover:bg-sidebar-accent"
+            className="min-h-12 min-w-12 rounded-lg p-3 text-sidebar-foreground hover:bg-sidebar-accent"
           >
-            <Menu className="size-6" />
+            <Menu className="size-6" aria-hidden="true" />
           </SheetTrigger>
           <SheetContent side="right" className="w-72 overflow-y-auto border-sidebar-border bg-sidebar p-4">
             <SheetHeader className="p-0 pb-4">
@@ -92,8 +106,30 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Sheet>
       </header>
 
-      <main className="pb-24 lg:ms-64 lg:pb-8">
-        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:py-10">{children}</div>
+      <main id="main-content" tabIndex={-1} className="scroll-mt-20 pb-24 outline-none focus-visible:outline-none lg:ms-64 lg:pb-8">
+        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:py-10">
+          {pathname !== "/" && (
+            <div className="mb-4 flex justify-start">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() =>
+                  navigateBackOrHome(
+                    canGoBack,
+                    () => router.history.back(),
+                    () => void navigate({ to: "/" }),
+                  )
+                }
+                aria-label="الرجوع إلى الصفحة السابقة أو الرئيسية"
+                className="min-h-11 gap-2 text-primary hover:bg-primary/10"
+              >
+                <ArrowRight className="size-4" aria-hidden />
+                رجوع
+              </Button>
+            </div>
+          )}
+          {children}
+        </div>
       </main>
 
       <nav
@@ -101,13 +137,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {primary.map((item) => {
-          const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+          const active = isNavItemActive(pathname, item.to);
           return (
             <Link
               key={item.to}
               to={item.to}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center gap-1 py-2 text-[11px]",
+                "flex min-h-12 flex-col items-center justify-center gap-1 px-1 py-2 text-xs",
+                settings.seniorMode && "min-h-14 text-sm font-medium",
                 active ? "text-primary" : "text-muted-foreground",
               )}
             >
