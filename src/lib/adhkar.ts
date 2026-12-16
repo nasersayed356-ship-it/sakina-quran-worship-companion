@@ -111,8 +111,8 @@ const SHARED_DUA = "الْمُلْكُ لِلَّهِ وَالْحَمْدُ ل�
 
 export const MORNING_DUA = {
   text: `أَصْبَحْنَا وَأَصْبَحَ ${SHARED_DUA}`,
-  source: "صحيح مسلم 2723",
-  sourceUrl: "https://sunnah.com/muslim:2723",
+  source: "صحيح مسلم 2723ب",
+  sourceUrl: "https://sunnah.com/muslim:2723b",
 } as const;
 
 export const EVENING_DUA = {
