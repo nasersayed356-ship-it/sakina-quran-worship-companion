@@ -12,7 +12,12 @@ export function QuranNotesLibrary({ data, onOpen }: { data: QuranData; onOpen: (
   const [storageError, setStorageError] = useState(false);
 
   useEffect(() => {
-    const result = readQuranNotes(window.localStorage);
+    let result: ReturnType<typeof readQuranNotes>;
+    try {
+      result = readQuranNotes(window.localStorage);
+    } catch {
+      result = { notes: {}, status: "unavailable" };
+    }
     setNotes(result.notes);
     setStorageError(result.status === "corrupt" || result.status === "unavailable");
     setReady(true);
@@ -27,8 +32,13 @@ export function QuranNotesLibrary({ data, onOpen }: { data: QuranData; onOpen: (
   }).sort((a, b) => a.position.surah - b.position.surah || a.position.ayah - b.position.ayah);
 
   const remove = (position: VersePosition) => {
-    if (!saveQuranNote(window.localStorage, position, "")) {
-      toast.error("تعذّر حذف الملاحظة؛ لم نغيّر البيانات القديمة");
+    try {
+      if (!saveQuranNote(window.localStorage, position, "")) {
+        toast.error("تعذّر حذف الملاحظة؛ لم نغيّر البيانات القديمة");
+        return;
+      }
+    } catch {
+      toast.error("تعذّر الوصول إلى التخزين؛ لم نغيّر الملاحظات القديمة");
       return;
     }
     setNotes((current) => {
