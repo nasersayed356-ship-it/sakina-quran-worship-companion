@@ -126,7 +126,7 @@ export function groupRecitersByPerson(recitations: Reciter[]): ReciterPerson[] {
 }
 
 export function reciterPersonById(recitations: Reciter[], id: string): ReciterPerson | undefined {
-  if (!/^\\d+$/.test(id)) return undefined;
+  if (!/^\d+$/.test(id)) return undefined;
   const numericId = Number(id);
   if (!Number.isSafeInteger(numericId) || numericId < 1) return undefined;
   return groupRecitersByPerson(recitations).find((person) => person.id === numericId);
