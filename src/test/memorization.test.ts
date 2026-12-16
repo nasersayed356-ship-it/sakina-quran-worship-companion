@@ -16,7 +16,7 @@ import {
   type RecordingMeta,
   type ReviewItem,
 } from "@/lib/memorization";
-import { deleteRecording, exportRecordingsForBackup, getRecordingAudio, importRecordingsWithoutOverwrite, listRecordings, listRecordingsWithStatus, saveRecording, updateRecordingMeta } from "@/lib/recordings-db";
+import { appendRecordingDraftChunk, createRecordingDraft, deleteRecordingDraft, exportRecordingDraftsForBackup, getRecordingDraftAudio, importRecordingDraftsWithoutOverwrite, listRecordingDrafts, deleteRecording, exportRecordingsForBackup, getRecordingAudio, importRecordingsWithoutOverwrite, listRecordings, listRecordingsWithStatus, saveRecording, updateRecordingMeta, updateRecordingDraftDuration } from "@/lib/recordings-db";
 import { validateQuran } from "@/lib/quran";
 import quranJson from "@/data/quran/quran.json";
 
@@ -108,6 +108,52 @@ describe("recording metadata", () => {
     expect(recordingMetaSchema.safeParse(meta({ surah: 200 })).success).toBe(false);
     expect(recordingMetaSchema.safeParse(meta({ from: 8, to: 3 })).success).toBe(false);
     expect(recordingMetaSchema.safeParse(meta({ from: 3, to: 3 })).success).toBe(true);
+  });
+});
+
+
+describe("crash-recoverable recording drafts", () => {
+  let factory: IDBFactory;
+  beforeEach(() => { factory = new IDBFactory(); });
+
+  it("persists ordered audio chunks and recovers the complete draft", async () => {
+    const original = meta({ id: "draft-1", durationMs: null });
+    await createRecordingDraft(original, factory);
+    await appendRecordingDraftChunk("draft-1", 0, new Blob(["first"], { type: "audio/webm" }), factory);
+    await appendRecordingDraftChunk("draft-1", 1, new Blob(["second"], { type: "audio/webm" }), factory);
+    await updateRecordingDraftDuration("draft-1", 2400, factory);
+
+    const drafts = await listRecordingDrafts(factory);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]?.chunkCount).toBe(2);
+    expect(drafts[0]?.durationMs).toBe(2400);
+    expect(await (await getRecordingDraftAudio("draft-1", factory))?.text()).toBe("firstsecond");
+  });
+
+  it("rejects out-of-order chunks and does not create a false recoverable draft", async () => {
+    await createRecordingDraft(meta({ id: "draft-order" }), factory);
+    await expect(appendRecordingDraftChunk("draft-order", 1, new Blob(["late"]), factory)).rejects.toThrow("appended in order");
+    expect(await getRecordingDraftAudio("draft-order", factory)).toBeNull();
+  });
+
+  it("exports and restores draft chunks without overwriting an existing draft", async () => {
+    const source = new IDBFactory();
+    const target = new IDBFactory();
+    await createRecordingDraft(meta({ id: "draft-backup" }), source);
+    await appendRecordingDraftChunk("draft-backup", 0, new Blob(["backup-part"], { type: "audio/webm" }), source);
+    const backup = await exportRecordingDraftsForBackup(source);
+    expect(backup).toHaveLength(1);
+    expect(await importRecordingDraftsWithoutOverwrite(backup, target)).toEqual({ imported: 1, skipped: 0 });
+    expect(await importRecordingDraftsWithoutOverwrite(backup, target)).toEqual({ imported: 0, skipped: 1 });
+    expect(await (await getRecordingDraftAudio("draft-backup", target))?.text()).toBe("backup-part");
+  });
+
+  it("deletes draft metadata and all its chunks together", async () => {
+    await createRecordingDraft(meta({ id: "draft-delete" }), factory);
+    await appendRecordingDraftChunk("draft-delete", 0, new Blob(["part"]), factory);
+    await deleteRecordingDraft("draft-delete", factory);
+    expect(await listRecordingDrafts(factory)).toHaveLength(0);
+    expect(await getRecordingDraftAudio("draft-delete", factory)).toBeNull();
   });
 });
 
