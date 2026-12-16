@@ -438,28 +438,58 @@ export async function deleteRecordingDraft(id: string, factory?: IDBFactory): Pr
 }
 
 export async function exportRecordingDraftsForBackup(factory?: IDBFactory): Promise<RecordingDraftBackupItem[]> {
-  const drafts = await listRecordingDrafts(factory);
-  const items: RecordingDraftBackupItem[] = [];
-  for (const meta of drafts) {
-    const audio = await getRecordingDraftAudio(meta.id, factory);
-    if (!audio) throw new Error("لا يمكن إنشاء نسخة كاملة: يوجد تسجيل غير مكتمل أو أجزاء تالفة.");
-    const db = await openDb(factory);
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction([DRAFT_META_STORE, DRAFT_CHUNK_STORE], "readonly");
+    const done = txDone(tx);
+    let rawMetas: unknown[];
+    let rawChunks: unknown[];
     try {
-      const tx = db.transaction(DRAFT_CHUNK_STORE, "readonly");
-      const done = txDone(tx);
-      const raw = await req(tx.objectStore(DRAFT_CHUNK_STORE).index("byDraftId").getAll(meta.id));
-      await done;
-      const chunks = raw
-        .map((item) => (item as { sequence: number; blob: Blob }).blob)
-        .filter((chunk) => chunk instanceof Blob && chunk.size > 0);
-      if (chunks.length !== meta.chunkCount) throw new Error("لا يمكن إنشاء نسخة كاملة: أجزاء التسجيل غير مكتملة.");
-      items.push({ meta, chunks });
-    } finally {
-      db.close();
+      [rawMetas, rawChunks] = await Promise.all([
+        req(tx.objectStore(DRAFT_META_STORE).getAll()),
+        req(tx.objectStore(DRAFT_CHUNK_STORE).getAll()),
+      ]);
+    } catch (error) {
+      try { await done; } catch { /* consume failed transaction */ }
+      throw error;
     }
-    void audio;
+    await done;
+
+    const metas = new Map<string, RecordingDraftMeta>();
+    for (const raw of rawMetas) {
+      const parsed = recordingDraftMetaSchema.safeParse(raw);
+      if (!parsed.success || metas.has(parsed.data?.id ?? "")) {
+        throw new Error("لا يمكن إنشاء نسخة كاملة: بيانات التسجيلات غير المكتملة تالفة أو مكررة.");
+      }
+      metas.set(parsed.data.id, parsed.data);
+    }
+
+    const chunksByDraft = new Map<string, Array<{ sequence: number; blob: Blob }>>();
+    for (const raw of rawChunks) {
+      if (typeof raw !== "object" || raw === null) {
+        throw new Error("لا يمكن إنشاء نسخة كاملة: توجد أجزاء تسجيل تالفة.");
+      }
+      const item = raw as { draftId?: unknown; sequence?: unknown; blob?: unknown };
+      if (typeof item.draftId !== "string" || !metas.has(item.draftId) ||
+          !Number.isSafeInteger(item.sequence) || (item.sequence as number) < 0 ||
+          !(item.blob instanceof Blob) || item.blob.size <= 0) {
+        throw new Error("لا يمكن إنشاء نسخة كاملة: توجد أجزاء تسجيل يتيمة أو تالفة.");
+      }
+      const group = chunksByDraft.get(item.draftId) ?? [];
+      group.push({ sequence: item.sequence as number, blob: item.blob });
+      chunksByDraft.set(item.draftId, group);
+    }
+
+    return [...metas.values()].sort((a, b) => a.id.localeCompare(b.id)).map((meta) => {
+      const stored = (chunksByDraft.get(meta.id) ?? []).sort((a, b) => a.sequence - b.sequence);
+      if (stored.length !== meta.chunkCount || stored.some((chunk, index) => chunk.sequence !== index)) {
+        throw new Error("لا يمكن إنشاء نسخة كاملة: أجزاء التسجيل غير مكتملة أو غير مرتبة.");
+      }
+      return { meta, chunks: stored.map((chunk) => chunk.blob) };
+    });
+  } finally {
+    db.close();
   }
-  return items;
 }
 
 export async function importRecordingDraftsWithoutOverwrite(
