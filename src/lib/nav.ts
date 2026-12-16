@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Library,
   Mic,
   Moon,
   Sparkles,
@@ -20,6 +21,7 @@ export type NavItem = {
   to:
     | "/"
     | "/quran"
+    | "/knowledge"
     | "/memorization"
     | "/qiyam"
     | "/adhkar"
@@ -40,6 +42,7 @@ export type NavItem = {
 
 export const NAV_ITEMS: NavItem[] = [
   { to: "/", essential: true, label: "الرئيسية", icon: Home, status: "ready", primary: true },
+  { to: "/knowledge", label: "المكتبة والتدبر", icon: Library, status: "partial" },
   { to: "/quran", essential: true, label: "القرآن الكريم", icon: BookOpen, status: "ready", primary: true },
   { to: "/memorization", label: "التسميع والحفظ", icon: Mic, status: "ready" },
   { to: "/qiyam", label: "قيام الليل", icon: Moon, status: "ready" },
