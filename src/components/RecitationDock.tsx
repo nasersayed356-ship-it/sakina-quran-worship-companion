@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Pause, Play, SkipBack, SkipForward, X, RotateCcw, Volume2 } from "lucide-react";
+import { Pause, Play, SkipBack, SkipForward, X, RotateCcw, Volume2, Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { audioTime, type Reciter } from "@/lib/recitations";
@@ -16,6 +16,8 @@ type RecitationDockProps = {
   duration: number;
   volume: number;
   volumeSupported: boolean;
+  repeatSurah: boolean;
+  onToggleRepeat: () => void;
   canPrevious: boolean;
   canNext: boolean;
   onPrevious: () => void;
@@ -37,6 +39,8 @@ export function RecitationDock({
   duration,
   volume,
   volumeSupported,
+  repeatSurah,
+  onToggleRepeat,
   canPrevious,
   canNext,
   onPrevious,
@@ -59,6 +63,9 @@ export function RecitationDock({
           </div>
           <Button variant="ghost" size="icon" aria-label="السورة السابقة" title="السورة السابقة" disabled={!canPrevious} onClick={onPrevious}>
             <SkipBack />
+          </Button>
+          <Button variant={repeatSurah ? "secondary" : "ghost"} size="icon" aria-label={repeatSurah ? "إيقاف تكرار السورة" : "تكرار السورة"} aria-pressed={repeatSurah} title={repeatSurah ? "تكرار السورة مفعّل" : "تكرار السورة"} onClick={onToggleRepeat}>
+            <Repeat />
           </Button>
           <Button size="icon" aria-label={playing ? "إيقاف التلاوة مؤقتًا" : "تشغيل التلاوة"} title={playing ? "إيقاف مؤقت" : "تشغيل"} onClick={onToggle}>
             {playing ? <Pause /> : <Play />}
