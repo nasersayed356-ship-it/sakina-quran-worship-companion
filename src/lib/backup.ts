@@ -11,6 +11,10 @@ import {
   exportRecordingsForBackup,
   importRecordingsWithoutOverwrite,
   type RecordingBackupItem,
+  exportRecordingDraftsForBackup,
+  importRecordingDraftsWithoutOverwrite,
+  listRecordingDrafts,
+  deleteRecordingDraft,
   recordingsSupported,
 } from "@/lib/recordings-db";
 
@@ -45,6 +49,18 @@ const backupSchema = z.object({
   version: z.literal(BACKUP_VERSION),
   createdAt: z.string().datetime(),
   localData: localDataSchema,
+  recordingDrafts: z.array(z.object({
+    meta: z.object({ ...recordingMetaSchema.shape, chunkCount: z.number().int().min(0).max(100_000), updatedAt: z.string().datetime() }),
+    chunksBase64: z.array(z.string().min(1).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/)).max(100_000),
+  })).default([]).superRefine((items, context) => {
+    const seen = new Set<string>();
+    items.forEach((item, index) => {
+      if (seen.has(item.meta.id)) context.addIssue({ code: z.ZodIssueCode.custom, message: "Backup contains duplicate recording draft IDs", path: [index, "meta", "id"] });
+      seen.add(item.meta.id);
+      if (item.chunksBase64.length !== item.meta.chunkCount) context.addIssue({ code: z.ZodIssueCode.custom, message: "Recording draft chunk count does not match metadata", path: [index, "chunksBase64"] });
+      if (!validBackupVerseRange(item.meta.surah, item.meta.from, item.meta.to)) context.addIssue({ code: z.ZodIssueCode.custom, message: "Recording draft range is outside the verified surah verse count", path: [index, "meta"] });
+    });
+  }),
   recordings: z.array(z.object({
     meta: recordingMetaSchema,
     audioBase64: z.string().min(1).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
@@ -73,6 +89,8 @@ export type BackupRestoreResult = {
   importedRecordings: number;
   skippedRecordings: number;
   incompleteSkipped: number;
+  importedRecordingDrafts: number;
+  skippedRecordingDrafts: number;
 };
 
 function validBackupVerseRange(surah: number, from: number, to: number): boolean {
@@ -148,6 +166,7 @@ export async function createSakinaBackup(storage: Pick<Storage, "getItem">): Pro
 
   if (!recordingsSupported()) throw new Error("المتصفح لا يدعم مكتبة التسجيلات؛ لا يمكن ضمان نسخة احتياطية كاملة.");
   const recordings = await exportRecordingsForBackup();
+  const recordingDrafts = await exportRecordingDraftsForBackup();
   const createdAt = new Date().toISOString();
   const encoder = new TextEncoder();
   const emptyBackupSize = encoder.encode(JSON.stringify({
@@ -156,6 +175,7 @@ export async function createSakinaBackup(storage: Pick<Storage, "getItem">): Pro
     createdAt,
     localData,
     recordings: [],
+    recordingDrafts: [],
   })).byteLength;
   // The empty JSON already includes the array brackets; add each encoded item to that exact baseline.
   let projectedPlaintextBytes = emptyBackupSize;
@@ -166,9 +186,19 @@ export async function createSakinaBackup(storage: Pick<Storage, "getItem">): Pro
       throw new Error("حجم النسخة يتجاوز الحد الآمن البالغ 36 ميجابايت قبل التشفير؛ لم يتم تحميل التسجيلات إلى الذاكرة.");
     }
   }
+  for (const draft of recordingDrafts) {
+    const metaBytes = encoder.encode(JSON.stringify({ meta: draft.meta, chunksBase64: [] })).byteLength;
+    projectedPlaintextBytes += metaBytes;
+    for (const chunk of draft.chunks) projectedPlaintextBytes += Math.ceil(chunk.size / 3) * 4 + 2;
+    if (projectedPlaintextBytes > MAX_BACKUP_PLAINTEXT_BYTES) throw new Error("حجم النسخة يتجاوز الحد الآمن البالغ 36 ميجابايت قبل التشفير؛ لم يتم تحميل التسجيلات المرحلية إلى الذاكرة.");
+  }
   if (projectedPlaintextBytes > MAX_BACKUP_PLAINTEXT_BYTES) {
     throw new Error("حجم النسخة يتجاوز الحد الآمن البالغ 36 ميجابايت قبل التشفير.");
   }
+  const encodedDrafts = await Promise.all(recordingDrafts.map(async ({ meta, chunks }) => ({
+    meta,
+    chunksBase64: await Promise.all(chunks.map(async (chunk) => bytesToBase64(new Uint8Array(await chunk.arrayBuffer())))),
+  })));
   const encoded = await Promise.all(recordings.map(async ({ meta, audio }) => ({
     meta,
     audioBase64: bytesToBase64(new Uint8Array(await audio.arrayBuffer())),
@@ -179,6 +209,7 @@ export async function createSakinaBackup(storage: Pick<Storage, "getItem">): Pro
     createdAt,
     localData,
     recordings: encoded,
+    recordingDrafts: encodedDrafts,
   });
 }
 
@@ -246,7 +277,18 @@ export async function restoreSakinaBackup(
     throw new Error("تعذّرت كتابة البيانات المحلية؛ أوقفنا الاستعادة وأزلنا ما أمكن من الإضافات الجزئية.");
   }
 
+  let importedDraftIds: string[] = [];
   try {
+    const existingDraftIds = new Set((await listRecordingDrafts()).map((draft) => draft.id));
+    const draftItems = parsed.recordingDrafts.map(({ meta, chunksBase64 }) => ({
+      meta,
+      chunks: chunksBase64.map((encoded) => {
+        const bytes = base64ToBytes(encoded);
+        return new Blob([bytes.buffer as ArrayBuffer], { type: meta.mimeType || "application/octet-stream" });
+      }),
+    }));
+    const draftResult = await importRecordingDraftsWithoutOverwrite(draftItems);
+    importedDraftIds = draftItems.filter((item) => !existingDraftIds.has(item.meta.id)).map((item) => item.meta.id);
     const items: RecordingBackupItem[] = parsed.recordings.map(({ meta, audioBase64 }) => ({
       meta,
       audio: (() => {
@@ -261,8 +303,13 @@ export async function restoreSakinaBackup(
       importedRecordings: result.imported,
       skippedRecordings: result.skipped,
       incompleteSkipped: result.incompleteSkipped,
+      importedRecordingDrafts: draftResult.imported,
+      skippedRecordingDrafts: draftResult.skipped,
     };
   } catch (error) {
+    for (const id of importedDraftIds) {
+      try { await deleteRecordingDraft(id); } catch { /* best-effort rollback */ }
+    }
     for (const key of restoredKeys) {
       try { storage.removeItem(key); } catch { /* best-effort rollback */ }
     }
