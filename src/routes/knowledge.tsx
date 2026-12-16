@@ -126,6 +126,7 @@ function KnowledgePage() {
   const [notes, setNotes] = useState<StudyNote[]>([]);
   const [storageReady, setStorageReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [qiraatProgress, setQiraatProgress] = useState<string[]>([]);
 
   useEffect(() => {
@@ -165,20 +166,29 @@ function KnowledgePage() {
     const cleanSource = source.trim();
     if (!cleanTitle || !cleanCenter || cleanBranches.length === 0) return;
     if ([cleanTitle, cleanCenter, cleanSource, ...cleanBranches].some((value) => value.length > MAX_TEXT)) return;
-    if (notes.length >= MAX_NOTES) {
-      setStorageError(true);
-      return;
+    if (editingId) {
+      const next = notes.map((note) => note.id === editingId ? {
+        ...note, kind, title: cleanTitle, center: cleanCenter,
+        branches: cleanBranches, source: cleanSource,
+      } : note);
+      persist(next);
+      setEditingId(null);
+    } else {
+      if (notes.length >= MAX_NOTES) {
+        setStorageError(true);
+        return;
+      }
+      const next: StudyNote[] = [{
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        kind,
+        title: cleanTitle,
+        center: cleanCenter,
+        branches: cleanBranches,
+        source: cleanSource,
+        createdAt: new Date().toISOString(),
+      }, ...notes];
+      persist(next);
     }
-    const next: StudyNote[] = [{
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      kind,
-      title: cleanTitle,
-      center: cleanCenter,
-      branches: cleanBranches,
-      source: cleanSource,
-      createdAt: new Date().toISOString(),
-    }, ...notes];
-    persist(next);
     setTitle("");
     setCenter("");
     setBranchesText("");
@@ -187,6 +197,25 @@ function KnowledgePage() {
 
   function removeStudy(id: string) {
     persist(notes.filter((note) => note.id !== id));
+    if (editingId === id) cancelEdit();
+  }
+
+  function startEdit(note: StudyNote) {
+    setKind(note.kind);
+    setEditingId(note.id);
+    setTitle(note.title);
+    setCenter(note.center);
+    setBranchesText(note.branches.join("\\n"));
+    setSource(note.source);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setTitle("");
+    setCenter("");
+    setBranchesText("");
+    setSource("");
   }
 
   function toggleQiraatTopic(topic: string) {
@@ -273,7 +302,7 @@ function KnowledgePage() {
 
       <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
         <div>
-          <h2 className="font-display text-2xl">إنشاء خريطة أو بطاقة دراسة</h2>
+          <h2 className="font-display text-2xl">{editingId ? "تعديل بطاقة الدراسة" : "إنشاء خريطة أو بطاقة دراسة"}</h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">اكتب عنوانًا، ثم الفكرة المركزية، ثم كل فرع في سطر مستقل. يمكنك حفظ مرجع المادة للرجوع إليه.</p>
         </div>
         <form onSubmit={saveStudy} className="space-y-3">
@@ -297,7 +326,7 @@ function KnowledgePage() {
             <input value={source} onChange={(event) => setSource(event.target.value)} maxLength={MAX_TEXT}
               className="w-full rounded-lg border border-input bg-background px-3 py-2.5" placeholder="اسم الكتاب أو رابط المصدر ورقم الصفحة." />
           </label>
-          <Button type="submit" disabled={!storageReady || !title.trim() || !center.trim() || !branchesText.trim()}>حفظ الدراسة على هذا الجهاز</Button>
+          <div className="flex flex-wrap gap-2"><Button type="submit" disabled={!storageReady || !title.trim() || !center.trim() || !branchesText.trim()}>{editingId ? "حفظ التعديلات" : "حفظ الدراسة على هذا الجهاز"}</Button>{editingId && <Button type="button" variant="outline" onClick={cancelEdit}>إلغاء التعديل</Button>}</div>
           {storageError && <p role="alert" className="text-sm text-destructive">تعذّر الحفظ أو وصلت إلى الحد الأقصى. تحقق من مساحة المتصفح ثم حاول مجددًا.</p>}
           <p className="text-xs text-muted-foreground">لا تُرفع هذه الملاحظات إلى خادم ولا تتم مزامنتها بين الأجهزة. احرص على الاحتفاظ بنسخة من ملاحظاتك المهمة.</p>
         </form>
@@ -315,9 +344,9 @@ function KnowledgePage() {
               <article key={note.id} className="space-y-3 rounded-xl border border-border bg-card p-4">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-semibold">{note.title}</h3>
-                  <Button type="button" variant="ghost" size="icon" aria-label={`حذف ${note.title}`} onClick={() => removeStudy(note.id)}>
+                  <div className="flex shrink-0 gap-1"><Button type="button" variant="outline" size="sm" onClick={() => startEdit(note)} aria-label={`تعديل ${note.title}`}>تعديل</Button><Button type="button" variant="ghost" size="icon" aria-label={`حذف ${note.title}`} onClick={() => removeStudy(note.id)}>
                     <Trash2 className="size-4" aria-hidden />
-                  </Button>
+                  </Button></div>
                 </div>
                 <div className="rounded-lg bg-muted/60 p-3 text-sm leading-7">
                   <p className="font-semibold text-primary">{note.center}</p>
