@@ -155,7 +155,7 @@ export function TasbihView() {
   return <div className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{TASBIH.map((d) => { const c = counts[d.id] ?? 0; return <div key={d.id} className={card + " text-center space-y-2"}>
       <p className="font-display text-2xl">{d.text}</p>
-      <button type="button" aria-label={`تسبيح: ${d.text}`} onClick={() => set({ ...counts, [d.id]: c + 1 })} className={"mx-auto grid size-24 place-items-center rounded-full text-3xl tabular-nums " + (c >= d.target ? "bg-emerald text-emerald-foreground" : "bg-primary text-primary-foreground")}>{c.toLocaleString("ar-EG-u-nu-arab")}</button>
+      <button type="button" aria-label={`تسبيح: ${d.text}`} onClick={() => set({ ...counts, [d.id]: Math.min(d.target, c + 1) })} disabled={c >= d.target} className={"mx-auto grid size-24 place-items-center rounded-full text-3xl tabular-nums " + (c >= d.target ? "bg-emerald text-emerald-foreground" : "bg-primary text-primary-foreground")}>{c.toLocaleString("ar-EG-u-nu-arab")}</button>
       <p className="text-xs text-muted-foreground">{c >= d.target ? "اكتمل العدد" : `الهدف ${d.target.toLocaleString("ar-EG-u-nu-arab")}`}</p>
       <Button variant="ghost" size="sm" aria-label={`تصفير عداد ${d.text}`} onClick={() => set({ ...counts, [d.id]: 0 })}><RotateCcw />تصفير</Button>
     </div>; })}</div>
