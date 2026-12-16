@@ -26,16 +26,18 @@ The versioned JSON backup includes only the app-owned local keys below:
 - `sakina.adhkar.waking.v1` (daily waking-adhkar completion progress)
 - `sakina.quran.notes.v1` (validated verse-linked study notes; corrupt notes stop export rather than being omitted)
 - `sakina.adhkar.daily.v1` (validated morning/evening progress history; corrupt data stops export)
-- Memorization recordings: validated metadata plus the original audio Blob encoded as Base64
+- Completed memorization recordings: validated metadata plus the original audio Blob encoded as Base64
+- In-progress memorization recording drafts: validated draft metadata plus every ordered, non-empty audio chunk encoded as Base64; orphaned, duplicate, corrupt, or incomplete draft data stops export rather than being silently omitted
 
 Authentication credentials and session tokens (including Supabase/preview authentication storage), server-side records, Quran source files, cached application assets, and browser history are not exported. Authentication state is intentionally excluded: restoring a backup must not copy a login session or credentials to another browser or device.
 
 ## Safety rules
 
 - Export stops if any supported local dataset or recording metadata/audio pair is corrupt or incomplete. It must not silently create a partial backup.
-- The import parser validates the format version, every supported local dataset, recording metadata, and Base64 syntax before changing storage.
+- The import parser validates the format version, every supported local dataset, completed-recording metadata, draft metadata, chunk counts, verse ranges, and Base64 syntax before changing storage.
 - Restore is merge-only: an existing local-storage key is skipped; an existing recording ID in either IndexedDB store is skipped. Existing values are never overwritten.
-- Recording metadata and audio are imported together in one IndexedDB read/write transaction. A failed request aborts that transaction.
+- Completed recording metadata and audio are imported together in one IndexedDB read/write transaction. A failed request aborts that transaction.
+- Draft metadata and its ordered audio chunks are validated and imported without overwriting existing draft IDs. Draft import reports the exact IDs it added so a later failure can attempt to remove only those newly added drafts.
 - Newly added local-storage keys are rolled back on a later restore failure where the browser permits removal. This is best-effort because localStorage and IndexedDB cannot share one atomic transaction.
 - The restore flow asks for confirmation and reloads the app after a successful import so in-memory settings are reloaded.
 
