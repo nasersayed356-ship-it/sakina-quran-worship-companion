@@ -9,7 +9,7 @@ export const quranNotesSchema = z.record(z.string(), z.string().max(5000)).super
     context.addIssue({ code: "custom", message: "Too many Quran notes" });
   }
   for (const [key, value] of entries) {
-    const match = /^(\\d{1,3}):(\\d{1,3})$/.exec(key);
+    const match = /^(\d{1,3}):(\d{1,3})$/.exec(key);
     const position = match ? { surah: Number(match[1]), ayah: Number(match[2]) } : null;
     if (!position || !validPositionByCounts(position) || !value.trim()) {
       context.addIssue({ code: "custom", message: "Invalid Quran note entry", path: [key] });
