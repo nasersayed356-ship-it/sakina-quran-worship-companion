@@ -394,7 +394,7 @@ function SettingsPage() {
                   ? ""
                   : "\nتنبيه: هذا ملف قديم غير مشفّر. لا تتابع إلا إذا كنت تثق بمصدره.";
                 const accepted = window.confirm(
-                  `النسخة بتاريخ ${date}. تحتوي ${Object.keys(backup.localData).length} مجموعات بيانات و${backup.recordings.length} تسجيلات صوتية. ستُضاف البيانات غير الموجودة فقط، وستُترك بيانات هذا الجهاز كما هي.${legacyWarning} هل تريد المتابعة؟`,
+                  `النسخة بتاريخ ${date}. تحتوي ${Object.keys(backup.localData).length} مجموعات بيانات و${backup.recordings.length} تسجيلات مكتملة و${backup.recordingDrafts.length} مسودات تسجيل صوتي. ستُضاف البيانات غير الموجودة فقط، وستُترك بيانات هذا الجهاز كما هي.${legacyWarning} هل تريد المتابعة؟`,
                 );
                 if (!accepted) return;
                 const result = await restoreSakinaBackup(backup, window.localStorage);
@@ -439,6 +439,7 @@ function SettingsPage() {
                 <p className="text-sm font-medium">التسجيلات الصوتية</p>
                 <p className="mt-1 text-sm text-muted-foreground">تم استيراد: {restoreReport.importedRecordings} تسجيلات</p>
                 <p className="text-sm text-muted-foreground">تم تجاوز: {restoreReport.skippedRecordings} تسجيلات لوجود المعرّف مسبقًا على هذا الجهاز</p>
+                <p className="mt-2 text-sm text-muted-foreground">مسودات الحفظ الصوتية: استُوردت {restoreReport.importedRecordingDrafts}، وتُركت كما هي {restoreReport.skippedRecordingDrafts} لوجودها مسبقًا.</p>
                 {restoreReport.incompleteSkipped > 0 && (
                   <p role="alert" className="mt-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
                     تنبيه: {restoreReport.incompleteSkipped} معرّفًا متعارضًا لديه بيانات غير مكتملة (بيانات وصفية بلا ملف صوتي، أو ملف صوتي بلا بيانات وصفية). لم نستبدل أو نحذف أي جزء؛ افحص التسجيلات على الجهاز يدويًا قبل اتخاذ أي إجراء.
