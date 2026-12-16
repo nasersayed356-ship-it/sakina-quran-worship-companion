@@ -13,7 +13,6 @@ import {
   type RecordingBackupItem,
   exportRecordingDraftsForBackup,
   importRecordingDraftsWithoutOverwrite,
-  listRecordingDrafts,
   deleteRecordingDraft,
   recordingsSupported,
 } from "@/lib/recordings-db";
@@ -279,7 +278,6 @@ export async function restoreSakinaBackup(
 
   let importedDraftIds: string[] = [];
   try {
-    const existingDraftIds = new Set((await listRecordingDrafts()).map((draft) => draft.id));
     const draftItems = parsed.recordingDrafts.map(({ meta, chunksBase64 }) => ({
       meta,
       chunks: chunksBase64.map((encoded) => {
@@ -288,7 +286,7 @@ export async function restoreSakinaBackup(
       }),
     }));
     const draftResult = await importRecordingDraftsWithoutOverwrite(draftItems);
-    importedDraftIds = draftItems.filter((item) => !existingDraftIds.has(item.meta.id)).map((item) => item.meta.id);
+    importedDraftIds = draftResult.importedIds;
     const items: RecordingBackupItem[] = parsed.recordings.map(({ meta, audioBase64 }) => ({
       meta,
       audio: (() => {
