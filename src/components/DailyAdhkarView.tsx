@@ -25,15 +25,23 @@ export function DailyAdhkarView() {
   }, []);
 
   useEffect(() => {
-    try {
-      const result = loadDailyAdhkar(window.localStorage, period);
-      setCounts(result.counts);
-      setStorageStatus(result.status);
-      setError(false);
-    } catch {
-      setCounts({});
-      setStorageStatus("unavailable");
-    }
+    const refresh = () => {
+      try {
+        const result = loadDailyAdhkar(window.localStorage, period);
+        setCounts(result.counts);
+        setStorageStatus(result.status);
+        setError(false);
+      } catch {
+        setCounts({});
+        setStorageStatus("unavailable");
+      }
+    };
+    refresh();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === DAILY_ADHKAR_STORAGE_KEY || event.key === null) refresh();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, [period, today]);
 
   const update = (id: string, value: number) => {
