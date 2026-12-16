@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Headphones, Play, Search, BookOpen, RefreshCw } from "lucide-react";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/PageHeader";
 import { useRecitations } from "@/components/RecitationPlayer";
-import { recitationsQuery, searchReciters, type Reciter } from "@/lib/recitations";
+import { groupRecitersByPerson, recitationsQuery, searchReciterPeople, type ReciterPerson } from "@/lib/recitations";
 import { searchSurahs, type QuranData } from "@/lib/quran";
 import { formatV4Riwayah, formatV4Style, searchV4Recitations, v4RecitationsQuery, v4RecitersQuery } from "@/lib/mp3quran-v4";
 
@@ -634,7 +634,8 @@ export function ReciterLibrary() {
   const v4 = useQuery({ ...v4RecitationsQuery, enabled: showV4 });
   const v4Reciters = useQuery({ ...v4RecitersQuery, enabled: showV4 });
   const v4ReciterByCode = new Map((v4Reciters.data ?? []).map((reciter) => [reciter.code, reciter]));
-  const list = searchReciters(data ?? [], query);
+  const people = groupRecitersByPerson(data ?? []);
+  const list = searchReciterPeople(people, query);
   const v4List = searchV4Recitations(v4.data ?? [], v4Reciters.data ?? [], query);
   return <div className="space-y-6">
     <PageHeader title="القرّاء والتلاوات" icon={Headphones} status={data ? "ready" : "partial"} />
@@ -642,7 +643,10 @@ export function ReciterLibrary() {
     {isLoading && <p role="status" className="py-8 text-center text-muted-foreground">جارٍ جلب القراء والمصاحف من المصدر…</p>}
     {isError && <div role="alert" className="space-y-3 rounded-lg border border-destructive/40 p-4 text-sm"><p>تعذّر جلب فهرس القراء. تحقق من الاتصال ثم أعد المحاولة؛ لم نستبدل البيانات ببيانات تخمينية.</p><Button variant="outline" onClick={() => { void refetch(); }}><RefreshCw />إعادة المحاولة</Button></div>}
     {!isLoading && !isError && !list.length && <p role="status" className="py-8 text-center text-muted-foreground">{query ? "لا يوجد قارئ أو مصحف مطابق للبحث." : "لا توجد مصاحف متاحة في الفهرس حاليًا."}</p>}
-    {!!list.length && <div className="grid gap-3 sm:grid-cols-2">{list.map((r) => <Link key={r.id} to="/audio/reciter/$reciterId" params={{ reciterId: r.id }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div className="min-w-0"><h2 className="font-display text-2xl">{r.name}</h2><p className="mt-1 text-xs text-muted-foreground">{r.moshafName}</p><p className="mt-1 text-xs text-muted-foreground">{r.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة متاحة في هذا المصحف</p></div></Link>)}</div>}
+    {!!list.length && <div className="grid gap-3 sm:grid-cols-2">{list.map((person) => {
+      const surahCoverage = new Set(person.recitations.flatMap((item) => item.surahs)).size;
+      return <Link key={person.id} to="/audio/reciter/$reciterId" params={{ reciterId: String(person.id) }} className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 hover:border-gold"><Headphones className="size-7 shrink-0 text-primary" /><div className="min-w-0"><h2 className="font-display text-2xl">{person.name}</h2><p className="mt-1 text-xs text-muted-foreground">{person.recitations.length.toLocaleString("ar-EG-u-nu-arab")} مصحف/تسجيل مفهرس</p><p className="mt-1 text-xs text-muted-foreground">{surahCoverage.toLocaleString("ar-EG-u-nu-arab")} سورة متاحة عبر تسجيلاته</p></div></Link>;
+    })}</div>}
     <section className="space-y-3 rounded-lg border border-border p-4" aria-labelledby="v4-catalogue-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h2 id="v4-catalogue-title" className="font-display text-xl">فهرس التلاوات الموسّع (تجريبي)</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">مصدر v4 مستقل للمعاينة والمقارنة فقط؛ لا يغيّر مشغّل v3 ولا يتيح تشغيلًا أو تنزيلًا.</p></div>
@@ -668,24 +672,55 @@ export function ReciterLibrary() {
   </div>;
 }
 
-export function ReciterDetail({ reciter, data }: { reciter: Reciter; data: QuranData }) {
+export function ReciterDetail({ reciter, data }: { reciter: ReciterPerson; data: QuranData }) {
   const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState(reciter.recitations[0]?.id ?? "");
   const player = useRecitations();
-  const surahs = searchSurahs(data.surahs, query).filter((s) => reciter.surahs.includes(s.id));
+
+  useEffect(() => {
+    setSelectedId(reciter.recitations[0]?.id ?? "");
+    setQuery("");
+  }, [reciter.id]);
+
+  const selected = reciter.recitations.find((item) => item.id === selectedId) ?? reciter.recitations[0];
+  const surahs = selected
+    ? searchSurahs(data.surahs, query).filter((surah) => selected.surahs.includes(surah.id))
+    : [];
+
   return <div className="space-y-6">
-    <Button asChild variant="outline"><Link to="/audio"><Headphones />جميع القراء والمصاحف</Link></Button>
+    <Button asChild variant="outline"><Link to="/audio"><Headphones />جميع القراء</Link></Button>
     <PageHeader title={reciter.name} icon={Headphones} status="ready" />
-    <div className="rounded-lg border border-border bg-card p-3">
-      <p className="font-medium">{reciter.moshafName}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{reciter.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة متاحة من أصل ١١٤ سورة</p>
-      {reciter.surahs.length === 114 && <p className="mt-1 text-xs text-primary">الفهرس يعلن توفر السور الـ114 لهذا المصحف؛ لم نتحقق بعد من تشغيل كل ملف على حدة.</p>}
-    </div>
+    {reciter.recitations.length > 1 && (
+      <label className="block space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
+        <span className="font-medium">اختر المصحف أو التسجيل</span>
+        <select
+          aria-label="اختيار المصحف أو التسجيل"
+          className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+          value={selected?.id ?? ""}
+          onChange={(event) => { setSelectedId(event.target.value); setQuery(""); }}
+        >
+          {reciter.recitations.map((item) => (
+            <option key={item.id} value={item.id}>{item.moshafName}</option>
+          ))}
+        </select>
+      </label>
+    )}
+    {selected && (
+      <div className="rounded-lg border border-border bg-card p-3">
+        <p className="font-medium">{selected.moshafName}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{selected.surahs.length.toLocaleString("ar-EG-u-nu-arab")} سورة متاحة من أصل ١١٤ سورة</p>
+        {selected.declaredSurahTotal !== null && selected.declaredSurahTotal !== selected.surahs.length && (
+          <p role="status" className="mt-1 text-xs text-muted-foreground">عدد السور المعلن من المصدر ({selected.declaredSurahTotal.toLocaleString("ar-EG-u-nu-arab")}) يختلف عن قائمة السور الفعلية؛ نعتمد القائمة الفعلية في التشغيل.</p>
+        )}
+        {selected.surahs.length === 114 && <p className="mt-1 text-xs text-primary">الفهرس يعلن توفر السور الـ114 لهذا المصحف؛ لم نتحقق بعد من تشغيل كل ملف على حدة.</p>}
+      </div>
+    )}
     <Input aria-label="بحث عن سورة للقارئ" placeholder="بحث عن سورة" value={query} onChange={(e) => setQuery(e.target.value)} />
-    {!surahs.length ? <p role="status">لا توجد سور مطابقة.</p> : <div className="divide-y divide-border">{surahs.map((s) => <div key={s.id} className="flex items-center gap-3 py-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-secondary text-primary">{s.id.toLocaleString("ar-EG-u-nu-arab")}</span>
-      <div className="min-w-0 flex-1"><h2 className="font-display text-2xl">{s.name}</h2><p className="text-xs text-muted-foreground">{s.count.toLocaleString("ar-EG-u-nu-arab")} آية</p></div>
-      <Button asChild variant="ghost" size="icon" title="فتح في المصحف"><Link aria-label={`قراءة سورة ${s.name}`} to="/quran" search={{ surah: s.id, ayah: 1 }}><BookOpen /></Link></Button>
-      <Button variant={player.track?.reciter.id === reciter.id && player.track.surah === s.id ? "default" : "outline"} size="icon" title={`تشغيل سورة ${s.name}`} aria-label={`تشغيل سورة ${s.name}`} onClick={() => player.play({ reciter, surah: s.id, name: s.name })}><Play /></Button>
+    {!surahs.length ? <p role="status">لا توجد سور مطابقة لهذا المصحف.</p> : <div className="divide-y divide-border">{surahs.map((surah) => <div key={surah.id} className="flex items-center gap-3 py-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-secondary text-primary">{surah.id.toLocaleString("ar-EG-u-nu-arab")}</span>
+      <div className="min-w-0 flex-1"><h2 className="font-display text-2xl">{surah.name}</h2><p className="text-xs text-muted-foreground">{surah.count.toLocaleString("ar-EG-u-nu-arab")} آية</p></div>
+      <Button asChild variant="ghost" size="icon" title="فتح في المصحف"><Link aria-label={`قراءة سورة ${surah.name}`} to="/quran" search={{ surah: surah.id, ayah: 1 }}><BookOpen /></Link></Button>
+      <Button variant={player.track?.reciter.id === selected?.id && player.track.surah === surah.id ? "default" : "outline"} size="icon" title={`تشغيل سورة ${surah.name}`} aria-label={`تشغيل سورة ${surah.name}`} disabled={!selected} onClick={() => { if (selected) player.play({ reciter: selected, surah: surah.id, name: surah.name }); }}><Play /></Button>
     </div>)}</div>}
     <AudioSourceNote />
   </div>;
