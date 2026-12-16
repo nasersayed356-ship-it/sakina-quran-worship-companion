@@ -32,7 +32,12 @@ export function QuranStudyTools({
       setNoteReady(true);
       return;
     }
-    const result = readQuranNotes(window.localStorage);
+    let result: ReturnType<typeof readQuranNotes>;
+    try {
+      result = readQuranNotes(window.localStorage);
+    } catch {
+      result = { notes: {}, status: "unavailable" };
+    }
     if (result.status === "corrupt" || result.status === "unavailable") {
       setNote("");
       setNoteError(true);
@@ -56,11 +61,15 @@ export function QuranStudyTools({
 
   const saveNote = () => {
     if (selectedId === undefined) return;
-    if (saveQuranNote(window.localStorage, { surah, ayah: selectedId }, note)) {
-      setNoteError(false);
-      toast.success("تم حفظ الملاحظة على هذا الجهاز");
-    } else {
-      toast.error("تعذّر الحفظ؛ حافظنا على الملاحظات القديمة ولم نستبدل البيانات التالفة");
+    try {
+      if (saveQuranNote(window.localStorage, { surah, ayah: selectedId }, note)) {
+        setNoteError(false);
+        toast.success("تم حفظ الملاحظة على هذا الجهاز");
+      } else {
+        toast.error("تعذّر الحفظ؛ حافظنا على الملاحظات القديمة ولم نستبدل البيانات التالفة");
+      }
+    } catch {
+      toast.error("تعذّر الوصول إلى تخزين الجهاز؛ لم نغيّر الملاحظات القديمة");
     }
   };
 
