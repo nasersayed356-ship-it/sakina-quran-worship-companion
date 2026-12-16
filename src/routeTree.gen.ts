@@ -21,6 +21,8 @@ import { Route as QiblaRouteImport } from './routes/qibla'
 import { Route as QiyamRouteImport } from './routes/qiyam'
 import { Route as QuranRouteImport } from './routes/quran'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as LibraryRouteImport } from './routes/library'
+import { Route as RadioHeritageRouteImport } from './routes/radio-heritage'
 import { Route as AudioReciterReciterIdRouteImport } from './routes/audio.reciter.$reciterId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -83,6 +85,16 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RadioHeritageRoute = RadioHeritageRouteImport.update({
+  id: '/radio-heritage',
+  path: '/radio-heritage',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AudioReciterReciterIdRoute = AudioReciterReciterIdRouteImport.update({
   id: '/reciter/$reciterId',
   path: '/reciter/$reciterId',
@@ -96,6 +108,12 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
+  '/library': typeof LibraryRoute
+  '/radio-heritage': typeof RadioHeritageRoute
+  '/library': typeof LibraryRoute
+  '/radio-heritage': typeof RadioHeritageRoute
+  '/library': typeof LibraryRoute
+  '/radio-heritage': typeof RadioHeritageRoute
   '/memorization': typeof MemorizationRoute
   '/prayer-times': typeof PrayerTimesRoute
   '/qibla': typeof QiblaRoute
@@ -144,6 +162,12 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/favorites'
     | '/khatma'
+    | '/library'
+    | '/radio-heritage'
+    | '/library'
+    | '/radio-heritage'
+    | '/library'
+    | '/radio-heritage'
     | '/memorization'
     | '/prayer-times'
     | '/qibla'
@@ -190,6 +214,8 @@ export interface RootRouteChildren {
   CalendarRoute: typeof CalendarRoute
   FavoritesRoute: typeof FavoritesRoute
   KhatmaRoute: typeof KhatmaRoute
+  LibraryRoute: typeof LibraryRoute
+  RadioHeritageRoute: typeof RadioHeritageRoute
   MemorizationRoute: typeof MemorizationRoute
   PrayerTimesRoute: typeof PrayerTimesRoute
   QiblaRoute: typeof QiblaRoute
@@ -284,6 +310,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/radio-heritage': {
+      id: '/radio-heritage'
+      path: '/radio-heritage'
+      fullPath: '/radio-heritage'
+      preLoaderRoute: typeof RadioHeritageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/audio/reciter/$reciterId': {
       id: '/audio/reciter/$reciterId'
       path: '/reciter/$reciterId'
@@ -317,6 +357,8 @@ const rootRouteChildren: RootRouteChildren = {
   QiyamRoute: QiyamRoute,
   QuranRoute: QuranRoute,
   SettingsRoute: SettingsRoute,
+  LibraryRoute: LibraryRoute,
+  RadioHeritageRoute: RadioHeritageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
