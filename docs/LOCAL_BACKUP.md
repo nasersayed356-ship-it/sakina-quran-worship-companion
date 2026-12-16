@@ -25,6 +25,7 @@ The versioned JSON backup includes only the app-owned local keys below:
 - `sakina.memorization.review.v1`
 - `sakina.adhkar.waking.v1` (daily waking-adhkar completion progress)
 - `sakina.quran.notes.v1` (validated verse-linked study notes; corrupt notes stop export rather than being omitted)
+- `sakina.adhkar.daily.v1` (validated morning/evening progress history; corrupt data stops export)
 - Memorization recordings: validated metadata plus the original audio Blob encoded as Base64
 
 Authentication credentials and session tokens (including Supabase/preview authentication storage), server-side records, Quran source files, cached application assets, and browser history are not exported. Authentication state is intentionally excluded: restoring a backup must not copy a login session or credentials to another browser or device.
