@@ -32,6 +32,12 @@ export const recordingMetaSchema = z.object({
 });
 export type RecordingMeta = z.infer<typeof recordingMetaSchema>;
 
+export const recordingDraftMetaSchema = recordingMetaSchema.extend({
+  chunkCount: z.number().int().min(0).max(100_000),
+  updatedAt: z.string().datetime(),
+});
+export type RecordingDraftMeta = z.infer<typeof recordingDraftMetaSchema>;
+
 export type RecordingSelection = Pick<RecordingMeta, "surah" | "surahName" | "from" | "to">;
 
 /** Capture the exact Quran range at microphone-start time, before async permission prompts. */
