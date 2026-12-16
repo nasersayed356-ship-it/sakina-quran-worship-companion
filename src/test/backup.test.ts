@@ -5,7 +5,7 @@ import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup, serializeSa
 import { defaultSettings, SETTINGS_STORAGE_KEY } from "@/lib/settings";
 import { READING_STORAGE_KEY } from "@/lib/quran-storage";
 import { WAKING_ADHKAR_STORAGE_KEY } from "@/lib/waking-adhkar";
-import { saveRecording, getRecordingAudio, listRecordings } from "@/lib/recordings-db";
+import { saveRecording, getRecordingAudio, listRecordings, createRecordingDraft, appendRecordingDraftChunk, getRecordingDraftAudio, listRecordingDrafts } from "@/lib/recordings-db";
 import type { RecordingMeta } from "@/lib/memorization";
 
 function memoryStorage(): Storage {
@@ -390,7 +390,7 @@ describe("SAKINA local backup", () => {
     vi.stubGlobal("indexedDB", targetDbFactory);
     await listRecordings(targetDbFactory);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = targetDbFactory.open("sakina.memorization.v1", 1);
+      const request = targetDbFactory.open("sakina.memorization.v1", 2);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -407,6 +407,24 @@ describe("SAKINA local backup", () => {
     expect(result.importedRecordings).toBe(0);
     expect(result.incompleteSkipped).toBe(1);
     expect(await getRecordingAudio(recording.id)).toBeNull();
+  });
+
+  it("backs up and restores unfinished recording drafts with their ordered audio chunks", async () => {
+    const sourceStorage = memoryStorage();
+    await createRecordingDraft(recording);
+    await appendRecordingDraftChunk(recording.id, 0, new Blob(["draft-part-1"], { type: "audio/webm" }));
+    await appendRecordingDraftChunk(recording.id, 1, new Blob(["draft-part-2"], { type: "audio/webm" }));
+
+    const backup = await createSakinaBackup(sourceStorage);
+    expect(backup.recordingDrafts).toHaveLength(1);
+    expect(backup.recordingDrafts[0]?.chunksBase64).toHaveLength(2);
+
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const restored = await restoreSakinaBackup(backup, memoryStorage());
+    expect(restored.importedRecordingDrafts).toBe(1);
+    expect(restored.skippedRecordingDrafts).toBe(0);
+    expect((await listRecordingDrafts()).map((draft) => draft.id)).toContain(recording.id);
+    expect(await (await getRecordingDraftAudio(recording.id))?.text()).toBe("draft-part-1draft-part-2");
   });
 
   it("restores recording blobs when the destination has no matching ID", async () => {
