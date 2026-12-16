@@ -13,6 +13,7 @@ claim that the listed features are released.
 |---|---|
 | PR #19 — keep Back inside SAKINA | Ported the guarded in-app Back action: use internal history when available, otherwise return to the SAKINA home route. Added helper and regression tests. |
 | PR #20 — whole-surah repeat | Ported the accessible repeat toggle to the current persistent player and bound it to the audio element's native loop behavior. The seven additional names from that older branch were not copied: the current branch already uses the live MP3Quran v3 moshaf catalogue and a separate v4 metadata preview, so the old hard-coded list is not an equivalent data-model change. |
+| PR #1 — teaching mushaf catalogue | The live MP3Quran v3 catalogue already exposes Minshawi's teaching mushaf as a separate recording with 114-surah coverage; added a regression fixture for its exact server and coverage. Added a link-only Islamweb catalogue entry for Husary's 114 teaching-mushaf materials because that source is not part of the MP3Quran v3 feed. No audio is rehosted and no download rights are implied. |
 | PR #2 — radio heritage and Islamic library | Ported the Egyptian Quran Radio heritage index and Islamic library index as source-link portals. Added both routes to navigation, generated route types, and routing tests. They link to original sources; they do not host or redistribute audio/books, and the catalogues remain partial. |
 | PR #21 — Quran study notes and hide/reveal | Ported verse-linked notes, a notes library, and in-session hide/reveal memorization controls. Hardened note-key/verse validation and corrupt-storage handling; included the notes key in encrypted backup and added export-validation tests. Hidden-verse selection is session-only and is not claimed as persistent. |
 | PR #24 — daily adhkar and post-prayer completion | Ported the authenticated 99+1 post-prayer sequence from Sahih Muslim 597a and an explicitly partial morning/evening starter set. Replaced the draft's many date-specific storage keys with one validated history key included in encrypted backup. Arabic texts/counts are source-linked; this is not the complete Hisn al-Muslim collection. |
@@ -40,7 +41,7 @@ claim that the listed features are released.
 
 - Complete the app-wide inventory of localStorage, IndexedDB, and other persisted user data; ensure every supported user-progress store is backed up or explicitly documented as excluded.
 - Validate the PWA on real desktop Chromium and physical Android Chrome: install, update, cold start, offline fallback, return online, and storage persistence.
-- Complete Quran study-note and daily-adhkar integration only after non-destructive storage and backup/restore coverage is in place.
+- Complete restore-flow and UI/device validation for Quran study notes and daily adhkar; their progress stores are now included in backup export validation.
 - Review the full recitation catalogue and the audio-source/rights boundaries; do not claim every file was played or every download is licensed.
 - Review any smart-recitation model and its exact dependencies, source licenses, offline asset behavior, and position-confidence safeguards before enabling it.
 - Run CI against the exact final commit. CI success does not establish a deployed site or real-device verification.
