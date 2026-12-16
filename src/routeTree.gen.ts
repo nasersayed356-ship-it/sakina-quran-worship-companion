@@ -108,7 +108,6 @@ export interface FileRoutesByFullPath {
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
   '/knowledge': typeof KnowledgeRoute
-  '/knowledge': typeof KnowledgeRoute
   '/settings': typeof SettingsRoute
   '/audio/reciter/$reciterId': typeof AudioReciterReciterIdRoute
 }
@@ -141,6 +140,7 @@ export interface FileRoutesById {
   '/qibla': typeof QiblaRoute
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
+  '/knowledge': typeof KnowledgeRoute
   '/settings': typeof SettingsRoute
   '/audio/reciter/$reciterId': typeof AudioReciterReciterIdRoute
 }
@@ -174,6 +174,7 @@ export interface FileRouteTypes {
     | '/qibla'
     | '/qiyam'
     | '/quran'
+    | '/knowledge'
     | '/settings'
     | '/audio/reciter/$reciterId'
   id:
@@ -189,6 +190,7 @@ export interface FileRouteTypes {
     | '/qibla'
     | '/qiyam'
     | '/quran'
+    | '/knowledge'
     | '/settings'
     | '/audio/reciter/$reciterId'
   fileRoutesById: FileRoutesById
