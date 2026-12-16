@@ -3,6 +3,7 @@ import { QURAN_VERSE_COUNTS, validPositionByCounts } from "@/lib/quran";
 import { settingsSchema } from "@/lib/settings";
 import { WAKING_ADHKAR_STORAGE_KEY, wakingAdhkarProgressSchema } from "@/lib/waking-adhkar";
 import { QURAN_NOTES_STORAGE_KEY, readQuranNotes } from "@/lib/quran-study";
+import { DAILY_ADHKAR_STORAGE_KEY, dailyAdhkarProgressSchema } from "@/lib/adhkar";
 import { readReading, READING_STORAGE_KEY } from "@/lib/quran-storage";
 import { readReviewList, recordingMetaSchema, REVIEW_STORAGE_KEY } from "@/lib/memorization";
 import { loadKhatmaWithStatus, loadTasbihWithStatus, KHATMA_KEY, TASBIH_KEY } from "@/lib/worship";
@@ -25,6 +26,7 @@ const BACKUP_KEYS = [
   REVIEW_STORAGE_KEY,
   WAKING_ADHKAR_STORAGE_KEY,
   QURAN_NOTES_STORAGE_KEY,
+  DAILY_ADHKAR_STORAGE_KEY,
 ] as const;
 
 const localDataSchema = z.object({
@@ -35,6 +37,7 @@ const localDataSchema = z.object({
   [REVIEW_STORAGE_KEY]: z.string().optional(),
   [WAKING_ADHKAR_STORAGE_KEY]: z.string().optional(),
   [QURAN_NOTES_STORAGE_KEY]: z.string().optional(),
+  [DAILY_ADHKAR_STORAGE_KEY]: z.string().optional(),
 }).strict();
 
 const backupSchema = z.object({
@@ -107,6 +110,8 @@ function parseStoredValue(key: typeof BACKUP_KEYS[number], raw: string): boolean
       return wakingAdhkarProgressSchema.safeParse(value).success;
     case QURAN_NOTES_STORAGE_KEY:
       return readQuranNotes(storage).status === "ok";
+    case DAILY_ADHKAR_STORAGE_KEY:
+      return dailyAdhkarProgressSchema.safeParse(value).success;
   }
   return false;
 }
