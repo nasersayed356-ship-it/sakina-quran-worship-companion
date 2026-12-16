@@ -16,7 +16,7 @@ export function validRange(data: QuranData, r: VerseRange): boolean {
   return Boolean(s && r.from >= 1 && r.to >= r.from && r.to <= s.count);
 }
 
-export const recordingMetaSchema = z.object({
+const recordingMetaObjectSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1).max(200),
   surah: z.number().int().min(1).max(114),
@@ -26,16 +26,21 @@ export const recordingMetaSchema = z.object({
   createdAt: z.string().min(1),
   durationMs: z.number().nonnegative().nullable().default(null),
   mimeType: z.string().default(""),
-}).refine((recording) => recording.to >= recording.from, {
-  message: "Recording end verse must not precede its start verse",
-  path: ["to"],
 });
+
+const validRecordingRange = (recording: { from: number; to: number }) => recording.to >= recording.from;
+const recordingRangeIssue = {
+  message: "Recording end verse must not precede its start verse",
+  path: ["to"] as const,
+};
+
+export const recordingMetaSchema = recordingMetaObjectSchema.refine(validRecordingRange, recordingRangeIssue);
 export type RecordingMeta = z.infer<typeof recordingMetaSchema>;
 
-export const recordingDraftMetaSchema = recordingMetaSchema.extend({
+export const recordingDraftMetaSchema = recordingMetaObjectSchema.extend({
   chunkCount: z.number().int().min(0).max(100_000),
   updatedAt: z.string().datetime(),
-});
+}).refine(validRecordingRange, recordingRangeIssue);
 export type RecordingDraftMeta = z.infer<typeof recordingDraftMetaSchema>;
 
 export type RecordingSelection = Pick<RecordingMeta, "surah" | "surahName" | "from" | "to">;
