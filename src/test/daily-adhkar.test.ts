@@ -18,6 +18,7 @@ describe("verified daily adhkar", () => {
     expect(DAILY_ADHKAR.map((item) => item.target)).toEqual([3, 100]);
     expect(DAILY_ADHKAR[0]?.sourceUrl).toBe("https://sunnah.com/abudawud:5082");
     expect(DAILY_ADHKAR[1]?.sourceUrl).toBe("https://sunnah.com/muslim:2692");
+    expect(MORNING_DUA.sourceUrl).toBe("https://sunnah.com/muslim:2723b");
     expect(MORNING_DUA.sourceUrl).toBe(EVENING_DUA.sourceUrl);
     expect(MORNING_DUA.text.startsWith("أَصْبَحْنَا وَأَصْبَحَ")).toBe(true);
     expect(EVENING_DUA.text.startsWith("أَمْسَيْنَا وَأَمْسَى")).toBe(true);
