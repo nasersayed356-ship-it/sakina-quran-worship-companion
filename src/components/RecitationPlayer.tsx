@@ -66,7 +66,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
 
   const begin = useCallback(() => {
     const audio = ref.current;
-    if (!audio) return;
+    if (!audio || sourceRef.current === null) return;
     const attempt = ++playAttemptRef.current;
     setError(false);
     setLoading(true);
@@ -106,6 +106,8 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     setError(false);
     setTrack(next);
     if (!url) {
+      audio.removeAttribute("src");
+      audio.load();
       setError(true);
       return;
     }
