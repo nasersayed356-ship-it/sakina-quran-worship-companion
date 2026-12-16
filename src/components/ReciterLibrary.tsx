@@ -638,7 +638,7 @@ export function ReciterLibrary() {
   const list = searchReciterPeople(people, query);
   const v4List = searchV4Recitations(v4.data ?? [], v4Reciters.data ?? [], query);
   return <div className="space-y-6">
-    <PageHeader title="القرّاء والتلاوات" icon={Headphones} status={data ? "ready" : "partial"} />
+    <PageHeader title="القرّاء والتلاوات" icon={Headphones} status="partial" />
     <div className="relative"><Search className="absolute start-3 top-3 size-4 text-muted-foreground" /><Input aria-label="بحث عن قارئ أو رواية" placeholder="بحث عن قارئ أو رواية" className="ps-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
     {isLoading && <p role="status" className="py-8 text-center text-muted-foreground">جارٍ جلب القراء والمصاحف من المصدر…</p>}
     {isError && <div role="alert" className="space-y-3 rounded-lg border border-destructive/40 p-4 text-sm"><p>تعذّر جلب فهرس القراء. تحقق من الاتصال ثم أعد المحاولة؛ لم نستبدل البيانات ببيانات تخمينية.</p><Button variant="outline" onClick={() => { void refetch(); }}><RefreshCw />إعادة المحاولة</Button></div>}
@@ -689,7 +689,7 @@ export function ReciterDetail({ reciter, data }: { reciter: ReciterPerson; data:
 
   return <div className="space-y-6">
     <Button asChild variant="outline"><Link to="/audio"><Headphones />جميع القراء</Link></Button>
-    <PageHeader title={reciter.name} icon={Headphones} status="ready" />
+    <PageHeader title={reciter.name} icon={Headphones} status="partial" />
     {reciter.recitations.length > 1 && (
       <label className="block space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
         <span className="font-medium">اختر المصحف أو التسجيل</span>
