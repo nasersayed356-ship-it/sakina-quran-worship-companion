@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "@/data/quran/quran.json";
-import { khatmaPortions, loadKhatma, loadKhatmaWithStatus, KHATMA_KEY, loadTasbihWithStatus, TASBIH_KEY, nextPrayer, prayerTimes, qiblaBearing, saveKhatma, saveTasbih } from "@/lib/worship";
+import { khatmaPortions, loadKhatma, loadKhatmaWithStatus, KHATMA_KEY, loadTasbihWithStatus, TASBIH_KEY, nextPrayer, prayerTimes, qiblaBearing, saveKhatma, saveTasbih, POST_PRAYER_ADHKAR } from "@/lib/worship";
 
 const makkah = { latitude: 21.4225, longitude: 39.8262 };
 const cairo = { latitude: 30.0444, longitude: 31.2357 };
@@ -21,6 +21,14 @@ describe("Worship calculations", () => {
     expect(qiblaBearing(cairo)).toBeGreaterThan(134);
     expect(qiblaBearing(cairo)).toBeLessThan(138);
     expect(Number.isFinite(qiblaBearing(makkah))).toBe(true);
+  });
+});
+
+describe("Verified post-prayer adhkar", () => {
+  it("contains the complete 99 + 1 sequence from Sahih Muslim 597a", () => {
+    expect(POST_PRAYER_ADHKAR.map((item) => item.target)).toEqual([33, 33, 33, 1]);
+    expect(POST_PRAYER_ADHKAR.reduce((sum, item) => sum + item.target, 0)).toBe(100);
+    expect(POST_PRAYER_ADHKAR[3]?.text).toBe("لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ");
   });
 });
 
