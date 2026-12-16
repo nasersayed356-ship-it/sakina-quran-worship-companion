@@ -32,6 +32,21 @@ export const recordingMetaSchema = z.object({
 });
 export type RecordingMeta = z.infer<typeof recordingMetaSchema>;
 
+export type RecordingSelection = Pick<RecordingMeta, "surah" | "surahName" | "from" | "to">;
+
+/** Capture the exact Quran range at microphone-start time, before async permission prompts. */
+export function captureRecordingSelection(
+  surah: { id: number; name: string },
+  range: VerseRange,
+): RecordingSelection {
+  return Object.freeze({
+    surah: surah.id,
+    surahName: surah.name,
+    from: range.from,
+    to: range.to,
+  });
+}
+
 /** Prefer a browser-confirmed audio container; never assume WebM on every platform. */
 const RECORDING_MIME_CANDIDATES = [
   "audio/webm;codecs=opus",
