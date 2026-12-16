@@ -5,7 +5,7 @@ import { WAKING_ADHKAR_STORAGE_KEY, wakingAdhkarProgressSchema } from "@/lib/wak
 import { QURAN_NOTES_STORAGE_KEY, readQuranNotes } from "@/lib/quran-study";
 import { DAILY_ADHKAR_STORAGE_KEY, dailyAdhkarProgressSchema } from "@/lib/adhkar";
 import { readReading, READING_STORAGE_KEY } from "@/lib/quran-storage";
-import { readReviewList, recordingMetaSchema, REVIEW_STORAGE_KEY } from "@/lib/memorization";
+import { readReviewList, recordingDraftMetaSchema, recordingMetaSchema, REVIEW_STORAGE_KEY } from "@/lib/memorization";
 import { loadKhatmaWithStatus, loadTasbihWithStatus, KHATMA_KEY, TASBIH_KEY } from "@/lib/worship";
 import {
   exportRecordingsForBackup,
@@ -50,7 +50,7 @@ const backupSchema = z.object({
   createdAt: z.string().datetime(),
   localData: localDataSchema,
   recordingDrafts: z.array(z.object({
-    meta: z.object({ ...recordingMetaSchema.shape, chunkCount: z.number().int().min(0).max(100_000), updatedAt: z.string().datetime() }),
+    meta: recordingDraftMetaSchema,
     chunksBase64: z.array(z.string().min(1).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/)).max(100_000),
   })).default([]).superRefine((items, context) => {
     const seen = new Set<string>();
