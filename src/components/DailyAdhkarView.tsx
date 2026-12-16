@@ -96,6 +96,6 @@ export function DailyAdhkarView() {
       <p className="text-xs leading-6 text-muted-foreground">لفظ الرواية يشتمل على قول الراوي «قال أراه قال فيهن»؛ لذا نعرض الدعاء من الرواية ولا نضيف عددًا غير منصوص عليه. <a className="underline" href={dua.sourceUrl} target="_blank" rel="noopener noreferrer">عرض الحديث</a></p>
     </article>
     {error && <p role="alert" className="text-sm text-destructive">تعذّر حفظ التقدّم على هذا الجهاز؛ لم نغيّر البيانات السابقة.</p>}
-    <p className="text-xs leading-6 text-muted-foreground">هذه مجموعة أولية موثقة وليست حصن المسلم كاملًا. يُضاف المزيد بعد مراجعة ألفاظ الروايات وأعدادها ودرجاتها.</p>
+    <p className="text-xs leading-6 text-muted-foreground">يُحفظ التقدم على هذا الجهاز فقط ولا يتزامن تلقائيًا بين الأجهزة. هذه مجموعة أولية موثقة وليست حصن المسلم كاملًا؛ يُضاف المزيد بعد مراجعة ألفاظ الروايات وأعدادها ودرجاتها.</p>
   </section>;
 }
