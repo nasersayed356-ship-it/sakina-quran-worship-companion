@@ -1,6 +1,6 @@
 # SAKINA integration register
 
-Baseline reviewed: `feature/adhan-muezzin-download-library` at `660f50bc060c67ff33da1eb2334d9c33e1bf2875` (2026-12-16). GitHub Actions run `49780489633` passed type-check, automated tests, ESLint, production build, and Cloudflare runtime-config artifact upload for this exact code head.
+Baseline reviewed: `feature/adhan-muezzin-download-library` at `3825dc53720b6f7b8714ca2efa32547519ad87aa` (2026-12-16). GitHub Actions run `49784374439` passed type-check, automated tests, ESLint, production build, and Cloudflare runtime-config artifact upload for this exact code head.
 
 This register prevents independent draft work from being lost or combined by
 blindly merging branches with different bases. It is a review checklist, not a
@@ -19,6 +19,7 @@ claim that the listed features are released.
 | PR #24 — daily adhkar and post-prayer completion | Ported the authenticated 99+1 post-prayer sequence from Sahih Muslim 597a and an explicitly partial morning/evening starter set. Replaced the draft's many date-specific storage keys with one validated history key included in encrypted backup. Arabic texts/counts are source-linked, including the exact Sahih Muslim 2723b wording variant; this is not the complete Hisn al-Muslim collection. |
 | Backup inventory correction | Documented waking-adhkar, Quran study-note, and daily-adhkar progress plus the intentional exclusion of authentication/session credentials. Restore results now label the Quran-note and morning/evening progress keys in Arabic rather than showing raw storage keys; a regression test protects both labels. |
 | PR #14 — safe player-source lifecycle subset | `ArabicAudio` now keys its audio element by source so an old element cannot mutate the new source's UI; regression tests cover source replacement and late play-promise rejection after source changes or pause. The main recitation player now clears the previous audio source when a selected surah is unavailable, refuses retry without a valid source, and has regression tests for stale play promises and source switching. Added IndexedDB tests for completed recording metadata/audio persistence, update-without-audio-loss, paired deletion, empty-file rejection, and invalid Quran ranges. This is a safe subset only; crash-recoverable IndexedDB drafts remain gated on encrypted backup/restore. |
+| Recording range snapshot | The memorization recorder now captures the selected surah and verse range before awaiting microphone permission. Pending audio carries that immutable selection through review and save, so changing the visible Quran range while permission is pending, during capture, or before saving cannot mislabel the recording. Added a regression test for snapshot immutability; run `49784374439` passed the full CI job. |
 | Architecture status correction | Updated the data-storage, encrypted-backup, PWA, computer/Android, and adhkar status descriptions to match the current implementation boundaries. |
 
 ## Earlier work already covered by the continuation base
