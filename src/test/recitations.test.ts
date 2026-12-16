@@ -254,7 +254,7 @@ describe("global recitation player lifecycle", () => {
     expect(player).toContain("setTrack(null);");
     expect(player).toContain("ref.current?.pause();");
     expect(player).toContain("ref.current?.removeAttribute(\"src\");");
-    expect(player).toContain("setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false); setTrack(null);");
+    expect(player).toContain("setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false); setRepeatSurah(false); setTrack(null);");
   });
 
   it("keeps the recitation provider above route content so navigation does not stop playback", () => {
