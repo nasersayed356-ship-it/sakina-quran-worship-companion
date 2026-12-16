@@ -24,7 +24,7 @@ import {
   saveRecording,
   updateRecordingMeta,
 } from "@/lib/recordings-db";
-import type { QuranData } from "@/lib/quran";
+import { validPosition, type QuranData } from "@/lib/quran";
 import { cn } from "@/lib/utils";
 import { ArabicAudio } from "@/components/ArabicAudio";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -90,7 +90,13 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     [surahId, from, to],
   );
   const rangeOk = validRange(data, range);
-  const smartCurrentVerse = smartPosition
+  const smartPositionValid = Boolean(
+    smartPosition &&
+    validPosition(data, smartPosition) &&
+    Number.isInteger(smartPosition.word) &&
+    smartPosition.word >= 1,
+  );
+  const smartCurrentVerse = smartPositionValid && smartPosition
     ? data.surahs[smartPosition.surah - 1]?.verses[smartPosition.ayah - 1]
     : undefined;
   useEffect(() => {
@@ -297,9 +303,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         if (!mountedRef.current) return;
         if (event.type === "position" && event.state === "locked") {
           const position = event.expected ?? event.observed[0]?.word;
-          if (position) setSmartPosition(position);
+          if (
+            position &&
+            validPosition(data, position) &&
+            Number.isInteger(position.word) &&
+            position.word >= 1
+          ) setSmartPosition(position);
         } else if (event.type === "checker") {
           if (event.state === "confirmed") {
+            if (!validPosition(data, event.location) || !Number.isInteger(event.location.word) || event.location.word < 1) return;
             setSmartWarnings((previous) => [
               ...previous.filter((item) => item.id !== event.id),
               { id: event.id, errorClass: event.errorClass, state: event.state, location: event.location },
@@ -684,7 +696,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           </div>
         )}
         {smartNotice && <p className="text-sm text-muted-foreground" role="status" aria-live="polite">{smartNotice}</p>}
-        {smartPosition && (
+        {smartPositionValid && smartPosition && (
           <div className="space-y-2 rounded-xl border border-border p-3 text-sm" aria-live="polite">
             <p><strong>موضع القراءة الحالي:</strong> سورة {data.surahs[smartPosition.surah - 1]?.name ?? ar(smartPosition.surah)} · الآية {ar(smartPosition.ayah)} · الكلمة {ar(smartPosition.word)}</p>
             {smartCurrentVerse && (
