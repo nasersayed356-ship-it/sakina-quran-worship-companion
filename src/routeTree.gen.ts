@@ -20,6 +20,7 @@ import { Route as PrayerTimesRouteImport } from './routes/prayer-times'
 import { Route as QiblaRouteImport } from './routes/qibla'
 import { Route as QiyamRouteImport } from './routes/qiyam'
 import { Route as QuranRouteImport } from './routes/quran'
+import { Route as KnowledgeRouteImport } from './routes/knowledge'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as AudioReciterReciterIdRouteImport } from './routes/audio.reciter.$reciterId'
 
@@ -78,6 +79,11 @@ const QuranRoute = QuranRouteImport.update({
   path: '/quran',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KnowledgeRoute = KnowledgeRouteImport.update({
+  id: '/knowledge',
+  path: '/knowledge',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -101,6 +107,8 @@ export interface FileRoutesByFullPath {
   '/qibla': typeof QiblaRoute
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
+  '/knowledge': typeof KnowledgeRoute
+  '/knowledge': typeof KnowledgeRoute
   '/settings': typeof SettingsRoute
   '/audio/reciter/$reciterId': typeof AudioReciterReciterIdRoute
 }
@@ -116,6 +124,7 @@ export interface FileRoutesByTo {
   '/qibla': typeof QiblaRoute
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
+  '/knowledge': typeof KnowledgeRoute
   '/settings': typeof SettingsRoute
   '/audio/reciter/$reciterId': typeof AudioReciterReciterIdRoute
 }
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/qibla'
     | '/qiyam'
     | '/quran'
+    | '/knowledge'
     | '/settings'
     | '/audio/reciter/$reciterId'
   fileRoutesByTo: FileRoutesByTo
@@ -195,6 +205,7 @@ export interface RootRouteChildren {
   QiblaRoute: typeof QiblaRoute
   QiyamRoute: typeof QiyamRoute
   QuranRoute: typeof QuranRoute
+  KnowledgeRoute: typeof KnowledgeRoute
   SettingsRoute: typeof SettingsRoute
 }
 
@@ -270,6 +281,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QiyamRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/knowledge': {
+      id: '/knowledge'
+      path: '/knowledge'
+      fullPath: '/knowledge'
+      preLoaderRoute: typeof KnowledgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/quran': {
       id: '/quran'
       path: '/quran'
@@ -316,6 +334,7 @@ const rootRouteChildren: RootRouteChildren = {
   QiblaRoute: QiblaRoute,
   QiyamRoute: QiyamRoute,
   QuranRoute: QuranRoute,
+  KnowledgeRoute: KnowledgeRoute,
   SettingsRoute: SettingsRoute,
 }
 export const routeTree = rootRouteImport
