@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
-import { createSakinaBackup, parseSakinaBackup } from "@/lib/backup";
+import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup } from "@/lib/backup";
 import { DAILY_ADHKAR_STORAGE_KEY } from "@/lib/adhkar";
 
 function memoryStorage(initial: string): Storage {
@@ -25,6 +25,9 @@ describe("daily adhkar backup coverage", () => {
     const backup = await createSakinaBackup(memoryStorage(raw));
     expect(backup.localData[DAILY_ADHKAR_STORAGE_KEY]).toBe(raw);
     expect(parseSakinaBackup(JSON.stringify(backup)).localData[DAILY_ADHKAR_STORAGE_KEY]).toBe(raw);
+    const target = memoryStorage();
+    await restoreSakinaBackup(backup, target);
+    expect(target.getItem(DAILY_ADHKAR_STORAGE_KEY)).toBe(raw);
   });
 
   it.each([
