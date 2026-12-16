@@ -65,7 +65,7 @@ export function validWordPosition(data: QuranData, p: VersePosition & { word: nu
   if (!validPosition(data, p) || !Number.isSafeInteger(p.word) || p.word < 1) return false;
   const verse = data.surahs[p.surah - 1]?.verses[p.ayah - 1];
   if (!verse) return false;
-  const words = verse.text.trim().split(/\\s+/u).filter(Boolean);
+  const words = verse.text.trim().split(/\s+/u).filter(Boolean);
   return p.word <= words.length;
 }
 
