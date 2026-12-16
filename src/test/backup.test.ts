@@ -297,7 +297,7 @@ describe("SAKINA local backup", () => {
       expect(targetStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
 
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open("sakina.memorization.v1", 1);
+        const request = indexedDB.open("sakina.memorization.v1", 2);
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
@@ -351,7 +351,7 @@ describe("SAKINA local backup", () => {
       expect(targetStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
 
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open("sakina.memorization.v1", 1);
+        const request = indexedDB.open("sakina.memorization.v1", 2);
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
