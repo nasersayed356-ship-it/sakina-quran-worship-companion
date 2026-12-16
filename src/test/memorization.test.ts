@@ -171,8 +171,8 @@ describe("crash-recoverable recording drafts", () => {
     await appendRecordingDraftChunk("draft-backup", 0, new Blob(["backup-part"], { type: "audio/webm" }), source);
     const backup = await exportRecordingDraftsForBackup(source);
     expect(backup).toHaveLength(1);
-    expect(await importRecordingDraftsWithoutOverwrite(backup, target)).toEqual({ imported: 1, skipped: 0 });
-    expect(await importRecordingDraftsWithoutOverwrite(backup, target)).toEqual({ imported: 0, skipped: 1 });
+    expect(await importRecordingDraftsWithoutOverwrite(backup, target)).toMatchObject({ imported: 1, skipped: 0, importedIds: ["draft-backup"] });
+    expect(await importRecordingDraftsWithoutOverwrite(backup, target)).toMatchObject({ imported: 0, skipped: 1, importedIds: [] });
     expect(await (await getRecordingDraftAudio("draft-backup", target))?.text()).toBe("backup-part");
   });
 
