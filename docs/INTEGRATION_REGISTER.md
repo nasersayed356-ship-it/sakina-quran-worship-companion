@@ -1,6 +1,6 @@
 # SAKINA integration register
 
-Baseline reviewed: `feature/adhan-muezzin-download-library` at `912fbcfbbcf5787d86a504e62706352f13eae63a` (2026-12-16). GitHub Actions run `49778400391` passed tests, lint, production build, and Cloudflare runtime-config artifact upload for this exact head.
+Baseline reviewed: `feature/adhan-muezzin-download-library` at `81abd8841d3bfe0735f05bb5832f539adb0a5e3b` (2026-12-16). GitHub Actions run `49778999192` passed type-check, automated tests, ESLint, production build, and Cloudflare runtime-config artifact upload for this exact head.
 
 This register prevents independent draft work from being lost or combined by
 blindly merging branches with different bases. It is a review checklist, not a
@@ -17,7 +17,7 @@ claim that the listed features are released.
 | PR #21 — Quran study notes and hide/reveal | Ported verse-linked notes, a notes library, and in-session hide/reveal memorization controls. Hardened note-key/verse validation and corrupt-storage handling; included the notes key in encrypted backup and added export-validation tests. Hidden-verse selection is session-only and is not claimed as persistent. |
 | PR #24 — daily adhkar and post-prayer completion | Ported the authenticated 99+1 post-prayer sequence from Sahih Muslim 597a and an explicitly partial morning/evening starter set. Replaced the draft's many date-specific storage keys with one validated history key included in encrypted backup. Arabic texts/counts are source-linked, including the exact Sahih Muslim 2723b wording variant; this is not the complete Hisn al-Muslim collection. |
 | Backup inventory correction | Documented waking-adhkar, Quran study-note, and daily-adhkar progress plus the intentional exclusion of authentication/session credentials. Restore results now label the Quran-note and morning/evening progress keys in Arabic rather than showing raw storage keys; a regression test protects both labels. |
-| PR #14 — safe player-source lifecycle subset | `ArabicAudio` now keys its audio element by source so an old element cannot mutate the new source's UI; added regression tests for source replacement and late play-promise rejection after source changes or pause. This is a safe subset only; crash-recoverable IndexedDB drafts remain gated on encrypted backup/restore. |
+| PR #14 — safe player-source lifecycle subset | `ArabicAudio` now keys its audio element by source so an old element cannot mutate the new source's UI; regression tests cover source replacement and late play-promise rejection after source changes or pause. The main recitation player now clears the previous audio source when a selected surah is unavailable, refuses retry without a valid source, and has regression tests for stale play promises and source switching. This is a safe subset only; crash-recoverable IndexedDB drafts remain gated on encrypted backup/restore. |
 | Architecture status correction | Updated the data-storage, encrypted-backup, PWA, computer/Android, and adhkar status descriptions to match the current implementation boundaries. |
 
 ## Earlier work already covered by the continuation base
@@ -47,8 +47,8 @@ claim that the listed features are released.
 | PR #27 — offline app-shell foundation | Not ported: current worker intentionally provides a conservative offline explanation page and bounded asset caching. The draft assumes static hosting and a different worker scope; full offline app-shell parity remains unverified. |
 | PR #29 — recorder resource cleanup | Current branch already stops active MediaRecorder streams on unmount, revokes object URLs, and guards stale IndexedDB reads. Its narrower patch would duplicate or weaken existing cleanup. |
 | PR #30 — on-device Tilawa integration | Not integrated. This is a major dependency/model-download feature requiring privacy, licensing, bundle-size, browser compatibility, and real-device review. Do not describe it as production-ready. |
-| PR #31 — validate Tilawa word positions | Its strict 1-based word-index validation is useful only with the Tilawa feature. Review and port together with the feature, not in isolation. |
-| PR #32 — clear stale Tilawa position | Closed draft follow-up to PR #31. Its confidence-loss behavior must accompany any future Tilawa integration so stale positions are never presented as current. |
+| PR #31 — validate Tilawa word positions | Ported the independent integrity layer: verse positions must be safe integers, and 1-based word indexes are validated against the exact approved Uthmani verse text. Added boundary tests. The Tilawa SDK/model and live position stream are not integrated; this helper alone does not enable smart recitation. |
+| PR #32 — clear stale Tilawa position | Closed draft follow-up. Its confidence-loss behavior must accompany any future Tilawa integration so stale positions are never presented as current; still deferred because the Tilawa live position stream is not enabled. |
 
 ## Release gates still open
 
