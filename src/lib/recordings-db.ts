@@ -267,7 +267,7 @@ export async function importRecordingsWithoutOverwrite(
 
 
 export type RecordingDraftBackupItem = { meta: RecordingDraftMeta; chunks: Blob[] };
-export type RecordingDraftImportResult = { imported: number; skipped: number };
+export type RecordingDraftImportResult = { imported: number; skipped: number; importedIds: string[] };
 
 export async function createRecordingDraft(meta: RecordingMeta, factory?: IDBFactory): Promise<RecordingDraftMeta> {
   const parsed = recordingMetaSchema.parse(meta);
@@ -524,6 +524,7 @@ export async function importRecordingDraftsWithoutOverwrite(
     const existingIds = new Set(existing.filter((key): key is string => typeof key === "string"));
     let imported = 0;
     let skipped = 0;
+    const importedIds: string[] = [];
     try {
       for (const item of validated) {
         if (existingIds.has(item.meta.id)) {
@@ -533,9 +534,10 @@ export async function importRecordingDraftsWithoutOverwrite(
         metaStore.add(item.meta);
         item.chunks.forEach((blob, sequence) => chunkStore.add({ draftId: item.meta.id, sequence, blob }));
         imported += 1;
+        importedIds.push(item.meta.id);
       }
       await done;
-      return { imported, skipped };
+      return { imported, skipped, importedIds };
     } catch (error) {
       try { tx.abort(); } catch { /* transaction already settled */ }
       try { await done; } catch { /* preserve original failure */ }
