@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { DAILY_ADHKAR, EVENING_DUA, MORNING_DUA, loadDailyAdhkar, saveDailyAdhkar, type AdhkarPeriod, type DailyAdhkarStorageStatus } from "@/lib/adhkar";
+import { DAILY_ADHKAR, DAILY_ADHKAR_STORAGE_KEY, EVENING_DUA, MORNING_DUA, loadDailyAdhkar, saveDailyAdhkar, type AdhkarPeriod, type DailyAdhkarStorageStatus } from "@/lib/adhkar";
 
 const card = "rounded-lg border border-border bg-card p-4 space-y-3";
 const localDayKey = () => {
