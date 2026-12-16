@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
 import {
+  captureRecordingSelection,
   defaultRecordingTitle,
   formatDuration,
   preferredRecordingMimeType,
@@ -81,6 +82,20 @@ describe("recording MIME negotiation", () => {
 });
 
 describe("recording metadata", () => {
+  it("keeps the Quran range captured when recording starts, even if the selection changes later", () => {
+    const selectedRange = { surah: 2, from: 10, to: 15 };
+    const captured = captureRecordingSelection(
+      { id: selectedRange.surah, name: "البقرة" },
+      selectedRange,
+    );
+
+    selectedRange.surah = 3;
+    selectedRange.from = 1;
+    selectedRange.to = 2;
+
+    expect(captured).toEqual({ surah: 2, surahName: "البقرة", from: 10, to: 15 });
+  });
+
   it("builds an Arabic default title from surah and range", () => {
     expect(defaultRecordingTitle("الفاتحة", 1, 5)).toBe("تلاوة الفاتحة (1–5)");
   });
