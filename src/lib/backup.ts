@@ -189,7 +189,7 @@ export async function createSakinaBackup(storage: Pick<Storage, "getItem">): Pro
   for (const draft of recordingDrafts) {
     const metaBytes = encoder.encode(JSON.stringify({ meta: draft.meta, chunksBase64: [] })).byteLength;
     projectedPlaintextBytes += metaBytes;
-    for (const chunk of draft.chunks) projectedPlaintextBytes += Math.ceil(chunk.size / 3) * 4 + 2;
+    for (const [chunkIndex, chunk] of draft.chunks.entries()) projectedPlaintextBytes += Math.ceil(chunk.size / 3) * 4 + (chunkIndex === 0 ? 2 : 3);
     if (projectedPlaintextBytes > MAX_BACKUP_PLAINTEXT_BYTES) throw new Error("حجم النسخة يتجاوز الحد الآمن البالغ 36 ميجابايت قبل التشفير؛ لم يتم تحميل التسجيلات المرحلية إلى الذاكرة.");
   }
   if (projectedPlaintextBytes > MAX_BACKUP_PLAINTEXT_BYTES) {
