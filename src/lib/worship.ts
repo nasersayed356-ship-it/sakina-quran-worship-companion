@@ -127,6 +127,14 @@ export function saveTasbih(storage: Pick<Storage, "getItem" | "setItem">, counts
   } catch { return false; }
 }
 
+// Sahih Muslim 597a: 33 tasbih + 33 tahmid + 33 takbir, then the completion dhikr.
+export const POST_PRAYER_ADHKAR = [
+  { id: "subhan", text: "سُبْحَانَ اللَّهِ", target: 33 },
+  { id: "hamd", text: "الْحَمْدُ لِلَّهِ", target: 33 },
+  { id: "akbar", text: "اللَّهُ أَكْبَرُ", target: 33 },
+  { id: "tahlil", text: "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ", target: 1 },
+] as const;
+
 /** Day index of a khatma plan for `today` (local dates), or null if not started / finished period. */
 export function khatmaDayIndex(plan: Pick<KhatmaPlan, "start" | "days">, today: Date): number | null {
   const [y, m, d] = plan.start.split("-").map(Number);
