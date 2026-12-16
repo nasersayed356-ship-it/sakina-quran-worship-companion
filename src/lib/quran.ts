@@ -54,8 +54,19 @@ export function searchSurahs(surahs: Surah[], query: string): Surah[] {
 }
 
 export function validPosition(data: QuranData, p: VersePosition) {
+  if (!Number.isSafeInteger(p.surah) || !Number.isSafeInteger(p.ayah) || p.surah < 1 || p.surah > 114 || p.ayah < 1) return false;
   const s = data.surahs[p.surah - 1];
-  return Boolean(s && p.ayah >= 1 && p.ayah <= s.count);
+  return Boolean(s && p.ayah <= s.count);
+}
+
+/** Tilawa word indexes are 1-based within the exact approved Uthmani ayah.
+ * The Quran text is never normalized or rewritten to calculate this boundary. */
+export function validWordPosition(data: QuranData, p: VersePosition & { word: number }): boolean {
+  if (!validPosition(data, p) || !Number.isSafeInteger(p.word) || p.word < 1) return false;
+  const verse = data.surahs[p.surah - 1]?.verses[p.ayah - 1];
+  if (!verse) return false;
+  const words = verse.text.trim().split(/\\s+/u).filter(Boolean);
+  return p.word <= words.length;
 }
 
 export function adjacentVerse(data: QuranData, p: VersePosition, step: -1 | 1): VersePosition | null {
