@@ -69,6 +69,10 @@ describe("reader actions", () => {
     expect(adjacentVerse(data, { surah: 114, ayah: 6 }, 1)).toBeNull();
     expect(adjacentVerse(data, { surah: 1, ayah: 1 }, -1)).toBeNull();
     expect(validPosition(data, { surah: 112, ayah: 5 })).toBe(false);
+    expect(validPosition(data, { surah: 1.5, ayah: 1 })).toBe(false);
+    expect(validPosition(data, { surah: 1, ayah: 1.5 })).toBe(false);
+    expect(validPosition(data, { surah: 0, ayah: 1 })).toBe(false);
+    expect(validPosition(data, { surah: 1, ayah: 0 })).toBe(false);
     const firstAyah = data.surahs[0]?.verses[0];
     if (!firstAyah) throw new Error("Missing first ayah");
     const wordCount = firstAyah.text.trim().split(/\s+/u).length;
