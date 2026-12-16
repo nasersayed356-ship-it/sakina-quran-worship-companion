@@ -43,6 +43,17 @@ export function validPosition(data: QuranData, p: VersePosition) {
   return Boolean(s && p.ayah >= 1 && p.ayah <= s.count);
 }
 
+/** Tilawa word indexes are 1-based within the Uthmani ayah. Validate against the
+ * exact approved verse text before displaying a word position or opening a link.
+ * Whitespace boundaries are preserved; Quran text itself is never normalized. */
+export function validWordPosition(data: QuranData, p: VersePosition & { word: number }): boolean {
+  if (!validPosition(data, p) || !Number.isInteger(p.word) || p.word < 1) return false;
+  const verse = data.surahs[p.surah - 1]?.verses[p.ayah - 1];
+  if (!verse) return false;
+  const words = verse.text.trim().split(/\\s+/u).filter(Boolean);
+  return p.word <= words.length;
+}
+
 export function adjacentVerse(data: QuranData, p: VersePosition, step: -1 | 1): VersePosition | null {
   if (!validPosition(data, p)) return null;
   const s = data.surahs[p.surah - 1];
