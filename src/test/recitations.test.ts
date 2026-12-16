@@ -4,7 +4,10 @@ import {
   audioUrl,
   nextAvailableSurah,
   parseRecitersResponse,
+  groupRecitersByPerson,
   reciterById,
+  reciterPersonById,
+  searchReciterPeople,
   searchReciters,
 } from "@/lib/recitations";
 
@@ -623,5 +626,27 @@ describe("experimental v4 catalogue controls", () => {
     expect(library).toContain("مصدر v4 مستقل للمعاينة والمقارنة فقط");
     expect(library).toContain("لا يغيّر مشغّل v3 ولا يتيح تشغيلًا أو تنزيلًا");
     expect(library).toContain("const { data, isLoading, isError, refetch } = useQuery(recitationsQuery);");
+  });
+});
+
+describe("reciter identity and recording catalogue", () => {
+  it("groups multiple moshaf records under one person without merging their coverage or identity", () => {
+    const recitations = parseRecitersResponse(payload);
+    const people = groupRecitersByPerson(recitations);
+
+    expect(people).toHaveLength(2);
+    const person = reciterPersonById(recitations, "12");
+    expect(person?.name).toBe("قارئ تجريبي");
+    expect(person?.recitations.map((item) => item.id)).toEqual(["120", "121"]);
+    expect(person?.recitations[0]?.surahs).toEqual([1, 2, 18]);
+    expect(person?.recitations[1]?.surahs).toEqual([1]);
+    expect(reciterPersonById(recitations, "12.0")).toBeUndefined();
+    expect(reciterPersonById(recitations, "999")).toBeUndefined();
+  });
+
+  it("finds a person by the name of one of their individual recordings", () => {
+    const people = groupRecitersByPerson(parseRecitersResponse(payload));
+    expect(searchReciterPeople(people, "ورش عن نافع").map((person) => person.id)).toEqual([12]);
+    expect(searchReciterPeople(people, "قارئة تجريبية").map((person) => person.id)).toEqual([13]);
   });
 });
