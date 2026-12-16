@@ -471,7 +471,7 @@ export async function exportRecordingDraftsForBackup(factory?: IDBFactory): Prom
       }
       const item = raw as { draftId?: unknown; sequence?: unknown; blob?: unknown };
       if (typeof item.draftId !== "string" || !metas.has(item.draftId) ||
-          !Number.isSafeInteger(item.sequence) || (item.sequence as number) < 0 ||
+          typeof item.sequence !== "number" || !Number.isSafeInteger(item.sequence) || (item.sequence as number) < 0 ||
           !(item.blob instanceof Blob) || item.blob.size <= 0) {
         throw new Error("لا يمكن إنشاء نسخة كاملة: توجد أجزاء تسجيل يتيمة أو تالفة.");
       }
