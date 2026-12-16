@@ -508,6 +508,7 @@ describe("review list persistence", () => {
   });
 });
 
+describe("recording draft persistence", () => {
   let factory: IDBFactory;
   beforeEach(() => { factory = new IDBFactory(); });
 
