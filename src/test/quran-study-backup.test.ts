@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
-import { createSakinaBackup, parseSakinaBackup } from "@/lib/backup";
+import { createSakinaBackup, parseSakinaBackup, restoreSakinaBackup } from "@/lib/backup";
 import { QURAN_NOTES_STORAGE_KEY } from "@/lib/quran-study";
 
 function memoryStorage(initial?: string): Storage {
@@ -26,6 +26,9 @@ describe("Quran notes backup coverage", () => {
     const backup = await createSakinaBackup(memoryStorage(raw));
     expect(backup.localData[QURAN_NOTES_STORAGE_KEY]).toBe(raw);
     expect(parseSakinaBackup(JSON.stringify(backup)).localData[QURAN_NOTES_STORAGE_KEY]).toBe(raw);
+    const target = memoryStorage();
+    await restoreSakinaBackup(backup, target);
+    expect(target.getItem(QURAN_NOTES_STORAGE_KEY)).toBe(raw);
   });
 
   it.each([
