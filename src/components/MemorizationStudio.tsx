@@ -300,12 +300,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       smartSessionRef.current = session;
       session.subscribe((event) => {
         if (!mountedRef.current) return;
-        if (event.type === "position" && event.state === "locked") {
+        if (event.type === "position") {
+          if (event.state !== "locked") {
+            // Never leave an old location visible while the tracker is acquiring,
+            // ambiguous, or lost; it is not a reliable current reading position.
+            setSmartPosition(null);
+            return;
+          }
           const position = event.expected ?? event.observed[0]?.word;
-          if (
-            position &&
-            validWordPosition(data, position)
-          ) setSmartPosition(position);
+          setSmartPosition(position && validWordPosition(data, position) ? position : null);
         } else if (event.type === "checker") {
           if (event.state === "confirmed") {
             if (!validWordPosition(data, event.location)) return;
