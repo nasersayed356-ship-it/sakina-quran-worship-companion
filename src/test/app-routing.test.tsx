@@ -12,7 +12,12 @@ describe("App routing", () => {
     expect(router.matchRoutes(path).at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it("has all 12 sections in the navigation", () => {
-    expect(NAV_ITEMS).toHaveLength(12);
+  it("matches the radio heritage and Islamic library routes", () => {
+    expect(router.matchRoutes("/radio-heritage").at(-1)?.routeId).not.toBe(rootRouteId);
+    expect(router.matchRoutes("/library").at(-1)?.routeId).not.toBe(rootRouteId);
+  });
+
+  it("has all 14 sections in the navigation", () => {
+    expect(NAV_ITEMS).toHaveLength(14);
   });
 });
