@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import raw from "@/data/quran/quran.json";
-import { adjacentVerse, copyVerseText, formatVerses, QURAN_VERSE_COUNTS, searchSurahs, validateQuran, validPosition, validPositionByCounts } from "@/lib/quran";
+import { adjacentVerse, copyVerseText, formatVerses, QURAN_VERSE_COUNTS, searchSurahs, validateQuran, validPosition, validPositionByCounts, validWordPosition } from "@/lib/quran";
 import { emptyReading, loadReading, readReading, READING_STORAGE_KEY, saveReading, toggleBookmark } from "@/lib/quran-storage";
 
 const data = validateQuran(raw);
@@ -77,6 +77,19 @@ describe("reader actions", () => {
     expect(adjacentVerse(data, { surah: 114, ayah: 6 }, 1)).toBeNull();
     expect(adjacentVerse(data, { surah: 1, ayah: 1 }, -1)).toBeNull();
     expect(validPosition(data, { surah: 112, ayah: 5 })).toBe(false);
+    expect(validPosition(data, { surah: 1.5, ayah: 1 })).toBe(false);
+    expect(validPosition(data, { surah: 1, ayah: 1.5 })).toBe(false);
+    expect(validPosition(data, { surah: 0, ayah: 1 })).toBe(false);
+    expect(validPosition(data, { surah: 1, ayah: 0 })).toBe(false);
+    const firstAyah = data.surahs[0]?.verses[0];
+    if (!firstAyah) throw new Error("Missing first ayah");
+    const wordCount = firstAyah.text.trim().split(/\\s+/u).length;
+    expect(validWordPosition(data, { surah: 1, ayah: 1, word: 1 })).toBe(true);
+    expect(validWordPosition(data, { surah: 1, ayah: 1, word: wordCount })).toBe(true);
+    expect(validWordPosition(data, { surah: 1, ayah: 1, word: wordCount + 1 })).toBe(false);
+    expect(validWordPosition(data, { surah: 1, ayah: 1, word: 0 })).toBe(false);
+    expect(validWordPosition(data, { surah: 1, ayah: 1, word: 1.5 })).toBe(false);
+    expect(validWordPosition(data, { surah: 112, ayah: 5, word: 1 })).toBe(false);
   });
   it.each([[1,[1]],[2,[255,256,257]],[18,[1,2,3]],[112,[4,1]]])("copies surah %i verses unchanged with ordered references", async (id, ids) => {
     const s = data.surahs[id - 1]; if (!s) throw new Error("Missing surah");
