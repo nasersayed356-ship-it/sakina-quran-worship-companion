@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  captureRecordingSelection,
   defaultRecordingTitle,
   formatDuration,
   preferredRecordingMimeType,
@@ -13,6 +14,7 @@ import {
   setReviewStatus,
   validRange,
   type RecordingMeta,
+  type RecordingSelection,
   type ReviewItem,
   type ReviewListLoadStatus,
   type VerseRange,
@@ -47,7 +49,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   // Recorder
   const [recorder, setRecorder] = useState<RecorderStatus>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [pending, setPending] = useState<{ blob: Blob; durationMs: number } | null>(null);
+  const [pending, setPending] = useState<{ blob: Blob; durationMs: number } & RecordingSelection | null>(null);
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
@@ -157,7 +159,8 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     }
     // React state updates are asynchronous; this ref closes the same-tick
     // double-click window before a second permission prompt can be opened.
-    if (startInProgressRef.current || recorder === "requesting" || recorder === "recording") return;
+    if (startInProgressRef.current || recorder === "requesting" || recorder === "recording" || !rangeOk || !surah) return;
+    const recordingSelection = captureRecordingSelection(surah, range);
     startInProgressRef.current = true;
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setRecorder("requesting");
@@ -235,9 +238,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           toast.error("لم ينتج التسجيل ملفًا صوتيًا؛ تحقق من الميكروفون ثم أعد المحاولة");
           return;
         }
-        setPending({ blob, durationMs });
+        setPending({ blob, durationMs, ...recordingSelection });
         setTestRecorded(true);
-        setTitle((t) => t || defaultRecordingTitle(surah?.name ?? "", range.from, range.to));
+        setTitle((t) => t || defaultRecordingTitle(recordingSelection.surahName, recordingSelection.from, recordingSelection.to));
       };
       startedAtRef.current = Date.now();
       setElapsedMs(0);
@@ -296,15 +299,15 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   };
 
   const savePending = async () => {
-    if (!pending || !rangeOk || !surah || saveInProgressRef.current) return;
+    if (!pending || saveInProgressRef.current) return;
     saveInProgressRef.current = true;
     const meta: RecordingMeta = {
       id: crypto.randomUUID(),
-      title: title.trim() || defaultRecordingTitle(surah.name, range.from, range.to),
-      surah: surah.id,
-      surahName: surah.name,
-      from: range.from,
-      to: range.to,
+      title: title.trim() || defaultRecordingTitle(pending.surahName, pending.from, pending.to),
+      surah: pending.surah,
+      surahName: pending.surahName,
+      from: pending.from,
+      to: pending.to,
       createdAt: new Date().toISOString(),
       durationMs: pending.durationMs,
       mimeType: pending.blob.type,
@@ -583,7 +586,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             <div className="flex flex-wrap items-end gap-2">
               <label className="min-w-52 flex-1 space-y-1 text-xs">
                 اسم التسجيل
-                <Input aria-label="اسم التسجيل" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={surah ? arabicDigits(defaultRecordingTitle(surah.name, range.from, range.to)) : ""} />
+                <Input aria-label="اسم التسجيل" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={arabicDigits(defaultRecordingTitle(pending.surahName, pending.from, pending.to))} />
               </label>
               <Button onClick={savePending} disabled={!storageOk}>حفظ على الجهاز</Button>
               <Button variant="ghost" onClick={() => { setPending(null); setTitle(""); }}>تجاهل</Button>
