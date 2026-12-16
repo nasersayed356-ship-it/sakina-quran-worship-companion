@@ -110,10 +110,6 @@ export interface FileRoutesByFullPath {
   '/khatma': typeof KhatmaRoute
   '/library': typeof LibraryRoute
   '/radio-heritage': typeof RadioHeritageRoute
-  '/library': typeof LibraryRoute
-  '/radio-heritage': typeof RadioHeritageRoute
-  '/library': typeof LibraryRoute
-  '/radio-heritage': typeof RadioHeritageRoute
   '/memorization': typeof MemorizationRoute
   '/prayer-times': typeof PrayerTimesRoute
   '/qibla': typeof QiblaRoute
@@ -129,6 +125,8 @@ export interface FileRoutesByTo {
   '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
+  '/library': typeof LibraryRoute
+  '/radio-heritage': typeof RadioHeritageRoute
   '/memorization': typeof MemorizationRoute
   '/prayer-times': typeof PrayerTimesRoute
   '/qibla': typeof QiblaRoute
@@ -145,6 +143,8 @@ export interface FileRoutesById {
   '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
+  '/library': typeof LibraryRoute
+  '/radio-heritage': typeof RadioHeritageRoute
   '/memorization': typeof MemorizationRoute
   '/prayer-times': typeof PrayerTimesRoute
   '/qibla': typeof QiblaRoute
@@ -164,10 +164,6 @@ export interface FileRouteTypes {
     | '/khatma'
     | '/library'
     | '/radio-heritage'
-    | '/library'
-    | '/radio-heritage'
-    | '/library'
-    | '/radio-heritage'
     | '/memorization'
     | '/prayer-times'
     | '/qibla'
@@ -183,6 +179,8 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/favorites'
     | '/khatma'
+    | '/library'
+    | '/radio-heritage'
     | '/memorization'
     | '/prayer-times'
     | '/qibla'
@@ -198,6 +196,8 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/favorites'
     | '/khatma'
+    | '/library'
+    | '/radio-heritage'
     | '/memorization'
     | '/prayer-times'
     | '/qibla'
@@ -223,7 +223,6 @@ export interface RootRouteChildren {
   QuranRoute: typeof QuranRoute
   SettingsRoute: typeof SettingsRoute
 }
-
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/': {
@@ -351,14 +350,14 @@ const rootRouteChildren: RootRouteChildren = {
   CalendarRoute: CalendarRoute,
   FavoritesRoute: FavoritesRoute,
   KhatmaRoute: KhatmaRoute,
+  LibraryRoute: LibraryRoute,
+  RadioHeritageRoute: RadioHeritageRoute,
   MemorizationRoute: MemorizationRoute,
   PrayerTimesRoute: PrayerTimesRoute,
   QiblaRoute: QiblaRoute,
   QiyamRoute: QiyamRoute,
   QuranRoute: QuranRoute,
   SettingsRoute: SettingsRoute,
-  LibraryRoute: LibraryRoute,
-  RadioHeritageRoute: RadioHeritageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
