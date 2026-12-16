@@ -4,44 +4,62 @@
 TanStack Start (React 19, SSR) + Tailwind v4. Arabic-first RTL. Installable web app (manifest).
 
 ## Data storage
+
 | Data | Where | Status |
 |---|---|---|
-| Settings (theme, font sizes, calc method, madhab, location, Hijri adjust) | localStorage `sakina.settings.v1` | Done |
-| Voice recordings (metadata + audio blobs) | IndexedDB `sakina.memorization.v1`, on device only; no upload path exists | Done |
-| Memorization review list | localStorage `sakina.memorization.review.v1`, zod-validated | Done |
-| Favorites | Reads the Quran bookmark store (no duplicate storage) | Done |
-| Quran text and surah metadata | Bundled Tanzil Uthmani 1.1 + official metadata, checksum-verified; see QURAN_SOURCE.md | Done |
-| Quran bookmarks and reading position | localStorage `sakina.quran.reading.v1`, validated against Quran dataset | Done |
-| Recitation audio | Streamed from MP3Quran.net (18 verified reciters); see AUDIO_SOURCE.md | Done; no download/offline |
-| Cross-device sync, accounts, backups | Backend (Lovable Cloud) | Optional, later |
+| Settings (including prayer calculation preferences and saved location) | localStorage `sakina.settings.v1` | Local persistence implemented |
+| Quran bookmarks and reading position | localStorage `sakina.quran.reading.v1` | Local persistence with Quran-aware validation |
+| Khatma plan and tasbih counters | localStorage `sakina.khatma.v1`, `sakina.tasbih.v1` | Local persistence |
+| Waking-adhkar completion progress | localStorage `sakina.adhkar.waking.v1` | Local persistence; current in-app collection is limited |
+| Memorization review list | localStorage `sakina.memorization.review.v1` | Local persistence with schema validation |
+| Personal voice recordings | IndexedDB `sakina.memorization.v1` | Audio blobs and metadata remain on this device |
+| Favorites | Derived from the Quran bookmark store | No duplicate favorites store |
+| Quran text and surah metadata | Bundled Tanzil Uthmani 1.1 and verified metadata | See `QURAN_SOURCE.md`; do not alter without source verification |
+| Public recitation audio | Streamed from the configured provider catalogue | No general offline audio download is implemented |
+| Encrypted local backup | Settings export/import; AES-GCM encrypted file | Covers the declared app-owned keys and personal recordings listed in `LOCAL_BACKUP.md`; a complete app-wide storage inventory remains a release check |
+| Accounts and cross-device synchronization | Not currently implemented as a complete user sync service | Do not imply cloud sync or automatic device-to-device transfer |
 
 ## Offline and PWA
-The app includes `public/manifest.webmanifest` and registers `public/sw.js` only
-in production. The current service worker caches a limited set of same-origin
-static assets: content-hashed build assets and the listed PNG icons. Hashed assets
-use cache-first; icons use network-first with a cached fallback. Cache entries are
-bounded, and responses marked private or no-store are not cached.
 
-This is not full offline support: the worker does not cache navigation documents,
-server-rendered routes, Quran datasets as an offline boot package, or streamed
-recitation audio. A cold start or reload without connectivity is therefore not
-guaranteed. Do not describe the app as fully offline until route-level offline
-fallback, required data availability, and real browser/device offline tests have
-been implemented and passed.
+The app has a web manifest and a production-only service worker. The worker precaches
+a standalone Arabic offline explanation page, uses network-first handling for
+same-origin navigations, and returns that fallback with HTTP 503 only when the
+navigation fails at the network layer. It caches a bounded set of same-origin
+fingerprinted build assets and approved public icons, retains a limited number of
+previous asset-cache generations for older open tabs, and supports a user-approved
+service-worker update flow.
 
-## Android path (not yet built — no APK/AAB exists)
-1. Trusted Web Activity (Bubblewrap) wrapping the published PWA — fastest; needs
-   assetlinks.json on the domain and a Play signing key.
-2. Capacitor — needed for reliable background adhan notifications, background
-   audio, and native compass/sensors. Requires a static/SPA build target and native plugins.
+This is **not full offline SAKINA**. The fallback page is not an application shell;
+server-rendered routes, Quran data as a complete offline boot package, API/account
+data, tafsir, and streamed recitations are not guaranteed offline. The static cache
+must not be treated as a user-controlled audio download store. See
+`PWA_OFFLINE_SUPPORT.md` and `OFFLINE_AUDIO_READINESS.md`.
 
-## Phase 4 services (2026-10-30)
-| Data | Where | Status |
+The manifest and service-worker behavior have automated tests, including simulated
+cache lifecycle and network-failure cases. These tests do not replace real browser
+verification. Desktop Chromium and physical Android Chrome / installed-PWA checks
+for installation, update, cold start, storage persistence, and offline recovery
+remain release gates.
+
+## Computer and Android access
+
+SAKINA is a responsive browser application and can be offered for installation as
+a PWA on supported desktop browsers and Android Chrome. This does not mean a native
+Windows application or a signed Android APK/AAB exists. No native package is
+claimed by this repository. Background adhan notifications, guaranteed background
+audio, and native sensor behavior require separate platform capability work and
+physical-device validation.
+
+## Phase 4 worship services
+
+| Feature | Implementation | Status |
 |---|---|---|
-| Prayer times, Qiyam night thirds, Qibla bearing | Computed on device (`adhan`, MIT) from saved location | Done; no background adhan/notifications on web |
-| Compass heading | DeviceOrientation API, user-initiated permission | Untested on a physical phone |
-| Khatma plan + progress | localStorage `sakina.khatma.v1` | Done |
-| Tasbih counters | localStorage `sakina.tasbih.v1` | Done; morning/evening adhkar await a verified dataset (e.g. Hisn al-Muslim) |
+| Prayer times and Qiyam night thirds | Computed on device with the selected calculation settings and saved location | Implemented; background adhan is not guaranteed by the web app |
+| Qibla bearing | Computed on device | Implemented |
+| Compass heading | DeviceOrientation API with user-initiated permission | Physical-device behavior still requires validation |
+| Khatma plan and progress | localStorage `sakina.khatma.v1` | Local persistence |
+| Tasbih counters | localStorage `sakina.tasbih.v1` | Local persistence |
+| Adhkar collection | Verified subsets and waking-adhkar progress | Partial; do not label the full Hisn al-Muslim collection complete |
 
 ## Deployment readiness (reviewed 2026-12-02)
 
