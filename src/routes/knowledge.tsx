@@ -18,6 +18,21 @@ type StudyNote = {
 const STORAGE_KEY = "sakina:knowledge-study-notes:v1";
 const MAX_NOTES = 100;
 const MAX_TEXT = 5000;
+const QIRAAT_PROGRESS_KEY = "sakina:qiraat-progress:v1";
+const QIRAAT_TOPICS = [
+  "التعريف بالقراءات العشر ورواتها وطرقها",
+  "حرز الأماني (الشاطبية)",
+  "الدرة المضية",
+  "المقدمة الجزرية",
+  "تحفة الأطفال",
+  "أصول القراءات",
+  "فرش الحروف",
+  "الاستعاذة والبسملة",
+  "المدود والهمزات",
+  "وقف حمزة وهشام على الهمز",
+  "الراءات واللامات والإمالة",
+  "ياءات الإضافة والزوائد",
+] as const;
 
 const sections = [
   {
@@ -111,9 +126,21 @@ function KnowledgePage() {
   const [notes, setNotes] = useState<StudyNote[]>([]);
   const [storageReady, setStorageReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const [qiraatProgress, setQiraatProgress] = useState<string[]>([]);
 
   useEffect(() => {
     setNotes(readNotes());
+    try {
+      const rawProgress = window.localStorage.getItem(QIRAAT_PROGRESS_KEY);
+      const parsed: unknown = rawProgress ? JSON.parse(rawProgress) : [];
+      if (Array.isArray(parsed)) {
+        setQiraatProgress(parsed.filter((item): item is string =>
+          typeof item === "string" && QIRAAT_TOPICS.includes(item as (typeof QIRAAT_TOPICS)[number])
+        ));
+      }
+    } catch {
+      setStorageError(true);
+    }
     setStorageReady(true);
   }, []);
 
@@ -160,6 +187,19 @@ function KnowledgePage() {
 
   function removeStudy(id: string) {
     persist(notes.filter((note) => note.id !== id));
+  }
+
+  function toggleQiraatTopic(topic: string) {
+    const next = qiraatProgress.includes(topic)
+      ? qiraatProgress.filter((item) => item !== topic)
+      : [...qiraatProgress, topic];
+    try {
+      window.localStorage.setItem(QIRAAT_PROGRESS_KEY, JSON.stringify(next));
+      setQiraatProgress(next);
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
   }
 
   return (
@@ -211,20 +251,23 @@ function KnowledgePage() {
 
       {kind === "qiraat" && (
         <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-          <h3 className="font-semibold text-primary">مسارات المنهج التي رصدناها في التسجيل</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold text-primary">مسارات منهج القراءات</h3>
+            <span className="text-xs text-muted-foreground">{qiraatProgress.length} من {QIRAAT_TOPICS.length} موضوعًا تمت مراجعته دراسيًا</span>
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="تقدم دراسة القراءات" aria-valuemin={0} aria-valuemax={QIRAAT_TOPICS.length} aria-valuenow={qiraatProgress.length}>
+            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(qiraatProgress.length / QIRAAT_TOPICS.length) * 100}%` }} />
+          </div>
           <ul className="mt-3 grid gap-2 text-sm leading-7 sm:grid-cols-2">
-            <li>• حرز الأماني (الشاطبية)</li>
-            <li>• الدرة المضية</li>
-            <li>• المقدمة الجزرية</li>
-            <li>• تحفة الأطفال</li>
-            <li>• الأصول والفرش</li>
-            <li>• الاستعاذة والبسملة</li>
-            <li>• المدود والهمزات</li>
-            <li>• وقف حمزة وهشام على الهمز</li>
-            <li>• الراءات واللامات والإمالة</li>
-            <li>• ياءات الإضافة والزوائد</li>
+            {QIRAAT_TOPICS.map((topic) => (
+              <li key={topic} className="flex items-start gap-2 rounded-lg border border-border p-2">
+                <input type="checkbox" checked={qiraatProgress.includes(topic)} onChange={() => toggleQiraatTopic(topic)}
+                  aria-label={`تحديد إنجاز موضوع ${topic}`} className="mt-1 size-4 accent-primary" />
+                <span>{topic}</span>
+              </li>
+            ))}
           </ul>
-          <p className="mt-3 text-xs leading-6 text-muted-foreground">هذه عناوين تنظيمية مستخلصة من واجهات الفيديو، وليست متنًا علميًا أو شرحًا معتمدًا. يلزم اعتماد شيخ أو مختص في القراءات ومراجعته قبل نشر أي نص أو توجيه أدائي.</p>
+          <p className="mt-3 text-xs leading-6 text-muted-foreground">هذه عناوين تنظيمية مستخلصة من واجهات الفيديو، وليست متنًا علميًا أو شرحًا معتمدًا. لا تُعد علامة الإنجاز إجازة أو اعتمادًا علميًا. يلزم شيخ أو مختص في القراءات لمراجعة المحتوى والأداء. يُحفظ تقدمك على هذا المتصفح فقط.</p>
         </section>
       )}
 
