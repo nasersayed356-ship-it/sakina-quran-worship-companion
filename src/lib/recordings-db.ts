@@ -1,4 +1,4 @@
-import { recordingMetaSchema, type RecordingMeta } from "./memorization";
+import { recordingDraftMetaSchema, recordingMetaSchema, type RecordingDraftMeta, type RecordingMeta } from "./memorization";
 
 /**
  * Binary audio lives in IndexedDB (not localStorage): recordings stay on this
@@ -8,6 +8,8 @@ import { recordingMetaSchema, type RecordingMeta } from "./memorization";
 const DB_NAME = "sakina.memorization.v1";
 const META_STORE = "meta";
 const AUDIO_STORE = "audio";
+const DRAFT_META_STORE = "draftMeta";
+const DRAFT_CHUNK_STORE = "draftChunks";
 
 export function recordingsSupported(): boolean {
   return typeof indexedDB !== "undefined";
@@ -39,7 +41,7 @@ function req<T>(request: IDBRequest<T>): Promise<T> {
 
 async function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = factory.open(DB_NAME, 1);
+    const request = factory.open(DB_NAME, 2);
     let settled = false;
     const fail = (error: unknown) => {
       if (settled) return;
@@ -50,6 +52,11 @@ async function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
       const db = request.result;
       if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE, { keyPath: "id" });
       if (!db.objectStoreNames.contains(AUDIO_STORE)) db.createObjectStore(AUDIO_STORE);
+      if (!db.objectStoreNames.contains(DRAFT_META_STORE)) db.createObjectStore(DRAFT_META_STORE, { keyPath: "id" });
+      if (!db.objectStoreNames.contains(DRAFT_CHUNK_STORE)) {
+        const chunks = db.createObjectStore(DRAFT_CHUNK_STORE, { keyPath: ["draftId", "sequence"] });
+        chunks.createIndex("byDraftId", "draftId", { unique: false });
+      }
     };
     request.onsuccess = () => {
       const db = request.result;
@@ -248,6 +255,257 @@ export async function importRecordingsWithoutOverwrite(
       }
       await done;
       return { imported, skipped, incompleteSkipped };
+    } catch (error) {
+      try { tx.abort(); } catch { /* transaction already settled */ }
+      try { await done; } catch { /* preserve original failure */ }
+      throw wrapError(error);
+    }
+  } finally {
+    db.close();
+  }
+}
+
+
+export type RecordingDraftBackupItem = { meta: RecordingDraftMeta; chunks: Blob[] };
+export type RecordingDraftImportResult = { imported: number; skipped: number };
+
+export async function createRecordingDraft(meta: RecordingMeta, factory?: IDBFactory): Promise<RecordingDraftMeta> {
+  const parsed = recordingMetaSchema.parse(meta);
+  const draft = recordingDraftMetaSchema.parse({
+    ...parsed,
+    chunkCount: 0,
+    updatedAt: new Date().toISOString(),
+  });
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction(DRAFT_META_STORE, "readwrite");
+    tx.objectStore(DRAFT_META_STORE).add(draft);
+    await txDone(tx);
+    return draft;
+  } finally {
+    db.close();
+  }
+}
+
+export async function appendRecordingDraftChunk(
+  id: string,
+  sequence: number,
+  chunk: Blob,
+  factory?: IDBFactory,
+): Promise<void> {
+  if (!id || !Number.isSafeInteger(sequence) || sequence < 0 || sequence >= 100_000) {
+    throw new Error("Invalid recording draft chunk identity");
+  }
+  if (!(chunk instanceof Blob) || chunk.size <= 0) return;
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction([DRAFT_META_STORE, DRAFT_CHUNK_STORE], "readwrite");
+    const done = txDone(tx);
+    const metaStore = tx.objectStore(DRAFT_META_STORE);
+    const chunkStore = tx.objectStore(DRAFT_CHUNK_STORE);
+    let raw: unknown;
+    try {
+      raw = await req(metaStore.get(id));
+    } catch (error) {
+      try { await done; } catch { /* consume transaction failure */ }
+      throw error;
+    }
+    const parsed = recordingDraftMetaSchema.safeParse(raw);
+    if (!parsed.success) {
+      tx.abort();
+      try { await done; } catch { /* expected abort */ }
+      throw new Error(raw === undefined ? "Recording draft does not exist" : "Recording draft metadata is corrupt");
+    }
+    if (sequence !== parsed.data.chunkCount) {
+      tx.abort();
+      try { await done; } catch { /* expected abort */ }
+      throw new Error("Recording draft chunks must be appended in order");
+    }
+    try {
+      chunkStore.add({ draftId: id, sequence, blob: chunk });
+      metaStore.put({
+        ...parsed.data,
+        chunkCount: sequence + 1,
+        updatedAt: new Date().toISOString(),
+      });
+      await done;
+    } catch (error) {
+      try { tx.abort(); } catch { /* transaction already settled */ }
+      try { await done; } catch { /* preserve original failure */ }
+      throw wrapError(error);
+    }
+  } finally {
+    db.close();
+  }
+}
+
+export async function updateRecordingDraftDuration(
+  id: string,
+  durationMs: number,
+  factory?: IDBFactory,
+): Promise<void> {
+  if (!Number.isFinite(durationMs) || durationMs < 0) throw new Error("Invalid recording draft duration");
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction(DRAFT_META_STORE, "readwrite");
+    const done = txDone(tx);
+    const store = tx.objectStore(DRAFT_META_STORE);
+    let raw: unknown;
+    try {
+      raw = await req(store.get(id));
+    } catch (error) {
+      try { await done; } catch { /* consume transaction failure */ }
+      throw error;
+    }
+    const parsed = recordingDraftMetaSchema.safeParse(raw);
+    if (!parsed.success) {
+      tx.abort();
+      try { await done; } catch { /* expected abort */ }
+      throw new Error("Recording draft metadata is missing or corrupt");
+    }
+    store.put({ ...parsed.data, durationMs, updatedAt: new Date().toISOString() });
+    await done;
+  } finally {
+    db.close();
+  }
+}
+
+export async function listRecordingDrafts(factory?: IDBFactory): Promise<RecordingDraftMeta[]> {
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction(DRAFT_META_STORE, "readonly");
+    const done = txDone(tx);
+    const raw = await req(tx.objectStore(DRAFT_META_STORE).getAll());
+    await done;
+    return raw
+      .map((item) => recordingDraftMetaSchema.safeParse(item))
+      .filter((item) => item.success)
+      .map((item) => item.data)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  } finally {
+    db.close();
+  }
+}
+
+export async function getRecordingDraftAudio(id: string, factory?: IDBFactory): Promise<Blob | null> {
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction([DRAFT_META_STORE, DRAFT_CHUNK_STORE], "readonly");
+    const done = txDone(tx);
+    let rawMeta: unknown;
+    let rawChunks: unknown[];
+    try {
+      [rawMeta, rawChunks] = await Promise.all([
+        req(tx.objectStore(DRAFT_META_STORE).get(id)),
+        req(tx.objectStore(DRAFT_CHUNK_STORE).index("byDraftId").getAll(id)),
+      ]);
+    } catch (error) {
+      try { await done; } catch { /* consume transaction failure */ }
+      throw error;
+    }
+    await done;
+    const parsed = recordingDraftMetaSchema.safeParse(rawMeta);
+    if (!parsed.success || parsed.data.chunkCount <= 0 || rawChunks.length !== parsed.data.chunkCount) return null;
+    const ordered = rawChunks
+      .map((item) => item as { draftId?: unknown; sequence?: unknown; blob?: unknown })
+      .sort((a, b) => Number(a.sequence) - Number(b.sequence));
+    const chunks: Blob[] = [];
+    for (let index = 0; index < ordered.length; index += 1) {
+      const item = ordered[index];
+      if (item?.draftId !== id || item.sequence !== index || !(item.blob instanceof Blob) || item.blob.size <= 0) return null;
+      chunks.push(item.blob);
+    }
+    return new Blob(chunks, { type: parsed.data.mimeType || chunks.find((chunk) => chunk.type)?.type || "application/octet-stream" });
+  } finally {
+    db.close();
+  }
+}
+
+export async function deleteRecordingDraft(id: string, factory?: IDBFactory): Promise<void> {
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction([DRAFT_META_STORE, DRAFT_CHUNK_STORE], "readwrite");
+    const done = txDone(tx);
+    const metaStore = tx.objectStore(DRAFT_META_STORE);
+    const chunkStore = tx.objectStore(DRAFT_CHUNK_STORE);
+    const keys = await req(chunkStore.index("byDraftId").getAllKeys(id));
+    metaStore.delete(id);
+    for (const key of keys) chunkStore.delete(key);
+    await done;
+  } finally {
+    db.close();
+  }
+}
+
+export async function exportRecordingDraftsForBackup(factory?: IDBFactory): Promise<RecordingDraftBackupItem[]> {
+  const drafts = await listRecordingDrafts(factory);
+  const items: RecordingDraftBackupItem[] = [];
+  for (const meta of drafts) {
+    const audio = await getRecordingDraftAudio(meta.id, factory);
+    if (!audio) throw new Error("لا يمكن إنشاء نسخة كاملة: يوجد تسجيل غير مكتمل أو أجزاء تالفة.");
+    const db = await openDb(factory);
+    try {
+      const tx = db.transaction(DRAFT_CHUNK_STORE, "readonly");
+      const done = txDone(tx);
+      const raw = await req(tx.objectStore(DRAFT_CHUNK_STORE).index("byDraftId").getAll(meta.id));
+      await done;
+      const chunks = raw
+        .map((item) => (item as { sequence: number; blob: Blob }).blob)
+        .filter((chunk) => chunk instanceof Blob && chunk.size > 0);
+      if (chunks.length !== meta.chunkCount) throw new Error("لا يمكن إنشاء نسخة كاملة: أجزاء التسجيل غير مكتملة.");
+      items.push({ meta, chunks });
+    } finally {
+      db.close();
+    }
+    void audio;
+  }
+  return items;
+}
+
+export async function importRecordingDraftsWithoutOverwrite(
+  items: RecordingDraftBackupItem[],
+  factory?: IDBFactory,
+): Promise<RecordingDraftImportResult> {
+  const validated = items.map((item) => {
+    const meta = recordingDraftMetaSchema.parse(item.meta);
+    if (item.chunks.length !== meta.chunkCount || item.chunks.some((chunk) => !(chunk instanceof Blob) || chunk.size <= 0)) {
+      throw new Error("أجزاء تسجيل غير صالحة في النسخة الاحتياطية.");
+    }
+    return { meta, chunks: item.chunks };
+  });
+  const ids = new Set<string>();
+  for (const item of validated) {
+    if (ids.has(item.meta.id)) throw new Error("النسخة الاحتياطية تحتوي معرّفات تسجيل مرحلي مكررة.");
+    ids.add(item.meta.id);
+  }
+  const db = await openDb(factory);
+  try {
+    const tx = db.transaction([DRAFT_META_STORE, DRAFT_CHUNK_STORE], "readwrite");
+    const done = txDone(tx);
+    const metaStore = tx.objectStore(DRAFT_META_STORE);
+    const chunkStore = tx.objectStore(DRAFT_CHUNK_STORE);
+    let existing: IDBValidKey[];
+    try {
+      existing = await req(metaStore.getAllKeys());
+    } catch (error) {
+      try { await done; } catch { /* consume transaction failure */ }
+      throw error;
+    }
+    const existingIds = new Set(existing.filter((key): key is string => typeof key === "string"));
+    let imported = 0;
+    let skipped = 0;
+    try {
+      for (const item of validated) {
+        if (existingIds.has(item.meta.id)) {
+          skipped += 1;
+          continue;
+        }
+        metaStore.add(item.meta);
+        item.chunks.forEach((blob, sequence) => chunkStore.add({ draftId: item.meta.id, sequence, blob }));
+        imported += 1;
+      }
+      await done;
+      return { imported, skipped };
     } catch (error) {
       try { tx.abort(); } catch { /* transaction already settled */ }
       try { await done; } catch { /* preserve original failure */ }
