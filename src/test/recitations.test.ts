@@ -650,3 +650,16 @@ describe("reciter identity and recording catalogue", () => {
     expect(searchReciterPeople(people, "قارئة تجريبية").map((person) => person.id)).toEqual([13]);
   });
 });
+
+describe("reciter library presentation", () => {
+  it("shows each parent reciter once and selects an individual recording before playback", () => {
+    const library = readFileSync("src/components/ReciterLibrary.tsx", "utf8");
+    const route = readFileSync("src/routes/audio.reciter.$reciterId.tsx", "utf8");
+    expect(library).toContain("groupRecitersByPerson(data ?? [])");
+    expect(library).toContain("params={{ reciterId: String(person.id) }}");
+    expect(library).toContain("reciter.recitations.map((item) => (");
+    expect(library).toContain("player.play({ reciter: selected, surah: surah.id, name: surah.name })");
+    expect(route).toContain("reciterPersonById(recitations, params.reciterId)");
+    expect(route).toContain("const legacyMoshaf = reciter ? undefined : reciterById(recitations, params.reciterId)");
+  });
+});
