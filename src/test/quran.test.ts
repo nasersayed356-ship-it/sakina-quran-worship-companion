@@ -83,7 +83,7 @@ describe("reader actions", () => {
     expect(validPosition(data, { surah: 1, ayah: 0 })).toBe(false);
     const firstAyah = data.surahs[0]?.verses[0];
     if (!firstAyah) throw new Error("Missing first ayah");
-    const wordCount = firstAyah.text.trim().split(/\\s+/u).length;
+    const wordCount = firstAyah.text.trim().split(/\s+/u).length;
     expect(validWordPosition(data, { surah: 1, ayah: 1, word: 1 })).toBe(true);
     expect(validWordPosition(data, { surah: 1, ayah: 1, word: wordCount })).toBe(true);
     expect(validWordPosition(data, { surah: 1, ayah: 1, word: wordCount + 1 })).toBe(false);
