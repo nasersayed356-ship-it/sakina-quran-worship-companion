@@ -22,7 +22,7 @@ describe("SAKINA navigation safety", () => {
   it("keeps navigation under TanStack Router with scroll restoration enabled", () => {
     expect(routerSource).toContain("createRouter({");
     expect(routerSource).toContain("scrollRestoration: true");
-    expect(shellSource).toContain('import { Link, useLocation } from "@tanstack/react-router"');
+    expect(shellSource).toContain('import { Link, useLocation, useNavigate, useRouter, useRouterState } from "@tanstack/react-router"');
   });
 
   it("does not replace browser history or install a global popstate redirect", () => {
