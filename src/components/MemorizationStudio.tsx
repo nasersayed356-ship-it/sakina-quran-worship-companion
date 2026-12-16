@@ -24,13 +24,14 @@ import {
   saveRecording,
   updateRecordingMeta,
 } from "@/lib/recordings-db";
-import type { QuranData } from "@/lib/quran";
+import { validPosition, type QuranData } from "@/lib/quran";
 import { cn } from "@/lib/utils";
 import { ArabicAudio } from "@/components/ArabicAudio";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 import { NumericInput } from "@/components/NumericInput";
 import { arabicDigits } from "@/lib/numerals";
+import type { Tilawa, TilawaSession, Microphone, PreparedMicrophone } from "@tilawa/core/web";
 
 const ar = (n: number) => n.toLocaleString("ar-EG-u-nu-arab");
 
@@ -49,8 +50,17 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [pendingUrl, setPendingUrl] = useState("");
   const [title, setTitle] = useState("");
   const mediaRef = useRef<MediaRecorder | null>(null);
+  const mountedRef = useRef(false);
+  const streamRef = useRef<MediaStream | null>(null);
+  const audioUrlsRef = useRef<Record<string, string>>({});
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef(0);
+  const smartSdkRef = useRef<typeof import("@tilawa/core/web") | null>(null);
+  const smartEngineRef = useRef<Tilawa | null>(null);
+  const smartSessionRef = useRef<TilawaSession | null>(null);
+  const smartMicRef = useRef<Microphone | null>(null);
+  const smartPreparedRef = useRef<PreparedMicrophone | null>(null);
+  const smartAbortRef = useRef<AbortController | null>(null);
   // Library
   const [storageOk, setStorageOk] = useState(true);
   const [library, setLibrary] = useState<RecordingMeta[]>([]);
@@ -65,6 +75,14 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const [revealed, setRevealed] = useState(false);
   const [note, setNote] = useState("");
   const [review, setReview] = useState<ReviewItem[]>([]);
+  // On-device smart recitation (Hafs memorization only; pronunciation grading stays disabled).
+  const [smartSdkReady, setSmartSdkReady] = useState(false);
+  const [smartStatus, setSmartStatus] = useState<"sdk-loading" | "idle" | "loading" | "listening" | "stopping" | "ready" | "error">("sdk-loading");
+  const [smartProgress, setSmartProgress] = useState<{ stage: string; fraction: number } | null>(null);
+  const [smartPosition, setSmartPosition] = useState<{ surah: number; ayah: number; word: number } | null>(null);
+  const [smartWarnings, setSmartWarnings] = useState<Array<{ id: string; errorClass: string; state: string; location: { surah: number; ayah: number; word: number } }>>([]);
+  const [smartSummary, setSmartSummary] = useState<number | null>(null);
+  const [smartNotice, setSmartNotice] = useState("");
 
   const surah = data.surahs[surahId - 1];
   const range: VerseRange = useMemo(
@@ -72,6 +90,30 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     [surahId, from, to],
   );
   const rangeOk = validRange(data, range);
+  const smartPositionValid = Boolean(
+    smartPosition &&
+    validPosition(data, smartPosition) &&
+    Number.isInteger(smartPosition.word) &&
+    smartPosition.word >= 1,
+  );
+  const smartCurrentVerse = smartPositionValid && smartPosition
+    ? data.surahs[smartPosition.surah - 1]?.verses[smartPosition.ayah - 1]
+    : undefined;
+  useEffect(() => {
+    let active = true;
+    import("@tilawa/core/web").then((sdk) => {
+      if (!active) return;
+      smartSdkRef.current = sdk;
+      setSmartSdkReady(true);
+      setSmartStatus("idle");
+    }).catch(() => {
+      if (!active) return;
+      setSmartStatus("error");
+      setSmartNotice("تعذّر تحميل مكوّن التسميع الذكي في هذا المتصفح.");
+    });
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     if (!pending) { setPendingUrl(""); return; }
     const url = URL.createObjectURL(pending.blob);
@@ -84,6 +126,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setRecorder("unsupported");
     }
@@ -94,8 +137,39 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     } catch {
       /* storage unavailable; review list stays empty for this session */
     }
-    const urls = audioUrls;
-    return () => Object.values(urls).forEach((u) => URL.revokeObjectURL(u));
+    return () => {
+      mountedRef.current = false;
+      // Stop capture even when the user leaves the page while recording.
+      const activeRecorder = mediaRef.current;
+      if (activeRecorder) {
+        activeRecorder.ondataavailable = null;
+        activeRecorder.onstop = null;
+        if (activeRecorder.state !== "inactive") activeRecorder.stop();
+        mediaRef.current = null;
+      }
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      Object.values(audioUrlsRef.current).forEach((url) => URL.revokeObjectURL(url));
+      audioUrlsRef.current = {};
+      smartAbortRef.current?.abort();
+      smartPreparedRef.current?.release();
+      smartPreparedRef.current = null;
+      const smartMic = smartMicRef.current;
+      const smartSession = smartSessionRef.current;
+      const smartEngine = smartEngineRef.current;
+      smartMicRef.current = null;
+      smartSessionRef.current = null;
+      smartEngineRef.current = null;
+      if (smartMic) {
+        void smartMic.stop().catch(() => []).finally(() => {
+          smartSession?.dispose();
+          if (smartEngine) void smartEngine.dispose();
+        });
+      } else {
+        smartSession?.dispose();
+        if (smartEngine) void smartEngine.dispose();
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -109,8 +183,14 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setRecorder("requesting");
     setPending(null);
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      streamRef.current = stream;
       const media = new MediaRecorder(stream);
       mediaRef.current = media;
       chunksRef.current = [];
@@ -118,7 +198,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
       media.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        stream?.getTracks().forEach((t) => t.stop());
+        if (streamRef.current === stream) streamRef.current = null;
+        if (mediaRef.current === media) mediaRef.current = null;
         const durationMs = Date.now() - startedAtRef.current;
         setElapsedMs(durationMs);
         const blob = new Blob(chunksRef.current, { type: media.mimeType || "audio/webm" });
@@ -132,6 +214,16 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       media.start();
       setRecorder("recording");
     } catch (err) {
+      const failedRecorder = mediaRef.current;
+      if (failedRecorder) {
+        failedRecorder.ondataavailable = null;
+        failedRecorder.onstop = null;
+        if (failedRecorder.state !== "inactive") failedRecorder.stop();
+      }
+      stream?.getTracks().forEach((track) => track.stop());
+      if (streamRef.current === stream) streamRef.current = null;
+      mediaRef.current = null;
+      if (!mountedRef.current) return;
       if (err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError")) setRecorder("denied");
       else {
         setRecorder("error");
@@ -142,6 +234,150 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
 
   const stopRecording = () => {
     if (mediaRef.current?.state === "recording") mediaRef.current.stop();
+  };
+
+  const startSmartRecitation = async () => {
+    const sdk = smartSdkRef.current;
+    if (!sdk || !rangeOk || !surah || smartStatus === "loading" || smartStatus === "listening" || smartStatus === "stopping") return;
+
+    // First tap downloads and prepares the model. A second explicit tap opens the microphone
+    // synchronously in the user gesture, which is required by some mobile browsers.
+    if (!smartEngineRef.current) {
+      setSmartStatus("loading");
+      setSmartProgress(null);
+      setSmartNotice("يُجهّز محرك التسميع؛ لن يُفتح الميكروفون في أثناء التنزيل.");
+      const abort = new AbortController();
+      smartAbortRef.current = abort;
+      try {
+        const engine = await sdk.createTilawa({
+          tier: "auto",
+          telemetry: false,
+          signal: abort.signal,
+          onProgress: (progress) => {
+            if (!mountedRef.current) return;
+            setSmartProgress({ stage: progress.stage, fraction: progress.fraction });
+          },
+        });
+        if (!mountedRef.current) {
+          await engine.dispose();
+          return;
+        }
+        smartEngineRef.current = engine;
+        try { await navigator.storage?.persist?.(); } catch { /* browser storage persistence is optional */ }
+        setSmartStatus("ready");
+        setSmartNotice("اكتمل تجهيز المحرك. اضغط «بدء التسميع» الآن للسماح باستخدام الميكروفون.");
+      } catch (error) {
+        if (!mountedRef.current) return;
+        setSmartStatus("error");
+        const message = error instanceof Error ? error.message : "";
+        setSmartNotice(message.includes("AbortError")
+          ? "أُلغي تجهيز المحرك؛ يمكنك المحاولة مرة أخرى."
+          : "تعذّر تنزيل أو تهيئة المحرك. تحقق من الاتصال والمساحة المتاحة ثم أعد المحاولة.");
+        toast.error("تعذّر تجهيز محرك التسميع");
+      } finally {
+        smartAbortRef.current = null;
+      }
+      return;
+    }
+
+    const engine = smartEngineRef.current;
+    if (!engine) return;
+    let session: TilawaSession | null = null;
+    let prepared: PreparedMicrophone | null = null;
+    setSmartStatus("loading");
+    setSmartProgress(null);
+    setSmartWarnings([]);
+    setSmartPosition(null);
+    setSmartSummary(null);
+    setSmartNotice("جارٍ طلب إذن الميكروفون وبدء جلسة التسميع…");
+    try {
+      // Called before the first await in this tap so mobile browsers can activate audio correctly.
+      prepared = sdk.prepareMicrophone();
+      smartPreparedRef.current = prepared;
+      session = engine.startMemorization(
+        { surah: range.surah, fromAyah: range.from, toAyah: range.to },
+        { confirm: { after: "next-word" } },
+      );
+      smartSessionRef.current = session;
+      session.subscribe((event) => {
+        if (!mountedRef.current) return;
+        if (event.type === "position" && event.state === "locked") {
+          const position = event.expected ?? event.observed[0]?.word;
+          if (
+            position &&
+            validPosition(data, position) &&
+            Number.isInteger(position.word) &&
+            position.word >= 1
+          ) setSmartPosition(position);
+        } else if (event.type === "checker") {
+          if (event.state === "confirmed") {
+            if (!validPosition(data, event.location) || !Number.isInteger(event.location.word) || event.location.word < 1) return;
+            setSmartWarnings((previous) => [
+              ...previous.filter((item) => item.id !== event.id),
+              { id: event.id, errorClass: event.errorClass, state: event.state, location: event.location },
+            ].slice(-12));
+            setSmartNotice("رُصد موضع يحتاج إلى مراجعة في النص؛ راجع الآية المحددة.");
+          } else if (event.state === "resolved") {
+            setSmartWarnings((previous) => previous.filter((item) => item.id !== event.id));
+            setSmartNotice("أحسنت؛ رصد المحرك تصحيحك للموضع أثناء التلاوة.");
+          } else if (event.state === "uncertain") {
+            setSmartWarnings((previous) => previous.filter((item) => item.id !== event.id));
+            setSmartNotice("الصوت غير واضح للحكم على موضع؛ لن نحتسبه خطأ مؤكداً.");
+          }
+        }
+      });
+      const microphone = await engine.listen(session, { prepared });
+      smartPreparedRef.current = null;
+      if (!mountedRef.current) {
+        await microphone.stop().catch(() => []);
+        session.dispose();
+        return;
+      }
+      smartMicRef.current = microphone;
+      setSmartStatus("listening");
+      setSmartNotice("التسميع يعمل على جهازك. لا يُرفع صوتك ولا يُفعّل تقييم التجويد.");
+    } catch (error) {
+      prepared?.release();
+      if (smartPreparedRef.current === prepared) smartPreparedRef.current = null;
+      session?.dispose();
+      if (smartSessionRef.current === session) smartSessionRef.current = null;
+      if (!mountedRef.current) return;
+      setSmartStatus("error");
+      const message = error instanceof Error ? error.message : "";
+      setSmartNotice(message.includes("denied") || message.includes("NotAllowed")
+        ? "لم يُسمح باستخدام الميكروفون. فعّل الإذن من إعدادات الموقع ثم أعد المحاولة."
+        : message.includes("insecure-context")
+          ? "يلزم فتح سكينة عبر اتصال آمن HTTPS لاستخدام الميكروفون."
+          : "تعذّر تشغيل جلسة التسميع. تحقق من الميكروفون ثم أعد المحاولة.");
+      toast.error("تعذّر بدء التسميع الذكي");
+    }
+  };
+
+  const stopSmartRecitation = async () => {
+    const microphone = smartMicRef.current;
+    const session = smartSessionRef.current;
+    if (!microphone || !session) return;
+    setSmartStatus("stopping");
+    try {
+      await microphone.stop();
+      if (!mountedRef.current) { session.dispose(); return; }
+      const mistakes = session.mistakes();
+      setSmartSummary(mistakes.length);
+      session.dispose();
+      smartMicRef.current = null;
+      smartSessionRef.current = null;
+      setSmartStatus("ready");
+      setSmartNotice(mistakes.length
+        ? "انتهت الجلسة. راجع مواضع التنبيه في القائمة؛ هذه مساعدة آلية وليست تصحيحاً شرعياً نهائياً."
+        : "انتهت الجلسة دون أخطاء مؤكدة رصدها المحرك. راجع حفظك أيضاً.");
+    } catch {
+      session.dispose();
+      smartMicRef.current = null;
+      smartSessionRef.current = null;
+      if (!mountedRef.current) return;
+      setSmartStatus("error");
+      setSmartNotice("توقفت الجلسة مع تعذّر إكمال تحليلها؛ أعد المحاولة بعد التحقق من الميكروفون.");
+    }
   };
 
   const refreshLibrary = async () => {
@@ -184,7 +420,9 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       toast.error("تعذّر العثور على ملف التسجيل");
       return;
     }
-    setAudioUrls((prev) => ({ ...prev, [id]: URL.createObjectURL(blob) }));
+    const url = URL.createObjectURL(blob);
+    audioUrlsRef.current = { ...audioUrlsRef.current, [id]: url };
+    setAudioUrls(audioUrlsRef.current);
   };
 
   const removeRecording = async (meta: RecordingMeta) => {
@@ -192,11 +430,10 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
       await deleteRecording(meta.id);
       const url = audioUrls[meta.id];
       if (url) URL.revokeObjectURL(url);
-      setAudioUrls((prev) => {
-        const next = { ...prev };
-        delete next[meta.id];
-        return next;
-      });
+      const nextUrls = { ...audioUrlsRef.current };
+      delete nextUrls[meta.id];
+      audioUrlsRef.current = nextUrls;
+      setAudioUrls(nextUrls);
       await refreshLibrary();
       toast.success("حُذف التسجيل");
       setDeleting(null);
@@ -287,6 +524,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             <select
               className="flex h-9 w-48 rounded-md border border-input bg-background px-3 text-sm"
               aria-label="اختيار السورة"
+              disabled={smartStatus === "loading" || smartStatus === "listening" || smartStatus === "stopping"}
               value={surahId}
               onChange={(e) => {
                 setSurahId(Number(e.target.value));
@@ -303,11 +541,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           </label>
           <label className="space-y-1 text-xs">
             من آية
-            <NumericInput className="w-20" aria-label="من آية" value={from} onValueChange={setFrom} />
+            <NumericInput className="w-20" aria-label="من آية" disabled={smartStatus === "loading" || smartStatus === "listening" || smartStatus === "stopping"} value={from} onValueChange={setFrom} />
           </label>
           <label className="space-y-1 text-xs">
             إلى آية
-            <NumericInput className="w-20" aria-label="إلى آية" value={to} onValueChange={setTo} />
+            <NumericInput className="w-20" aria-label="إلى آية" disabled={smartStatus === "loading" || smartStatus === "listening" || smartStatus === "stopping"} value={to} onValueChange={setTo} />
           </label>
           {!testActive && (
             <Button variant="outline" onClick={() => setShowText(!showText)} disabled={!rangeOk}>
@@ -369,7 +607,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
         )}
         <div className="flex flex-wrap items-center gap-3">
           {recorder !== "recording" ? (
-            <Button onClick={startRecording} disabled={recorder === "requesting" || recorder === "unsupported" || !rangeOk}>
+            <Button onClick={startRecording} disabled={recorder === "requesting" || recorder === "unsupported" || !rangeOk || smartStatus === "loading" || smartStatus === "listening" || smartStatus === "stopping"}>
               <Mic />
               {recorder === "requesting" ? "جارٍ طلب الإذن…" : pending ? "تسجيل مرة أخرى" : "بدء التسجيل"}
             </Button>
@@ -419,6 +657,81 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
             </Button>
           </div>
         )}
+      </section>
+
+      {/* Smart on-device recitation */}
+      <section className="space-y-4 rounded-2xl border border-gold/40 bg-card p-5" aria-label="التسميع الذكي">
+        <div className="space-y-1">
+          <h2 className="font-semibold">التسميع الذكي كلمةً بكلمة</h2>
+          <p className="text-sm text-muted-foreground">
+            يتابع موضع القراءة ويرصد الكلمات الزائدة أو الناقصة أو المستبدلة داخل المقطع المحدد. يعمل النموذج على جهازك؛ لا يُرسل التسجيل الصوتي إلى خادم.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            أول تشغيل يحتاج اتصالاً لتنزيل النموذج ومرجع القراءة من مستضيف Tilawa الرسمي وتخزينهما محلياً (قد يتجاوز إجمالي التنزيل ٣٠ ميجابايت على الهاتف). بعد اكتمال التخزين يمكن إعادة الاستخدام دون اتصال، مع احتمال أن يمسح المتصفح الملفات المؤقتة.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {smartStatus === "listening" || smartStatus === "stopping" ? (
+            <Button variant="destructive" onClick={stopSmartRecitation} disabled={smartStatus === "stopping"}>
+              <Square />
+              {smartStatus === "stopping" ? "جارٍ إنهاء الجلسة…" : "إيقاف التسميع الذكي"}
+            </Button>
+          ) : (
+            <Button onClick={startSmartRecitation} disabled={!smartSdkReady || !rangeOk || smartStatus === "loading" || recorder === "recording" || recorder === "requesting"}>
+              <Mic />
+              {smartStatus === "loading" ? (smartProgress ? "جارٍ تنزيل المحرك…" : "جارٍ تفعيل الميكروفون…") : smartStatus === "sdk-loading" ? "جارٍ تحميل مكوّن التسميع…" : smartStatus === "error" ? (smartEngineRef.current ? "إعادة طلب الميكروفون" : "إعادة المحاولة") : smartEngineRef.current ? "بدء التسميع" : "تحميل محرك التسميع"}
+            </Button>
+          )}
+          {smartStatus === "listening" && <span className="text-sm text-emerald-600" role="status">يستمع الآن</span>}
+        </div>
+        {smartStatus === "loading" && smartProgress && (
+          <div className="space-y-2" role="status" aria-live="polite">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>{smartProgress.stage === "model" ? "تنزيل نموذج التسميع" : smartProgress.stage === "reference" ? "تحميل مرجع الآيات" : "تهيئة المحرك"}</span>
+              <span>{Math.round(smartProgress.fraction * 100)}٪</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-secondary">
+              <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${Math.round(smartProgress.fraction * 100)}%` }} />
+            </div>
+          </div>
+        )}
+        {smartNotice && <p className="text-sm text-muted-foreground" role="status" aria-live="polite">{smartNotice}</p>}
+        {smartPositionValid && smartPosition && (
+          <div className="space-y-2 rounded-xl border border-border p-3 text-sm" aria-live="polite">
+            <p><strong>موضع القراءة الحالي:</strong> سورة {data.surahs[smartPosition.surah - 1]?.name ?? ar(smartPosition.surah)} · الآية {ar(smartPosition.ayah)} · الكلمة {ar(smartPosition.word)}</p>
+            {smartCurrentVerse && (
+              <p className="font-quran break-words text-start text-lg leading-loose" dir="rtl" lang="ar">
+                {smartCurrentVerse.text} <span className="whitespace-nowrap text-gold">﴿{ar(smartPosition.ayah)}﴾</span>
+              </p>
+            )}
+            <Link className="text-primary underline underline-offset-4" to="/quran" search={{ surah: smartPosition.surah, ayah: smartPosition.ayah }}>
+              فتح الآية في المصحف
+            </Link>
+          </div>
+        )}
+        {smartWarnings.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="text-sm font-medium">مواضع تحتاج إلى مراجعة</h3>
+            <ul className="space-y-2">
+              {smartWarnings.map((warning) => (
+                <li key={warning.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm">
+                  <span>{warning.errorClass === "wrong_word" ? "كلمة مختلفة" : warning.errorClass === "omitted_word" ? "كلمة سقطت" : warning.errorClass === "added_word" ? "كلمة زائدة" : warning.errorClass === "skipped_passage" ? "انتقال أو تجاوز موضع" : "موضع يحتاج إلى مراجعة"}</span>
+                  <span className="text-muted-foreground">الآية {ar(warning.location.ayah)} · الكلمة {ar(warning.location.word)}</span>
+                  <Link className="text-primary underline underline-offset-4" to="/quran" search={{ surah: warning.location.surah, ayah: warning.location.ayah }}>فتح الآية</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {smartSummary !== null && (
+          <p className="rounded-lg bg-secondary p-3 text-sm">ملخص الجلسة: {ar(smartSummary)} موضعاً مؤكداً يحتاج إلى مراجعة.</p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          هذه النسخة للتسميع والحفظ برواية حفص فقط. لا تُصدر حكماً على التجويد أو المخارج أو الحركات، ولا تستبدل نص المصحف الموثّق؛ التنبيهات الآلية قابلة للخطأ وتحتاج مراجعتك.
+        </p>
+        <a className="text-xs text-primary underline underline-offset-4" href={`${import.meta.env.BASE_URL}licenses/THIRD_PARTY_NOTICES.md`} target="_blank" rel="noreferrer">
+          تراخيص محرك التسميع ومصادره
+        </a>
       </section>
 
       {/* Library */}
