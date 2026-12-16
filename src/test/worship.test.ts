@@ -45,6 +45,9 @@ describe("Verified post-prayer adhkar", () => {
     expect(POST_PRAYER_ADHKAR.map((item) => item.target)).toEqual([33, 33, 33, 1]);
     expect(POST_PRAYER_ADHKAR.reduce((sum, item) => sum + item.target, 0)).toBe(100);
     expect(POST_PRAYER_ADHKAR[3]?.text).toBe("لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ");
+    const tasbihView = readFileSync("src/components/Worship.tsx", "utf8");
+    expect(tasbihView).toContain("Math.min(d.target, c + 1)");
+    expect(tasbihView).toContain("disabled={c >= d.target}");
   });
 });
 
