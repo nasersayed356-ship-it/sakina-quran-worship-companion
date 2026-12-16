@@ -24,7 +24,7 @@ import {
   saveRecording,
   updateRecordingMeta,
 } from "@/lib/recordings-db";
-import { validPosition, type QuranData } from "@/lib/quran";
+import { validWordPosition, type QuranData } from "@/lib/quran";
 import { cn } from "@/lib/utils";
 import { ArabicAudio } from "@/components/ArabicAudio";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -93,8 +93,7 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
   const smartPositionValid = Boolean(
     smartPosition &&
     validPosition(data, smartPosition) &&
-    Number.isInteger(smartPosition.word) &&
-    smartPosition.word >= 1,
+    validWordPosition(data, smartPosition),
   );
   const smartCurrentVerse = smartPositionValid && smartPosition
     ? data.surahs[smartPosition.surah - 1]?.verses[smartPosition.ayah - 1]
@@ -305,13 +304,11 @@ export function MemorizationStudio({ data }: { data: QuranData }) {
           const position = event.expected ?? event.observed[0]?.word;
           if (
             position &&
-            validPosition(data, position) &&
-            Number.isInteger(position.word) &&
-            position.word >= 1
+            validWordPosition(data, position)
           ) setSmartPosition(position);
         } else if (event.type === "checker") {
           if (event.state === "confirmed") {
-            if (!validPosition(data, event.location) || !Number.isInteger(event.location.word) || event.location.word < 1) return;
+            if (!validWordPosition(data, event.location)) return;
             setSmartWarnings((previous) => [
               ...previous.filter((item) => item.id !== event.id),
               { id: event.id, errorClass: event.errorClass, state: event.state, location: event.location },
