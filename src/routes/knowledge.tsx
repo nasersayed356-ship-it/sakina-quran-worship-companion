@@ -4,7 +4,7 @@ import { BookMarked, BookOpen, ExternalLink, GitBranch, HeartHandshake, Library,
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 
-type StudyKind = "quran" | "hadith" | "stories" | "tazkiyah";
+type StudyKind = "quran" | "hadith" | "stories" | "tazkiyah" | "qiraat";
 type StudyNote = {
   id: string;
   kind: StudyKind;
@@ -51,6 +51,16 @@ const sections = [
     ],
   },
   {
+    id: "qiraat" as const,
+    title: "موسوعة القراءات والمتون",
+    description: "مسار متخصص لدراسة القراءات القرآنية وأصولها، مستوحى من الأقسام الظاهرة في التسجيل. لا تُعرض متون أو أوجه أداء غير مراجعة، ولا تُنسب قراءة إلى راوٍ دون توثيق.",
+    icon: BookMarked,
+    resources: [
+      { label: "مصحف ومواد مجمع الملك فهد", url: "https://qurancomplex.gov.sa/" },
+      { label: "الانتقال إلى المصحف في سكينة", internal: "/quran" },
+    ],
+  },
+  {
     id: "tazkiyah" as const,
     title: "تزكية النفس والعمل بالعلم",
     description: "حوّل الفائدة الموثقة إلى عمل صغير قابل للمتابعة، مع التمييز بين النص الشرعي والتأمل الشخصي.",
@@ -81,7 +91,7 @@ function readNotes(): StudyNote[] {
     return value.filter((item): item is StudyNote =>
       typeof item === "object" && item !== null &&
       typeof item.id === "string" &&
-      ["quran", "hadith", "stories", "tazkiyah"].includes(item.kind) &&
+      ["quran", "hadith", "stories", "tazkiyah", "qiraat"].includes(item.kind) &&
       typeof item.title === "string" &&
       typeof item.center === "string" &&
       Array.isArray(item.branches) && item.branches.every((branch: unknown) => typeof branch === "string") &&
@@ -198,6 +208,25 @@ function KnowledgePage() {
           ))}
         </div>
       </section>
+
+      {kind === "qiraat" && (
+        <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+          <h3 className="font-semibold text-primary">مسارات المنهج التي رصدناها في التسجيل</h3>
+          <ul className="mt-3 grid gap-2 text-sm leading-7 sm:grid-cols-2">
+            <li>• حرز الأماني (الشاطبية)</li>
+            <li>• الدرة المضية</li>
+            <li>• المقدمة الجزرية</li>
+            <li>• تحفة الأطفال</li>
+            <li>• الأصول والفرش</li>
+            <li>• الاستعاذة والبسملة</li>
+            <li>• المدود والهمزات</li>
+            <li>• وقف حمزة وهشام على الهمز</li>
+            <li>• الراءات واللامات والإمالة</li>
+            <li>• ياءات الإضافة والزوائد</li>
+          </ul>
+          <p className="mt-3 text-xs leading-6 text-muted-foreground">هذه عناوين تنظيمية مستخلصة من واجهات الفيديو، وليست متنًا علميًا أو شرحًا معتمدًا. يلزم اعتماد شيخ أو مختص في القراءات ومراجعته قبل نشر أي نص أو توجيه أدائي.</p>
+        </section>
+      )}
 
       <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
         <div>
