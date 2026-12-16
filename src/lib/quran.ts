@@ -39,8 +39,9 @@ export function searchSurahs(surahs: Surah[], query: string): Surah[] {
 }
 
 export function validPosition(data: QuranData, p: VersePosition) {
+  if (!Number.isSafeInteger(p.surah) || !Number.isSafeInteger(p.ayah) || p.surah < 1 || p.surah > 114 || p.ayah < 1) return false;
   const s = data.surahs[p.surah - 1];
-  return Boolean(s && p.ayah >= 1 && p.ayah <= s.count);
+  return Boolean(s && p.ayah <= s.count);
 }
 
 /** Tilawa word indexes are 1-based within the Uthmani ayah. Validate against the
