@@ -1,6 +1,6 @@
 # SAKINA integration register
 
-Baseline reviewed: `feature/adhan-muezzin-download-library` continuation branch; latest CI status is recorded against the exact commit in PR #15.
+Baseline reviewed: `feature/adhan-muezzin-download-library` at `912fbcfbbcf5787d86a504e62706352f13eae63a` (2026-12-16). GitHub Actions run `49778400391` passed tests, lint, production build, and Cloudflare runtime-config artifact upload for this exact head.
 
 This register prevents independent draft work from being lost or combined by
 blindly merging branches with different bases. It is a review checklist, not a
@@ -16,7 +16,8 @@ claim that the listed features are released.
 | PR #2 — radio heritage and Islamic library | Ported the Egyptian Quran Radio heritage index and Islamic library index as source-link portals. Added both routes to navigation, generated route types, and routing tests. They link to original sources; they do not host or redistribute audio/books, and the catalogues remain partial. |
 | PR #21 — Quran study notes and hide/reveal | Ported verse-linked notes, a notes library, and in-session hide/reveal memorization controls. Hardened note-key/verse validation and corrupt-storage handling; included the notes key in encrypted backup and added export-validation tests. Hidden-verse selection is session-only and is not claimed as persistent. |
 | PR #24 — daily adhkar and post-prayer completion | Ported the authenticated 99+1 post-prayer sequence from Sahih Muslim 597a and an explicitly partial morning/evening starter set. Replaced the draft's many date-specific storage keys with one validated history key included in encrypted backup. Arabic texts/counts are source-linked, including the exact Sahih Muslim 2723b wording variant; this is not the complete Hisn al-Muslim collection. |
-| Backup inventory correction | Documented waking-adhkar, Quran study-note, and daily-adhkar progress plus the intentional exclusion of authentication/session credentials. |
+| Backup inventory correction | Documented waking-adhkar, Quran study-note, and daily-adhkar progress plus the intentional exclusion of authentication/session credentials. Restore results now label the Quran-note and morning/evening progress keys in Arabic rather than showing raw storage keys; a regression test protects both labels. |
+| PR #14 — safe player-source lifecycle subset | `ArabicAudio` now keys its audio element by source so an old element cannot mutate the new source's UI; added regression tests for source replacement and late play-promise rejection after source changes or pause. This is a safe subset only; crash-recoverable IndexedDB drafts remain gated on encrypted backup/restore. |
 | Architecture status correction | Updated the data-storage, encrypted-backup, PWA, computer/Android, and adhkar status descriptions to match the current implementation boundaries. |
 
 ## Earlier work already covered by the continuation base
@@ -27,7 +28,7 @@ claim that the listed features are released.
 | PR #4 — emerald/gold/ivory identity | This is the current PR #15 base design system; the palette and RTL styling are already present. Its older service-worker implementation was superseded by the current safer lifecycle. |
 | PR #5 — safe Back navigation | Ported through PR #19; browser-history regression coverage from PR #26 is also added. |
 | PR #6 — project guidance | Current README and architecture documentation already describe GitHub as source of truth, responsive desktop web, Android PWA, and the no-native-APK boundary. |
-| PR #7 — baseline response headers | Integrated through PR #12's helper pattern, retaining the stricter `X-Frame-Options: DENY`, and adding reviewed device Permissions-Policy plus HTTPS-only HSTS. CSP remains deferred. |
+| PR #7 / PR #12 — baseline response headers | Integrated through the shared response helper, retaining the stricter `X-Frame-Options: DENY`, and adding reviewed device Permissions-Policy plus HTTPS-only HSTS. Tests cover body/status/header preservation and HTTP-vs-HTTPS behavior. CSP remains deferred. |
 | PR #8 — Android readiness | The current architecture document records that desktop web and Android PWA are the supported web paths; native Android packaging is not present or verified. |
 | PR #9 — Qiyam night interval | Added a regression test proving Maghrib-to-next-Fajr midpoint and last-third calculations. |
 | PR #10 — deep-link reading position | Current Quran reader already handles changing URL focus and preserves bookmarks; its storage parser is stricter than the PR's proposed boolean validator. Added dedicated focus/storage regression tests. |
