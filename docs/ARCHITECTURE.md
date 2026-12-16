@@ -11,6 +11,8 @@ TanStack Start (React 19, SSR) + Tailwind v4. Arabic-first RTL. Installable web 
 | Quran bookmarks and reading position | localStorage `sakina.quran.reading.v1` | Local persistence with Quran-aware validation |
 | Khatma plan and tasbih counters | localStorage `sakina.khatma.v1`, `sakina.tasbih.v1` | Local persistence |
 | Waking-adhkar completion progress | localStorage `sakina.adhkar.waking.v1` | Local persistence; current in-app collection is limited |
+| Morning/evening adhkar progress | localStorage `sakina.adhkar.daily.v1` | Validated per-day/per-period history; included in encrypted backup; content collection remains partial |
+| Quran study notes | localStorage `sakina.quran.notes.v1` | Verse-keyed notes with strict validation; included in encrypted backup; corrupt data blocks writes |
 | Memorization review list | localStorage `sakina.memorization.review.v1` | Local persistence with schema validation |
 | Personal voice recordings | IndexedDB `sakina.memorization.v1` | Audio blobs and metadata remain on this device |
 | Favorites | Derived from the Quran bookmark store | No duplicate favorites store |
@@ -59,7 +61,7 @@ physical-device validation.
 | Compass heading | DeviceOrientation API with user-initiated permission | Physical-device behavior still requires validation |
 | Khatma plan and progress | localStorage `sakina.khatma.v1` | Local persistence |
 | Tasbih counters | localStorage `sakina.tasbih.v1` | Local persistence |
-| Adhkar collection | Verified subsets and waking-adhkar progress | Partial; do not label the full Hisn al-Muslim collection complete |
+| Adhkar collection | Waking adhkar, a sourced morning/evening starter set, and the post-prayer 99+1 sequence | Partial; do not label the full Hisn al-Muslim collection complete |
 
 ## Deployment readiness (reviewed 2026-12-02)
 
