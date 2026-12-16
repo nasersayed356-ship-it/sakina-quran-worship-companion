@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import data from "@/data/quran/quran.json";
 import { khatmaPortions, loadKhatma, loadKhatmaWithStatus, KHATMA_KEY, loadTasbihWithStatus, TASBIH_KEY, nextPrayer, nightTimes, prayerTimes, qiblaBearing, saveKhatma, saveTasbih, POST_PRAYER_ADHKAR } from "@/lib/worship";
