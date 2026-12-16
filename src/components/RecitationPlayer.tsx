@@ -24,6 +24,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
   const [volumeSupported, setVolumeSupported] = useState(true);
+  const [repeatSurah, setRepeatSurah] = useState(false);
   const names = useRef<string[]>([]);
   const playAttemptRef = useRef(0);
   const mountedRef = useRef(true);
@@ -130,7 +131,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
     ref.current?.pause();
     ref.current?.removeAttribute("src");
     ref.current?.load();
-    setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false); setTrack(null);
+    setPlaying(false); setLoading(false); setTime(0); setDuration(0); setError(false); setRepeatSurah(false); setTrack(null);
   };
 
   const retry = () => {
@@ -214,7 +215,7 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
   return (
     <PlayerContext.Provider value={{ track, play }}>
       <div className={track ? "has-recitation" : undefined}>{children}</div>
-      <audio ref={ref} aria-hidden="true" tabIndex={-1} preload="none" data-recitation-audio
+      <audio ref={ref} aria-hidden="true" tabIndex={-1} preload="none" data-recitation-audio loop={repeatSurah}
         onPlay={(event) => {
           const audio = event.currentTarget;
           if (!isCurrentSource(audio)) return;
@@ -259,6 +260,8 @@ export function RecitationProvider({ children }: { children: ReactNode }) {
             duration={duration}
             volume={volume}
             volumeSupported={volumeSupported}
+            repeatSurah={repeatSurah}
+            onToggleRepeat={() => setRepeatSurah((value) => !value)}
             canPrevious={Boolean(nextAvailableSurah(track.reciter, track.surah, -1))}
             canNext={Boolean(nextAvailableSurah(track.reciter, track.surah, 1))}
             onPrevious={() => move(-1)}
