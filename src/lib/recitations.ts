@@ -101,6 +101,45 @@ export function reciterById(reciters: Reciter[], id: string) {
   return reciters.find((reciter) => reciter.id === id);
 }
 
+export type ReciterPerson = {
+  id: number;
+  name: string;
+  recitations: Reciter[];
+};
+
+/** Group source records by the stable parent-reciter ID without merging distinct moshaf entries. */
+export function groupRecitersByPerson(recitations: Reciter[]): ReciterPerson[] {
+  const grouped = new Map<number, ReciterPerson>();
+  for (const recitation of recitations) {
+    const existing = grouped.get(recitation.reciterId);
+    if (existing) {
+      if (!existing.recitations.some((item) => item.id === recitation.id)) existing.recitations.push(recitation);
+      continue;
+    }
+    grouped.set(recitation.reciterId, {
+      id: recitation.reciterId,
+      name: recitation.name,
+      recitations: [recitation],
+    });
+  }
+  return [...grouped.values()];
+}
+
+export function reciterPersonById(recitations: Reciter[], id: string): ReciterPerson | undefined {
+  if (!/^\\d+$/.test(id)) return undefined;
+  const numericId = Number(id);
+  if (!Number.isSafeInteger(numericId) || numericId < 1) return undefined;
+  return groupRecitersByPerson(recitations).find((person) => person.id === numericId);
+}
+
+export function searchReciterPeople(people: ReciterPerson[], query: string): ReciterPerson[] {
+  const normalized = normalizeSearch(query);
+  if (!normalized) return people;
+  return people.filter((person) =>
+    normalizeSearch(person.name).includes(normalized) ||
+    person.recitations.some((recitation) => normalizeSearch(recitation.moshafName).includes(normalized)));
+}
+
 export function searchReciters(reciters: Reciter[], query: string) {
   const normalized = normalizeSearch(query);
   if (!normalized) return reciters;
