@@ -680,7 +680,7 @@ export function ReciterDetail({ reciter, data }: { reciter: ReciterPerson; data:
   useEffect(() => {
     setSelectedId(reciter.recitations[0]?.id ?? "");
     setQuery("");
-  }, [reciter.id]);
+  }, [reciter.id, reciter.recitations]);
 
   const selected = reciter.recitations.find((item) => item.id === selectedId) ?? reciter.recitations[0];
   const surahs = selected
