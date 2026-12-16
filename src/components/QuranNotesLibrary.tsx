@@ -19,7 +19,7 @@ export function QuranNotesLibrary({ data, onOpen }: { data: QuranData; onOpen: (
   }, []);
 
   const entries = Object.entries(notes).flatMap(([key, note]) => {
-    const match = /^(\\d+):(\\d+)$/.exec(key);
+    const match = /^(\d+):(\d+)$/.exec(key);
     if (!match) return [];
     const position = { surah: Number(match[1]), ayah: Number(match[2]) };
     if (!validPosition(data, position) || !note.trim()) return [];
