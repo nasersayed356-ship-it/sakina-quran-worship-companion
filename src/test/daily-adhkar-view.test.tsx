@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DailyAdhkarView } from "@/components/DailyAdhkarView";
+
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: ReactNode }) => <a>{children}</a> }));
 import { DAILY_ADHKAR_STORAGE_KEY } from "@/lib/adhkar";
 
 describe("DailyAdhkarView cross-tab synchronization", () => {
