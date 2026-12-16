@@ -14,6 +14,7 @@ const sampleBackup: SakinaBackup = {
   createdAt: "2026-12-04T08:00:00.000Z",
   localData: {},
   recordings: [],
+  recordingDrafts: [],
 };
 
 beforeEach(() => vi.stubGlobal("crypto", webcrypto as unknown as Crypto));
