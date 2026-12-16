@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ReciterDetail } from "@/components/ReciterLibrary";
-import { recitationsQuery, reciterById } from "@/lib/recitations";
+import { recitationsQuery, reciterById, reciterPersonById, type ReciterPerson } from "@/lib/recitations";
 import { validateQuran } from "@/lib/quran";
 
 const quranQuery = queryOptions({
@@ -13,10 +13,18 @@ const quranQuery = queryOptions({
 export const Route = createFileRoute("/audio/reciter/$reciterId")({
   loader: async ({ params, context }) => {
     const recitations = await context.queryClient.ensureQueryData(recitationsQuery);
-    const reciter = reciterById(recitations, params.reciterId);
-    if (!reciter) throw notFound();
+    // New routes identify the parent reciter; retain old moshaf-ID URLs as a
+    // one-recording compatibility path for previously shared links.
+    const reciter = reciterPersonById(recitations, params.reciterId);
+    const legacyMoshaf = reciter ? undefined : reciterById(recitations, params.reciterId);
+    if (!reciter && !legacyMoshaf) throw notFound();
+    const selectedReciter: ReciterPerson = reciter ?? {
+      id: legacyMoshaf!.reciterId,
+      name: legacyMoshaf!.name,
+      recitations: [legacyMoshaf!],
+    };
     await context.queryClient.ensureQueryData(quranQuery);
-    return { reciter };
+    return { reciter: selectedReciter };
   },
   pendingComponent: () => <p role="status">جارٍ تحميل بيانات القارئ والمصحف…</p>,
   notFoundComponent: () => <p role="alert">هذا المصحف غير متاح في الفهرس الحالي.</p>,
