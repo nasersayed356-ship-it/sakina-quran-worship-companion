@@ -205,7 +205,7 @@ function KnowledgePage() {
     setEditingId(note.id);
     setTitle(note.title);
     setCenter(note.center);
-    setBranchesText(note.branches.join("\\n"));
+    setBranchesText(note.branches.join("\n"));
     setSource(note.source);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
