@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BookMarked, BookOpen, ExternalLink, LibraryBig, ShieldCheck } from "lucide-react";
+import { useMemo, useState } from "react";
+import { BookMarked, BookOpen, ExternalLink, LibraryBig, Search, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import {
+  ADVERTISED_FOUNDATIONAL_VOLUME_TOTAL,
+  FOUNDATIONAL_BOOK_CATEGORIES,
+  FOUNDATIONAL_ISLAMIC_BOOKS,
+} from "@/data/foundational-islamic-books";
 
 type ScholarCollection = {
   name: string;
@@ -351,6 +357,17 @@ export const Route = createFileRoute("/library")({
 });
 
 function IslamicLibraryPage() {
+  const [bookQuery, setBookQuery] = useState("");
+  const [bookCategory, setBookCategory] = useState("الكل");
+  const filteredFoundationalBooks = useMemo(() => {
+    const query = bookQuery.trim().toLocaleLowerCase("ar");
+    return FOUNDATIONAL_ISLAMIC_BOOKS.filter((book) => {
+      const categoryMatches = bookCategory === "الكل" || book.category === bookCategory;
+      const searchable = `${book.title} ${book.author} ${book.category}`.toLocaleLowerCase("ar");
+      return categoryMatches && (!query || searchable.includes(query));
+    });
+  }, [bookQuery, bookCategory]);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -446,7 +463,7 @@ function IslamicLibraryPage() {
                 </ul>
               </details>
             )}
-            {renderMarker}
+            {collection.sermonCollections && collection.sermonCollections.length > 0 && (
               <details className="mt-4 rounded-xl border border-gold/30 bg-gold/5 p-3">
                 <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
                   <BookOpen className="size-4" aria-hidden />
@@ -469,6 +486,83 @@ function IslamicLibraryPage() {
           </article>
         ))}
       </div>
+
+      <section className="space-y-4 rounded-3xl border border-gold/30 bg-card p-5 sm:p-7" aria-labelledby="foundational-books-heading">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="foundational-books-heading" className="font-display text-xl font-semibold text-foreground">المجموعة الأساسية: 23 كتابًا</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              فهرس المجموعة الواردة في طلب إضافة المكتبة؛ مجموع الأجزاء المذكور في الإعلان 50، وليس وصفًا موحدًا لطبعات الكتب الرقمية.
+            </p>
+          </div>
+          <span className="rounded-full bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary">
+            {FOUNDATIONAL_ISLAMIC_BOOKS.length.toLocaleString("ar")} عنوانًا · {ADVERTISED_FOUNDATIONAL_VOLUME_TOTAL.toLocaleString("ar")} مجلدًا بالإعلان
+          </span>
+        </div>
+        <label className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5">
+          <Search className="size-4 text-muted-foreground" aria-hidden />
+          <span className="sr-only">ابحث في المجموعة الأساسية</span>
+          <input
+            value={bookQuery}
+            onChange={(event) => setBookQuery(event.target.value)}
+            placeholder="ابحث باسم الكتاب أو المؤلف أو التخصص…"
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
+          />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {["الكل", ...FOUNDATIONAL_BOOK_CATEGORIES].map((category) => (
+            <button
+              key={category}
+              type="button"
+              onClick={() => setBookCategory(category)}
+              aria-pressed={bookCategory === category}
+              className={`rounded-full border px-3 py-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${bookCategory === category ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground hover:bg-muted"}`}
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          عرض {filteredFoundationalBooks.length.toLocaleString("ar")} من {FOUNDATIONAL_ISLAMIC_BOOKS.length.toLocaleString("ar")} عنوانًا.
+        </p>
+        <div className="grid gap-3 md:grid-cols-2">
+          {filteredFoundationalBooks.map((book) => (
+            <article key={book.id} className="space-y-2 rounded-2xl border border-border bg-background p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-semibold leading-7 text-foreground">{book.title}</h3>
+                  <p className="text-sm text-muted-foreground">{book.author}</p>
+                </div>
+                <span className="shrink-0 rounded-lg bg-muted px-2 py-1 text-xs text-muted-foreground">
+                  {book.advertisedVolumes.toLocaleString("ar")} {book.advertisedVolumes === 1 ? "مجلد" : "مجلدات"}
+                </span>
+              </div>
+              <p className="text-xs text-primary">{book.category}</p>
+              {book.sourceUrl ? (
+                <a
+                  href={book.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {book.sourceLabel ?? "فتح مصدر الكتاب"} <ExternalLink className="size-3.5" aria-hidden />
+                </a>
+              ) : (
+                <p className="text-xs text-muted-foreground">لم يُثبت بعد رابط مباشر لطبعة مطابقة؛ لا نضع رابطًا تخمينيًا.</p>
+              )}
+              {book.verificationNote && <p className="text-xs leading-6 text-muted-foreground">{book.verificationNote}</p>}
+            </article>
+          ))}
+        </div>
+        <div className="rounded-2xl border border-border bg-muted/40 p-4">
+          <h3 className="text-sm font-semibold text-foreground">مصادر البحث والفهرسة</h3>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            <a href="https://www.waqfeya.net/" target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">المكتبة الوقفية</a>
+            <a href="https://www.islamweb.net/ar/library/" target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">مكتبة إسلام ويب</a>
+            <a href="https://islamhouse.com/ar/books/" target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">كتب إسلام هاوس</a>
+          </div>
+        </div>
+      </section>
 
       <aside className="rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-7 text-muted-foreground">
         <h2 className="font-semibold text-foreground">ما لم يكتمل بعد</h2>
