@@ -11,6 +11,7 @@ import {
   Heart,
   Settings,
   Home,
+  LibraryBig,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,7 +30,8 @@ export type NavItem = {
     | "/audio"
     | "/calendar"
     | "/favorites"
-    | "/settings";
+    | "/settings"
+    | "/library";
   label: string;
   icon: LucideIcon;
   status: FeatureStatus;
@@ -41,6 +43,7 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { to: "/", essential: true, label: "الرئيسية", icon: Home, status: "ready", primary: true },
   { to: "/quran", essential: true, label: "القرآن الكريم", icon: BookOpen, status: "ready", primary: true },
+  { to: "/library", essential: true, label: "المكتبة الإسلامية", icon: LibraryBig, status: "partial", primary: true },
   { to: "/memorization", label: "التسميع والحفظ", icon: Mic, status: "ready" },
   { to: "/qiyam", label: "قيام الليل", icon: Moon, status: "ready" },
   { to: "/adhkar", label: "الأذكار", icon: Sparkles, status: "partial" },
