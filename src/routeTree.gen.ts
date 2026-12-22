@@ -108,16 +108,14 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
+  '/library': typeof LibraryRoute
   '/memorization': typeof MemorizationRoute
   '/prayer-times': typeof PrayerTimesRoute
   '/qibla': typeof QiblaRoute
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
+  '/radio-heritage': typeof RadioHeritageRoute
   '/settings': typeof SettingsRoute
-  '/library': typeof LibraryRoute
-  '/radio-heritage': typeof RadioHeritageRoute
-  '/library': typeof LibraryRoute
-  '/radio-heritage': typeof RadioHeritageRoute
   '/audio/reciter/$reciterId': typeof AudioReciterReciterIdRoute
 }
 export interface FileRoutesByTo {
@@ -127,11 +125,13 @@ export interface FileRoutesByTo {
   '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
+  '/library': typeof LibraryRoute
   '/memorization': typeof MemorizationRoute
   '/prayer-times': typeof PrayerTimesRoute
   '/qibla': typeof QiblaRoute
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
+  '/radio-heritage': typeof RadioHeritageRoute
   '/settings': typeof SettingsRoute
   '/audio/reciter/$reciterId': typeof AudioReciterReciterIdRoute
 }
@@ -143,11 +143,13 @@ export interface FileRoutesById {
   '/calendar': typeof CalendarRoute
   '/favorites': typeof FavoritesRoute
   '/khatma': typeof KhatmaRoute
+  '/library': typeof LibraryRoute
   '/memorization': typeof MemorizationRoute
   '/prayer-times': typeof PrayerTimesRoute
   '/qibla': typeof QiblaRoute
   '/qiyam': typeof QiyamRoute
   '/quran': typeof QuranRoute
+  '/radio-heritage': typeof RadioHeritageRoute
   '/settings': typeof SettingsRoute
   '/audio/reciter/$reciterId': typeof AudioReciterReciterIdRoute
 }
@@ -160,16 +162,14 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/favorites'
     | '/khatma'
+    | '/library'
     | '/memorization'
     | '/prayer-times'
     | '/qibla'
     | '/qiyam'
     | '/quran'
+    | '/radio-heritage'
     | '/settings'
-    | '/library'
-    | '/radio-heritage'
-    | '/library'
-    | '/radio-heritage'
     | '/audio/reciter/$reciterId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -179,11 +179,13 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/favorites'
     | '/khatma'
+    | '/library'
     | '/memorization'
     | '/prayer-times'
     | '/qibla'
     | '/qiyam'
     | '/quran'
+    | '/radio-heritage'
     | '/settings'
     | '/audio/reciter/$reciterId'
   id:
@@ -194,11 +196,13 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/favorites'
     | '/khatma'
+    | '/library'
     | '/memorization'
     | '/prayer-times'
     | '/qibla'
     | '/qiyam'
     | '/quran'
+    | '/radio-heritage'
     | '/settings'
     | '/audio/reciter/$reciterId'
   fileRoutesById: FileRoutesById
@@ -326,6 +330,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/audio/reciter/$reciterId'
       preLoaderRoute: typeof AudioReciterReciterIdRouteImport
       parentRoute: typeof AudioRoute
+    }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/radio-heritage': {
+      id: '/radio-heritage'
+      path: '/radio-heritage'
+      fullPath: '/radio-heritage'
+      preLoaderRoute: typeof RadioHeritageRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
