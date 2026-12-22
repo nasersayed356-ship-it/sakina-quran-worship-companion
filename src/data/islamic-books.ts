@@ -113,14 +113,18 @@ export const ISLAMIC_BOOKS: IslamicBook[] = [
     "title": "الكبائر",
     "author": "الذهبي",
     "category": "الأخلاق والرقائق",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://www.waqfeya.net/books/الكبائر-ت-مشهور-0033bcaf95a0471aabeb122cf6371063",
+    "sourceName": "المكتبة الوقفية"
   },
   {
     "id": "arbaeen",
     "title": "الأربعون النووية",
     "author": "الإمام النووي",
     "category": "الحديث وعلومه",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://islamhouse.com/ar/books/5271",
+    "sourceName": "إسلام هاوس"
   },
   {
     "id": "fawaed",
@@ -196,14 +200,19 @@ export const ISLAMIC_BOOKS: IslamicBook[] = [
     "title": "أصول الإيمان",
     "author": "تحتاج بيانات المؤلف والطبعة إلى التحقق",
     "category": "العقيدة",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://islamhouse.com/ar/books/79521/",
+    "sourceName": "إسلام هاوس",
+    "sourceNote": "هذا المصدر لكتاب أصول الإيمان في ضوء الكتاب والسنة؛ يلزم تأكيد أنه المقصود بالعنوان الوارد في القائمة."
   },
   {
     "id": "tuhfa-saniya",
     "title": "التحفة السنية بشرح المقدمة الآجرومية",
     "author": "محمد محيي الدين عبد الحميد",
     "category": "اللغة العربية",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://www.waqfeya.net/books/التحفة-السنية-بشرح-المقدمة-الآجرومية-طأوقاف-قطر-0f3fdf7b86c04eaa81d643c57d941734",
+    "sourceName": "المكتبة الوقفية"
   },
   {
     "id": "naba-azeem",
