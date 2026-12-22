@@ -1,13 +1,21 @@
-<!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+> The canonical project source is the GitHub repository. Work on isolated branches and reviewable pull requests.
+> Never force-push or rewrite published history. Keep the main branch stable.
+> Do not merge, publish, deploy, roll back, or change production settings without the user's explicit approval.
+
+
+
+## Product and delivery constraints
+- Canonical repository: `nasersayed356-ship-it/sakina-quran-worship-companion`; do not create a duplicate project or repository.
+- Computer experience: responsive website in the browser, with installable PWA support where the browser supports it. Do not describe it as a standalone Windows application.
+- Android experience: the same responsive web/PWA experience in a compatible Android browser unless a native Android package is separately approved and implemented. Never claim APK/AAB availability without a built and tested artifact.
+- Preserve all existing features, data, routes, Quran content, audio metadata, and user settings when adding functionality. Prefer additive, independently testable changes.
+- Treat a feature as complete only after its automated tests, production build, lint/type checks, and applicable desktop/mobile verification pass. Distinguish CI success from physical-device verification.
+- Do not claim a release or public deployment merely because a build or Pages artifact succeeded. Verify the deployed URL and its critical flows before announcing availability.
+- SAKINA is a standalone Quran and worship companion. Do not mix its scope, data, UI, or implementation with the separate Student Affairs system.
+- Keep the product Arabic-first and fully RTL, with the approved emerald, gold, and ivory visual identity.
+- Religious content must be source-verified. Never alter Quran text, invent hadith attribution, infer reciter identity, or enable an audio/download source without checking the relevant source and rights.
+- Keep personal recordings and sensitive user data local unless the user explicitly approves a clearly described sync flow. Do not send precise location to external services when on-device calculation is available.
 
 ## Architecture rules (SAKINA)
 - UI is Arabic-first RTL: `<html lang="ar" dir="rtl">`; use logical Tailwind classes (ms/me/ps/pe/start/end), never left/right. Why: RTL correctness.
