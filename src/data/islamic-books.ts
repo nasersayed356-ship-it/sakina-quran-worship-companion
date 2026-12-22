@@ -84,7 +84,9 @@ export const ISLAMIC_BOOKS: IslamicBook[] = [
     "title": "قصص الأنبياء",
     "author": "ابن كثير",
     "category": "السيرة والقصص",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://islamhouse.com/ar/books/2430",
+    "sourceName": "إسلام هاوس"
   },
   {
     "id": "tibb",
@@ -101,7 +103,10 @@ export const ISLAMIC_BOOKS: IslamicBook[] = [
     "title": "الداء والدواء",
     "author": "ابن قيم الجوزية",
     "category": "تزكية النفس",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://islamhouse.com/ar/books/265625",
+    "sourceName": "إسلام هاوس",
+    "sourceNote": "نسخة PDF مع بيانات مراجعة وناشر موضحة في المصدر."
   },
   {
     "id": "kabaer",
@@ -122,12 +127,14 @@ export const ISLAMIC_BOOKS: IslamicBook[] = [
     "title": "الفوائد",
     "author": "ابن قيم الجوزية",
     "category": "تزكية النفس",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://islamhouse.com/ar/books/2841150/",
+    "sourceName": "إسلام هاوس"
   },
   {
     "id": "hilya",
     "title": "شرح حلية طالب العلم",
-    "author": "بكر أبو زيد",
+    "author": "الكتاب الأصلي لبكر أبي زيد؛ اسم الشارح والطبعة يحتاجان التحقق",
     "category": "طلب العلم",
     "volumes": 1
   },
@@ -136,7 +143,10 @@ export const ISLAMIC_BOOKS: IslamicBook[] = [
     "title": "التبيان في آداب حملة القرآن",
     "author": "الإمام النووي",
     "category": "القرآن وعلومه",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://islamhouse.com/ar/books/141386/",
+    "sourceName": "إسلام هاوس",
+    "sourceNote": "المصدر يعرض نسخة إلكترونية CHM؛ لم أتحقق من توفر PDF."
   },
   {
     "id": "aqida-200",
@@ -150,28 +160,36 @@ export const ISLAMIC_BOOKS: IslamicBook[] = [
     "title": "كشف الشبهات",
     "author": "محمد بن عبد الوهاب",
     "category": "العقيدة والتوحيد",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://waqfeya.net/books/كشف-الشبهات/3eaeb811c11a415aac26c91ac8940ab6",
+    "sourceName": "المكتبة الوقفية"
   },
   {
     "id": "riyad",
     "title": "رياض الصالحين",
     "author": "الإمام النووي",
     "category": "الحديث والأخلاق",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://islamhouse.com/ar/books/111275",
+    "sourceName": "إسلام هاوس"
   },
   {
     "id": "wabil",
     "title": "الوابل الصيب",
     "author": "ابن قيم الجوزية",
     "category": "الأذكار وتزكية النفس",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://islamhouse.com/ar/books/2841143/",
+    "sourceName": "إسلام هاوس"
   },
   {
     "id": "minhaj",
     "title": "منهاج المسلم",
     "author": "أبو بكر الجزائري",
     "category": "الفقه والآداب",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://www.waqfeya.net/books/منهاج-المسلم--91fcf5be9b054e689e8797f44e681359",
+    "sourceName": "المكتبة الوقفية"
   },
   {
     "id": "usul-iman",
@@ -192,7 +210,9 @@ export const ISLAMIC_BOOKS: IslamicBook[] = [
     "title": "النبأ العظيم",
     "author": "محمد عبد الله دراز",
     "category": "التفسير وعلوم القرآن",
-    "volumes": 1
+    "volumes": 1,
+    "sourceUrl": "https://islamhouse.com/ar/books/2824462/",
+    "sourceName": "إسلام هاوس"
   }
 ];
 
