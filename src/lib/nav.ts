@@ -53,7 +53,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/khatma", label: "خطة ختم القرآن", icon: CalendarCheck, status: "ready" },
   { to: "/audio", essential: true, label: "القرّاء والتلاوات", icon: Headphones, status: "partial" },
   { to: "/radio-heritage", label: "تراث إذاعة القرآن الكريم", icon: Radio, status: "partial" },
-  { to: "/library", label: "المكتبة الإسلامية", icon: LibraryBig, status: "partial" },
+  { to: "/library", essential: true, label: "المكتبة الإسلامية", icon: LibraryBig, status: "partial", primary: true },
   { to: "/calendar", label: "التقويم", icon: CalendarDays, status: "partial" },
   { to: "/favorites", label: "المفضلة", icon: Heart, status: "partial" },
   { to: "/settings", essential: true, label: "الإعدادات", icon: Settings, status: "ready", primary: true },
