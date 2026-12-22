@@ -16,8 +16,9 @@ describe("App routing", () => {
     expect(router.matchRoutes("/radio-heritage").at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it("has all 13 sections in the navigation, including radio heritage", () => {
-    expect(NAV_ITEMS).toHaveLength(13);
+  it("has all 14 sections in the navigation, including radio heritage and the essential library", () => {
+    expect(NAV_ITEMS).toHaveLength(14);
     expect(NAV_ITEMS.some((item) => item.to === "/radio-heritage")).toBe(true);
+    expect(NAV_ITEMS.some((item) => item.to === "/library" && item.essential)).toBe(true);
   });
 });
