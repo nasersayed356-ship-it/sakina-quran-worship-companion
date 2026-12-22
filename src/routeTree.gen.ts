@@ -331,20 +331,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AudioReciterReciterIdRouteImport
       parentRoute: typeof AudioRoute
     }
-    '/library': {
-      id: '/library'
-      path: '/library'
-      fullPath: '/library'
-      preLoaderRoute: typeof LibraryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/radio-heritage': {
-      id: '/radio-heritage'
-      path: '/radio-heritage'
-      fullPath: '/radio-heritage'
-      preLoaderRoute: typeof RadioHeritageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
