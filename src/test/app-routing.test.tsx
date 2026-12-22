@@ -12,7 +12,8 @@ describe("App routing", () => {
     expect(router.matchRoutes(path).at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it("has all 12 sections in the navigation", () => {
-    expect(NAV_ITEMS).toHaveLength(12);
+  it("has all 13 sections in the navigation, including the study workspace", () => {
+    expect(NAV_ITEMS).toHaveLength(13);
+    expect(NAV_ITEMS.some((item) => item.to === "/knowledge")).toBe(true);
   });
 });
