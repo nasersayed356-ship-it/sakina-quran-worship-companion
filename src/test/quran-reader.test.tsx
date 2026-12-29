@@ -9,6 +9,12 @@ vi.mock("@/components/SurahRecitation", () => ({
   SurahRecitation: () => null,
 }));
 
+vi.mock("@/components/ui/slider", () => ({
+  Slider: ({ value, onValueChange, ...props }: { value?: number[]; onValueChange?: (value: number[]) => void; "aria-label"?: string; disabled?: boolean; min?: number; max?: number; step?: number; className?: string }) => (
+    <input type="range" aria-label={props["aria-label"]} disabled={props.disabled} min={props.min} max={props.max} step={props.step} className={props.className} value={value?.[0] ?? 0} onChange={(event) => onValueChange?.([Number(event.currentTarget.value)])} />
+  ),
+}));
+
 const data: QuranData = {
   surahs: [
     {
