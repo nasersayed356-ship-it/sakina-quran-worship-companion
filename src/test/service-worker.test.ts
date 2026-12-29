@@ -54,7 +54,10 @@ describe("SAKINA service worker", () => {
     worker.listeners.install({ waitUntil: (task: Promise<unknown>) => { installTask = task; } });
     await installTask;
 
-    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://example.test/sakina/index.html")).toBe(true);\n    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://example.test/sakina/assets/app.js")).toBe(true);\n    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://example.test/sakina/assets/app.css")).toBe(true);\n    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://cdn.example.test/external.js")).toBe(false);
+    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://example.test/sakina/index.html")).toBe(true);
+    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://example.test/sakina/assets/app.js")).toBe(true);
+    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://example.test/sakina/assets/app.css")).toBe(true);
+    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://cdn.example.test/external.js")).toBe(false);
 
     let activateTask!: Promise<unknown>;
     worker.listeners.activate({ waitUntil: (task: Promise<unknown>) => { activateTask = task; } });
