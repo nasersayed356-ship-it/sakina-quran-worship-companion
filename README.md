@@ -1,8 +1,20 @@
-# Sakina Quran Worship Companion
+# سَكِينَة – SAKINA Quran Worship Companion
 
-Yes, begin building SAKINA, but I want a functional application,
+مشروع سكينة رفيق قرآني وعبادي عربي، بواجهة RTL وهوية زمردية وذهبية وعاجية. مستودع GitHub هو مصدر الشيفرة المعتمد ومسار التطوير الحالي.
 
-not merely a visual prototype.
+## حالة المشروع
+
+- تطبيق ويب متجاوب يستهدف الكمبيوتر وAndroid عبر المتصفح، مع دعم PWA حيث تسمح المنصة.
+- لا يوجد ادعاء بوجود تطبيق Android أصلي APK/AAB ما لم يُنشأ ويُختبر إصدار مستقل.
+- لا يُعد أي مسار أو ميزة مكتملة قبل اجتياز الاختبارات والتحقق من عملها.
+- لا تُنشر التغييرات إلى الإنتاج ولا تُدمج في main دون مراجعة وموافقة صريحة.
+- لا تُستخدم منصة Lovable في التطوير الحالي؛ أي إشارات قديمة إليها تُعد تاريخية فقط.
+
+## ضوابط المحتوى
+
+- نص القرآن لا يُولّد بالذكاء الاصطناعي ولا يُعاد بناؤه؛ يجب أن يأتي من مصدر موثوق مع الحفاظ على الرسم والتشكيل والترتيب.
+- لا تُعاد استضافة الكتب أو التسجيلات قبل التحقق من حقوق كل مادة.
+- لا تُعرض بيانات أو نسب دينية غير موثقة، ولا تُقدّم الواجهات الوهمية على أنها وظائف عاملة.
 
 
 
@@ -22,7 +34,7 @@ IMPORTANT REQUIREMENTS:
 
    responsive design, and the visual identity described in my
 
-   original specification: royal blue, gold, and emerald green.
+   original specification: emerald green, gold, and ivory.
 
 
 
@@ -129,18 +141,6 @@ remains.
 
 
 Start Phase 1 now.
-
-This project was built with [Lovable](https://lovable.dev).
-
-**Live app**: https://sakina-quran-worship-companion.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/3586c3b5-6952-47c3-a84b-952473c0de80).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
