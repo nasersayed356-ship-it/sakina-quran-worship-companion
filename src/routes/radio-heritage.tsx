@@ -3,6 +3,9 @@ import { Archive, BookOpen, Headphones, Mic2, Radio, ScrollText } from "lucide-r
 import { PageHeader } from "@/components/PageHeader";
 
 const ARCHIVE_URL = "https://misrquran.gov.eg/";
+const OFFICIAL_ANDROID_APP_URL = "https://play.google.com/store/apps/details?id=com.mcit.holyquranradio";
+const NATIONAL_MEDIA_AUTHORITY_URL = "https://www.maspero.eg/";
+const MCIT_ANNOUNCEMENT_URL = "https://mcit.gov.eg/Ar/Media_Center/Press_Room/Press_Releases/99059";
 
 const collections = [
   {
@@ -130,6 +133,38 @@ function RadioHeritagePage() {
             </a>
             <p className="mt-2 break-all text-xs text-muted-foreground" dir="ltr">{ARCHIVE_URL}</p>
           </div>
+        </div>
+      </section>
+
+      <section className="space-y-3" aria-labelledby="official-radio-sources-title">
+        <div>
+          <h2 id="official-radio-sources-title" className="font-display text-xl text-foreground">القنوات الرسمية للإذاعة</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            روابط منفصلة للموقع والتطبيق والجهات الرسمية المشاركة في المشروع؛ لا نستخدم تطبيقات تحمل اسم الإذاعة ما لم يطابق ناشرها ومعرّف حزمتها المصدر الرسمي.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <article className="rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center gap-2 font-semibold text-foreground"><Radio className="size-5 text-primary" aria-hidden />الموقع الرسمي للأرشيف</div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">استكشاف البث والبرامج والتسجيلات من منصة إذاعة القرآن الكريم من القاهرة.</p>
+            <a href={ARCHIVE_URL} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center font-semibold text-primary underline underline-offset-4">فتح الموقع الرسمي ↗</a>
+          </article>
+          <article className="rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center gap-2 font-semibold text-foreground"><Headphones className="size-5 text-primary" aria-hidden />تطبيق Android الرسمي</div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">صفحة Google Play للناشر MCIT Egypt، ومعرّف الحزمة <span dir="ltr" className="font-mono text-xs">com.mcit.holyquranradio</span>.</p>
+            <p className="mt-2 text-xs leading-6 text-muted-foreground">يعلن وصف المتجر البث المباشر والتشغيل في الخلفية والتنبيهات الاختيارية ومكتبة صوتية. هذه خصائص معلنة من الناشر وليست نتائج اختبار مستقل داخل سكينة.</p>
+            <a href={OFFICIAL_ANDROID_APP_URL} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center font-semibold text-primary underline underline-offset-4">فتح صفحة التطبيق الرسمية ↗</a>
+          </article>
+          <article className="rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center gap-2 font-semibold text-foreground"><Archive className="size-5 text-primary" aria-hidden />الهيئة الوطنية للإعلام</div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">الجهة الإعلامية الشريكة في تطوير منصة رقمنة تراث الإذاعة.</p>
+            <a href={NATIONAL_MEDIA_AUTHORITY_URL} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center font-semibold text-primary underline underline-offset-4">فتح موقع ماسبيرو ↗</a>
+          </article>
+          <article className="rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center gap-2 font-semibold text-foreground"><BookOpen className="size-5 text-primary" aria-hidden />وزارة الاتصالات</div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">بيان 19 مارس 2026 عن تطوير المنصة والتطبيق وأرقام الأرشيف المعلنة.</p>
+            <a href={MCIT_ANNOUNCEMENT_URL} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-10 items-center font-semibold text-primary underline underline-offset-4">قراءة البيان الرسمي ↗</a>
+          </article>
         </div>
       </section>
 
