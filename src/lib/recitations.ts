@@ -12,6 +12,14 @@ export const RECITERS = [
   { id: "mustafa-ismail", name: "مصطفى إسماعيل", path: "mustafa-ismail/r1" },
   { id: "shatri", name: "شيخ أبو بكر الشاطري", path: "abubakr-shatri/r1" },
   { id: "fares", name: "فارس عباد", path: "fares-abbad/r1" },
+  // Verified MP3Quran teaching mushaf, Hafs: all 114 surahs.
+  {
+    id: "minshawi-muallim",
+    name: "المصحف المعلم — محمد صديق المنشاوي",
+    path: "minsh/Almusshaf-Al-Mo-lim",
+    baseUrl: "https://server10.mp3quran.net",
+    style: "المصحف المعلم · حفص عن عاصم",
+  },
   // Added 2026-10-30 from the same official catalog (moshaf: حفص عن عاصم - مرتل).
   { id: "tablawi", name: "محمد محمود الطبلاوي", path: "muhammad-tablawi/r1" },
   { id: "banna", name: "محمود علي البنا", path: "mahmoud-banna/r1" },
@@ -21,13 +29,19 @@ export const RECITERS = [
   { id: "qatami", name: "ناصر القطامي", path: "nasser-qatami/r1" },
   { id: "yasser-dosari", name: "ياسر الدوسري", path: "yasser-dosari/r1" },
   { id: "hazza", name: "هزاع البلوشي", path: "hazza-balushi/r1", list: "1,6,8,12,13,14,15,17,18,19,20,21,22,25,29,30,31,32,34,35,36,37,38,39,40,41,42,43,44,45,46,47,49,50,51,52,53,54,55,56,57,61,63,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114" },
-].map(({ list, ...r }: { id: string; name: string; path: string; list?: string }) => ({ ...r, surahs: list ? list.split(",").map(Number) : Array.from({ length: 114 }, (_, i) => i + 1) }));
+].map(({ list, ...r }: { id: string; name: string; path: string; list?: string; baseUrl?: string; style?: string }) => ({
+  ...r,
+  surahs: list ? list.split(",").map(Number) : Array.from({ length: 114 }, (_, i) => i + 1),
+}));
 export type Reciter = (typeof RECITERS)[number];
 export function reciterById(id: string) { return RECITERS.find((r) => r.id === id); }
 export function searchReciters(query: string) { return RECITERS.filter((r) => normalizeSearch(r.name).includes(normalizeSearch(query))); }
 export function audioUrl(reciter: Reciter, surah: number): string | null {
   if (!Number.isInteger(surah) || !reciter.surahs.includes(surah)) return null;
-  return `https://cdn.mp3quran.net/audio/${reciter.path}/${String(surah).padStart(3, "0")}.mp3`;
+  const filename = `${String(surah).padStart(3, "0")}.mp3`;
+  return reciter.baseUrl
+    ? `${reciter.baseUrl}/${reciter.path}/${filename}`
+    : `https://cdn.mp3quran.net/audio/${reciter.path}/${filename}`;
 }
 export function nextAvailableSurah(reciter: Reciter, surah: number, step: -1 | 1) {
   return reciter.surahs[reciter.surahs.indexOf(surah) + step] ?? null;
