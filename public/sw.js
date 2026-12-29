@@ -3,9 +3,27 @@ const CACHE_NAME = `${CACHE_PREFIX}static-v1`;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
+    caches.open(CACHE_NAME).then(async (cache) => {
       const shellUrl = new URL("index.html", self.registration.scope);
-      return cache.add(shellUrl.href).catch(() => undefined);
+      try {
+        await cache.add(shellUrl.href);
+        const shell = await cache.match(shellUrl.href);
+        const html = await shell?.text?.();
+        if (!html) return;
+
+        const assets = Array.from(
+          html.matchAll(/(?:src|href)=["']([^"']+\.(?:js|css)(?:\?[^"']*)?)["']/g),
+          (match) => new URL(match[1], shellUrl),
+        ).filter(
+          (url) =>
+            url.origin === shellUrl.origin &&
+            url.pathname.startsWith(new URL(self.registration.scope).pathname),
+        );
+
+        await Promise.allSettled(assets.map((url) => cache.add(url.href)));
+      } catch {
+        // Keep installation available even if an optional precache request fails.
+      }
     }),
   );
 });
