@@ -90,7 +90,7 @@ describe("SAKINA service worker", () => {
 
     let responseTask!: Promise<unknown>;
     worker.listeners.fetch({
-      request: new Request("https://example.test/sakina/quran", { mode: "navigate" }),
+      request: { url: "https://example.test/sakina/quran", method: "GET", mode: "navigate" },
       respondWith: (task: Promise<unknown>) => { responseTask = task; },
     });
 
