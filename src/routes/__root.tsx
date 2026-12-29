@@ -112,6 +112,18 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+
+    const baseUrl = import.meta.env.BASE_URL;
+    navigator.serviceWorker
+      .register(`${baseUrl}sw.js`, { scope: baseUrl })
+      .catch((error: unknown) => {
+        console.warn("تعذّر تفعيل وضع العمل دون اتصال:", error);
+      });
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
