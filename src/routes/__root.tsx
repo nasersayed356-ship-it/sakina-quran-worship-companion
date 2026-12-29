@@ -55,9 +55,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             إعادة المحاولة
           </Button>
-          <a href="/" className="rounded-md border border-input px-4 py-2 text-sm text-foreground">
+          <Link to="/" className="rounded-md border border-input px-4 py-2 text-sm text-foreground">
             الرئيسية
-          </a>
+          </Link>
         </div>
       </div>
     </div>
@@ -71,7 +71,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "سكينة — رفيقك في القرآن والذكر" },
       { name: "description", content: "سكينة: تطبيق عربي للقرآن الكريم والحفظ والأذكار ومواقيت الصلاة." },
-      { name: "theme-color", content: "#1e2f8a" },
+      { name: "theme-color", content: "#0B3D2E" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "سكينة" },
       { property: "og:type", content: "website" },
@@ -79,9 +79,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", type: "image/png", href: "/favicon.png" },
-      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
-      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "icon", type: "image/png", href: `${import.meta.env.BASE_URL}favicon.png` },
+      { rel: "apple-touch-icon", href: `${import.meta.env.BASE_URL}icons/apple-touch-icon.png` },
+      { rel: "manifest", href: `${import.meta.env.BASE_URL}manifest.webmanifest` },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
