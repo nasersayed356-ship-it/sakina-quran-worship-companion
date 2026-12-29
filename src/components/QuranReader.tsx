@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { useSettings } from "@/hooks/use-settings";
 import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validPosition, type QuranData } from "@/lib/quran";
-import { emptyReading, loadReading, saveReading, toggleBookmark, verseKey, type ReadingState, type VersePosition } from "@/lib/quran-storage";
+import { emptyReading, isValidReadingPayload, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark, verseKey, withLastPosition, type ReadingState, type VersePosition } from "@/lib/quran-storage";
 import { cn } from "@/lib/utils";
 import { SurahRecitation } from "@/components/SurahRecitation";
 
@@ -26,6 +26,7 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
   const [canShare, setCanShare] = useState(false);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
+  const [storageReadable, setStorageReadable] = useState(false);
   const [jump, setJump] = useState("1");
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState("1");
@@ -33,8 +34,27 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
 
   useEffect(() => {
     let saved: ReadingState = emptyReading;
-    try { saved = loadReading(window.localStorage); } catch { setStorageError(true); }
-    saved = { last: saved.last && validPosition(data, saved.last) ? saved.last : null, bookmarks: saved.bookmarks.filter((b) => validPosition(data, b)) };
+    try {
+      const storage = window.localStorage;
+      // loadReading intentionally recovers from malformed JSON, so probe access
+      // separately to distinguish an empty library from blocked browser storage.
+      const raw = storage.getItem(READING_STORAGE_KEY);
+      if (!isValidReadingPayload(raw)) throw new Error("Saved reading data is malformed");
+      saved = loadReading(storage);
+      // The storage schema has broad numeric bounds; validate each verse against
+      // the loaded Quran before allowing a later write to replace this snapshot.
+      if (
+        (saved.last && !validPosition(data, saved.last)) ||
+        saved.bookmarks.some((bookmark) => !validPosition(data, bookmark))
+      ) {
+        throw new Error("Saved reading position is outside its surah");
+      }
+      setStorageReadable(true);
+    } catch {
+      saved = emptyReading;
+      setStorageReadable(false);
+      setStorageError(true);
+    }
     readingRef.current = saved;
     setReading(saved);
     const start = focus && validPosition(data, focus) ? focus : saved.last;
@@ -56,9 +76,31 @@ export function QuranReader({ data, focus = null }: { data: QuranData; focus?: V
     return () => cancelAnimationFrame(frame);
   }, [position]);
 
-  const persist = (next: ReadingState) => {
+  // A deep link may change while this route remains mounted. Keep the displayed
+  // verse and the persisted "last read" position in sync with that URL.
+  useEffect(() => {
+    if (!ready || !focus || !validPosition(data, focus)) return;
+
+    // URL-driven navigation must update the reader even when persistence is blocked.
+    setPosition(focus);
+    setJump(String(focus.ayah));
+    if (!storageReadable) return;
+
+    const next = withLastPosition(readingRef.current, focus);
     let ok = false;
     try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
+    readingRef.current = next;
+    setReading(next);
+    setStorageError(!ok);
+  }, [data, focus?.surah, focus?.ayah, ready, storageReadable]);
+
+  const persist = (next: ReadingState) => {
+    // A failed initial read may mean the saved payload is corrupt. Do not
+    // overwrite it through a later bookmark or manual position action.
+    let ok = false;
+    if (storageReadable) {
+      try { ok = saveReading(window.localStorage, next); } catch { /* storage unavailable */ }
+    }
     setStorageError(!ok);
     if (!ok) toast.error("تعذّر الحفظ على الجهاز؛ التغييرات متاحة لهذه الجلسة فقط");
     readingRef.current = next;
