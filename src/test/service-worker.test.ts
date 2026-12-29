@@ -12,7 +12,7 @@ function createWorkerHarness() {
       entries.set(name, values);
     }
     return {
-      add: vi.fn(async (url: string) => values!.set(url, { url, shell: true })),
+      add: vi.fn(async (url: string) => values!.set(url, url.endsWith("index.html") ? { text: async () => '<script src="./assets/app.js"></script><link href="./assets/app.css" rel="stylesheet"/><script src="https://cdn.example.test/external.js"></script>' } : { url, asset: true })),
       match: vi.fn(async (request: string | Request) => values!.get(typeof request === "string" ? request : request.url)),
       put: vi.fn(async (request: string | Request, response: unknown) => {
         values!.set(typeof request === "string" ? request : request.url, response);
@@ -54,7 +54,7 @@ describe("SAKINA service worker", () => {
     worker.listeners.install({ waitUntil: (task: Promise<unknown>) => { installTask = task; } });
     await installTask;
 
-    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://example.test/sakina/index.html")).toBe(true);
+    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://example.test/sakina/index.html")).toBe(true);\n    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://example.test/sakina/assets/app.js")).toBe(true);\n    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://example.test/sakina/assets/app.css")).toBe(true);\n    expect(worker.entries.get("sakina-pwa-static-v1")?.has("https://cdn.example.test/external.js")).toBe(false);
 
     let activateTask!: Promise<unknown>;
     worker.listeners.activate({ waitUntil: (task: Promise<unknown>) => { activateTask = task; } });
