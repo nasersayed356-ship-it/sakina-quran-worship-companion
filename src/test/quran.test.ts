@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import raw from "@/data/quran/quran.json";
 import { adjacentVerse, copyVerseText, formatVerses, searchSurahs, validateQuran, validPosition } from "@/lib/quran";
-import { emptyReading, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark } from "@/lib/quran-storage";
+import { emptyReading, loadReading, READING_STORAGE_KEY, saveReading, toggleBookmark, withLastPosition } from "@/lib/quran-storage";
 
 const data = validateQuran(raw);
 const xmlText = readFileSync("src/data/quran/quran-uthmani.xml", "utf8");
@@ -92,6 +92,13 @@ describe("device-local reader persistence", () => {
     expect(loadReading(storage)).toEqual({ last: p, bookmarks: [p] });
     expect(saveReading(storage,toggleBookmark(loadReading(storage),p))).toBe(true);
     expect(loadReading(storage).bookmarks).toEqual([]);
+  });
+  it("updates a deep-linked last position without losing existing bookmarks", () => {
+    const existing = { surah: 2, ayah: 255 };
+    const next = { surah: 18, ayah: 10 };
+    const state = { last: existing, bookmarks: [existing] };
+    expect(withLastPosition(state, next)).toEqual({ last: next, bookmarks: [existing] });
+    expect(state.last).toEqual(existing);
   });
   it("handles corrupt data and unavailable storage honestly", () => {
     expect(loadReading({ getItem: () => "bad-json" })).toEqual(emptyReading);
