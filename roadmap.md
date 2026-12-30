@@ -87,3 +87,16 @@
 - [ ] Visual identity redesign: emerald/night-blue/gold/ivory/turquoise, unified Design System, icon and splash; presentation-only, preserving every function, data, source and route.
 - [ ] «الأذان – نداء الصلاة» adhan library; verify real attributed recordings, rights, preview/selection/alert limits; no assumption recitation audio is adhan.
 - [ ] Each request needs its own source/licensing verification, implementation report and explicit approval; no publish, rollback or new project.
+
+
+# Nastabiq-inspired SAKINA enhancements — 2026-12-30
+
+- [ ] P0: Extend «وردي الذي لا أنساه» with an explicit daily Quran goal, genuine reading progress/history and resume from the validated last position; reuse existing Quran/Khatma storage and do not fabricate reading statistics.
+- [ ] P0: Integrate verified morning/evening and occasion adhkar from a reviewed, licensed source; preserve exact Arabic text, references, repetitions and edition metadata; add search/favorites and reuse tasbih.
+- [ ] P1: Family/group Khatma with participant assignments and shared progress; blocked on secure accounts/backend, group authorization, invitations, privacy and multi-user conflict tests.
+- [ ] P1: Child/family learning space with verified Quran repeat/listen, wudu learning and safe activities; guardian controls, no ads, public chat, external links or unnecessary child data.
+- [ ] P1: Expand PWA offline/install coverage only for licensed content and static assets; do not cache user data, API responses, streams or books by default.
+- [ ] P2: Prayer notifications and Ramadan/imsakiyah/iftar module only after calculation/source validation and real Android/desktop browser tests.
+- [ ] Preserve Arabic RTL, senior mode, emerald/gold/ivory identity, all existing features and data; no ads, false metrics, unverified religious content or unlicensed downloads.
+- [ ] Implement in stages with tests and a report for each stage. No merge to main or production publication without explicit user approval.
+- [x] Record the accepted scope and technical/security/content acceptance criteria in docs/NASTABIQ_FEATURE_ADOPTION.md. This documentation commit does not mark app features as implemented.
