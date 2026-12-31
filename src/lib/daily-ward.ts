@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const DAILY_WARD_STORAGE_KEY = "sakina.daily-ward.v1";
-const dayKeySchema = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/);
+const dayKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const recordSchema = z.object({
   day: dayKeySchema,
   completedPages: z.number().int().min(0).max(604),
