@@ -7,6 +7,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { validateQuran } from "@/lib/quran";
 import { loadReading, type ReadingState } from "@/lib/quran-storage";
 import { loadReviewList, type ReviewItem } from "@/lib/memorization";
+import { DailyWard } from "@/components/DailyWard";
 import { formatCountdown, formatTime, khatmaDayIndex, khatmaPortions, loadKhatma, nextPrayer, PRAYER_NAMES, type KhatmaPlan } from "@/lib/worship";
 
 const quranQuery = { queryKey: ["quran", "tanzil-uthmani-1.1"], queryFn: async () => validateQuran((await import("@/data/quran/quran.json")).default), staleTime: Infinity };
@@ -50,6 +51,7 @@ export function DailyCompanion() {
   return (
     <section aria-labelledby="daily-title" className="space-y-3">
       <h2 id="daily-title" className="text-lg font-semibold">رفيقي اليومي في سكينة</h2>
+      <DailyWard key={now.toDateString()} />
       <div className="rounded-2xl border border-gold/40 bg-card p-5 text-card-foreground">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-5 text-gold" aria-hidden />آية اليوم</h3>
         {verse ? (
