@@ -19,6 +19,8 @@ Adopt useful ideas without copying the other app's identity, code, text, recordi
 ## Accepted additions and enhancements
 
 ### P0 — Daily return-to-Quran experience
+
+**Implementation update (2026-12-31):** The daily page goal, explicit user-confirmed page count, undo, and validated local persistence with a bounded 365-day history are implemented on `feature/nastabiq-inspired-companion`. ESLint, Vitest and application build passed in GitHub Actions. Device-level verification, user-controlled reminders, and final acceptance review remain pending.
 - Extend «وردي الذي لا أنساه» using the existing Quran reading-position and Khatma stores.
 - Provide a configurable daily page/ayah goal, actual reading progress, streak/history only when supported by persisted events, and a gentle user-controlled reminder.
 - Resume at the last verified surah/ayah and show today's Khatma portion.
