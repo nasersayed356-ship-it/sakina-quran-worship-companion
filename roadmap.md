@@ -100,3 +100,13 @@
 - [ ] Preserve Arabic RTL, senior mode, emerald/gold/ivory identity, all existing features and data; no ads, false metrics, unverified religious content or unlicensed downloads.
 - [ ] Implement in stages with tests and a report for each stage. No merge to main or production publication without explicit user approval.
 - [x] Record the accepted scope and technical/security/content acceptance criteria in docs/NASTABIQ_FEATURE_ADOPTION.md. This documentation commit does not mark app features as implemented.
+
+
+# Verified implementation progress — 2026-12-31
+- [x] Add a configurable daily page goal to «وردي الذي لا أنساه».
+- [x] Add explicit user-confirmed page completion and undo; opening the Quran does not increment progress.
+- [x] Persist daily progress locally with schema validation and bounded 365-day history.
+- [x] Add unit tests for local date keys, malformed storage recovery, goal bounds, day separation, increment/decrement and page cap.
+- [x] GitHub Actions ESLint, Vitest and production build passed for feature commit `1c1a77096fc7c6ea029ea0eaf90fa590d06ea8af`.
+- [ ] Device-level Android and desktop browser interaction testing remains pending.
+- [ ] User-controlled reminders and integration with the validated Quran position remain pending.
